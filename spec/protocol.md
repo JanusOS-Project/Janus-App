@@ -368,7 +368,7 @@ there for an app that wants to know now whether the watch still answers.
 | 0x0004 | [`settings`](#settings-0x0004) | Watch | Version 1 | [settings.proto](../../companion/proto/janus/companion/v1/settings.proto) |
 | 0x0005 | [`phone`](#phone-0x0005) | Phone | Version 1 | [phone.proto](../../companion/proto/janus/companion/v1/phone.proto) |
 | 0x0010 | [`notifications`](#planned-services) | Watch | Draft | [notifications.proto](../../companion/proto/janus/companion/draft/notifications.proto) |
-| 0x0011 | [`media`](#planned-services) | Both | Draft | [media.proto](../../companion/proto/janus/companion/draft/media.proto) |
+| 0x0011 | [`media`](#media-0x0011) | Both | Version 1 | [media.proto](../../companion/proto/janus/companion/v1/media.proto) |
 | 0x0012 | [`weather`](#planned-services) | Watch | Draft | [weather.proto](../../companion/proto/janus/companion/draft/weather.proto) |
 | 0x0013 | `calendar` | Watch | Reserved | |
 | 0x0014 | `alarms` | Watch | Reserved | |
@@ -523,6 +523,13 @@ its language and script (`zh-hant`), else the one whose `code` is its language a
 | `language`, `automatic = false` | The user has chosen this one | The same |
 | `automatic = true`, with `language` or without | The watch goes by the phone from now on | The same |
 
+`quiet`, `haptics` and `sit` came later than the rest: a watch may be without any of them.
+The two moments of `quiet`, and those of `sit`, are local minutes of the day. A period
+whose end is below its beginning goes over midnight. The two are never the same. In a
+`Set` with one of them alone the other one is the watch's, and the pair has to be right.
+`quiet` is the period of each day alone. Whether Do Not Disturb is on now, and until
+when, is the watch's own business and not in the settings.
+
 A language chosen on the watch turns `automatic` off as well. Like `time.automatic` it
 is on for a phone that has just been paired, and the watch turns it on again when it
 forgets its phone. A language that came from that phone then gives way to the watch's
@@ -538,6 +545,48 @@ own default. A watch without the setting leaves its language to its user alone.
 silent if its system allows that. 0 stops it. A phone that may not make a sound
 now answers `DENIED`.
 
+### `media` (0x0011)
+
+| Number | Name | Direction | Request | Response |
+| --- | --- | --- | --- | --- |
+| 1 | `SetState` | P→W | `MediaState` | Empty |
+| 2 | `Command` | W→P | `MediaCommand` | Empty |
+| 3 | `Follow` | W→P | `FollowRequest` | Empty |
+| 4 | `ReadCover` | W→P | `ReadCoverRequest` | `ReadCoverResponse` |
+
+Both sides list the service: the watch as it takes the state, the phone as it does the
+rest. A side may list it alone. The phone sends the state only to a watch that lists it.
+
+`SetState` always has all of the state. The phone sends it after each Hello, and then:
+
+| What changes | When it sends |
+| --- | --- |
+| `status`, `playing`, `title`, `artist`, `player`, `cover`, `can_next`, `can_previous` | At once |
+| `line`, `volume`, `duration_ms`, `rate_percent`, and a position that jumps | At once while the watch follows, and not at all while it does not |
+
+One `SetState` waits for its answer at a time. What changes meanwhile goes in the next
+one, so that only the latest state counts. A position that goes on as `playing` and
+`rate_percent` say is no change: the watch counts on by itself. It is one that differs
+by more than 1 s from that.
+
+Many players write the line being sung into the title, for car radios. The phone has to
+tell it from a new track, and sends it as `line` and the title as `title`.
+
+`Follow` says whether somebody looks at the page of what plays. It is off after a Hello.
+Each change of it gets an answer, and when it goes on the phone sends the state once
+more. The phone makes covers no larger than its request says, and none with `cover`
+above 0 that `ReadCover` could not give.
+
+`Command` has the phone do something with what it plays. `OK` means that it was done, not
+that the player obeyed: the next state says so. `DENIED` is for a phone whose user has
+not allowed it, `NOT_FOUND` for one without a track, `INVALID` for an action it does not
+know or a volume above 100. A phone without a track may start the last one for `PLAY`.
+
+`ReadCover` reads a cover in pieces, on channel 1. The watch asks for a piece at a time,
+so that a user's request passes between two of them. `NOT_FOUND` means that the cover is
+another one by now: the state that says so is under way. The watch reads covers only while
+it follows. A cover is a baseline JPEG with one or three components.
+
 ### Planned services
 
 These have a schema under `draft/` that is not compiled into a release and may
@@ -546,7 +595,6 @@ still change in any way. They are here because they shaped the layers below.
 | Service | Idea | What it needs from the protocol |
 | --- | --- | --- |
 | `notifications` | The phone posts, updates and removes entries by a key. The watch sends back dismissals and the action chosen, with a reply text | Requests in both directions, long texts |
-| `media` | The phone sends what plays as a state. The watch sends play, pause, next and volume | Frequent states, urgent requests during a transfer |
 | `weather` | The phone sends a report with hours and days. The watch may ask for a new one | Watch-side requests |
 | `transfer` | One side offers an object with a kind, size and SHA-256. The other reads it in chunks at its own pace and may go on after a lost connection | Channel 1, credit |
 | `update`, `packages` | Firmware, apps, faces and languages as transfers, plus their installation | `transfer`, `DENIED` from the watch's user |

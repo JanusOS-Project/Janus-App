@@ -419,6 +419,20 @@
      },
      "time": {
       "automatic": true
+     },
+     "quiet": {
+      "automatic": true,
+      "from_min": 1320,
+      "to_min": 420
+     },
+     "haptics": {
+      "on": true
+     },
+     "sit": {
+      "on": true,
+      "interval_min": 60,
+      "from_min": 540,
+      "to_min": 1260
      }
     },
     "languages": [
@@ -432,7 +446,7 @@
      }
     ]
    },
-   "hex": "0100040001000f000a2a0a0608281001200a12080a027a68100018011a0d0a0b4a616e7573205761746368220308c03e2a020801120d0a02656e1207456e676c69736812120a027a68120ce7ae80e4bd93e4b8ade69687"
+   "hex": "0100040001000f000a440a0608281001200a12080a027a68100018011a0d0a0b4a616e7573205761746368220308c03e2a0208013208080110a80a18a4033a020801420a0801103c189c0420ec09120d0a02656e1207456e676c69736812120a027a68120ce7ae80e4bd93e4b8ade69687"
   },
   {
    "name": "SetSettings, one value, and that one 0",
@@ -496,6 +510,38 @@
    "hex": "000004000200160012060a02656e1800"
   },
   {
+   "name": "SetSettings, no Do Not Disturb by itself, from midnight on if it is turned on again",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 4,
+   "method": 2,
+   "id": 23,
+   "type": "Settings",
+   "payload": {
+    "quiet": {
+     "automatic": false,
+     "from_min": 0
+    }
+   },
+   "hex": "0000040002001700320408001000"
+  },
+  {
+   "name": "SetSettings, a reminder every two hours",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 4,
+   "method": 2,
+   "id": 24,
+   "type": "Settings",
+   "payload": {
+    "sit": {
+     "on": true,
+     "interval_min": 120
+    }
+   },
+   "hex": "0000040002001800420408011078"
+  },
+  {
    "name": "SettingsChanged",
    "kind": "EVENT",
    "status": "OK",
@@ -522,9 +568,23 @@
     },
     "time": {
      "automatic": true
+    },
+    "quiet": {
+     "automatic": true,
+     "from_min": 1320,
+     "to_min": 420
+    },
+    "haptics": {
+     "on": true
+    },
+    "sit": {
+     "on": true,
+     "interval_min": 60,
+     "from_min": 540,
+     "to_min": 1260
     }
    },
-   "hex": "02000400018000000a0608281001200a12080a027a68100018011a0d0a0b4a616e7573205761746368220308c03e2a020801"
+   "hex": "02000400018000000a0608281001200a12080a027a68100018011a0d0a0b4a616e7573205761746368220308c03e2a0208013208080110a80a18a4033a020801420a0801103c189c0420ec09"
   },
   {
    "name": "Ring",
@@ -549,6 +609,305 @@
    "type": null,
    "payload": {},
    "hex": "0100050001000100"
+  },
+  {
+   "name": "SetState",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 1,
+   "id": 25,
+   "type": "MediaState",
+   "payload": {
+    "status": "MEDIA_STATUS_TRACK",
+    "playing": true,
+    "title": "Wind by the Sea",
+    "artist": "Sam Lee",
+    "player": "Music",
+    "position_ms": 84000,
+    "duration_ms": 238000,
+    "rate_percent": 100,
+    "volume": 60,
+    "can_next": true,
+    "can_previous": true,
+    "cover": 7,
+    "line": "风从海上来"
+   },
+   "hex": "0000110001001900080310011a0f57696e642062792074686520536561220753616d204c65652a054d7573696330a0900538b0c30e4064483c5001580160076a0fe9a38ee4bb8ee6b5b7e4b88ae69da5"
+  },
+  {
+   "name": "SetState answered",
+   "kind": "RESPONSE",
+   "status": "OK",
+   "service": 17,
+   "method": 1,
+   "id": 25,
+   "type": null,
+   "payload": {},
+   "hex": "0100110001001900"
+  },
+  {
+   "name": "SetState, paused, and the phone lets nobody set the volume",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 1,
+   "id": 26,
+   "type": "MediaState",
+   "payload": {
+    "status": "MEDIA_STATUS_TRACK",
+    "title": "Wind by the Sea",
+    "position_ms": 84000
+   },
+   "hex": "0000110001001a0008031a0f57696e64206279207468652053656130a09005"
+  },
+  {
+   "name": "SetState, a volume of 0",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 1,
+   "id": 27,
+   "type": "MediaState",
+   "payload": {
+    "status": "MEDIA_STATUS_TRACK",
+    "playing": true,
+    "title": "Radio",
+    "volume": 0
+   },
+   "hex": "0000110001001b00080310011a05526164696f4800"
+  },
+  {
+   "name": "SetState, nothing plays",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 1,
+   "id": 28,
+   "type": "MediaState",
+   "payload": {
+    "status": "MEDIA_STATUS_NOTHING"
+   },
+   "hex": "0000110001001c000802"
+  },
+  {
+   "name": "SetState, the phone's user has not allowed it",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 1,
+   "id": 29,
+   "type": "MediaState",
+   "payload": {
+    "status": "MEDIA_STATUS_NOT_ALLOWED"
+   },
+   "hex": "0000110001001d000801"
+  },
+  {
+   "name": "Command, play",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 2,
+   "id": 2,
+   "type": "MediaCommand",
+   "payload": {
+    "action": "MEDIA_ACTION_PLAY"
+   },
+   "hex": "00001100020002000801"
+  },
+  {
+   "name": "Command, pause",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 2,
+   "id": 3,
+   "type": "MediaCommand",
+   "payload": {
+    "action": "MEDIA_ACTION_PAUSE"
+   },
+   "hex": "00001100020003000802"
+  },
+  {
+   "name": "Command, next",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 2,
+   "id": 4,
+   "type": "MediaCommand",
+   "payload": {
+    "action": "MEDIA_ACTION_NEXT"
+   },
+   "hex": "00001100020004000803"
+  },
+  {
+   "name": "Command, previous",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 2,
+   "id": 5,
+   "type": "MediaCommand",
+   "payload": {
+    "action": "MEDIA_ACTION_PREVIOUS"
+   },
+   "hex": "00001100020005000804"
+  },
+  {
+   "name": "Command, a volume",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 2,
+   "id": 6,
+   "type": "MediaCommand",
+   "payload": {
+    "action": "MEDIA_ACTION_VOLUME",
+    "value": 45
+   },
+   "hex": "00001100020006000805102d"
+  },
+  {
+   "name": "Command, no sound at all",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 2,
+   "id": 7,
+   "type": "MediaCommand",
+   "payload": {
+    "action": "MEDIA_ACTION_VOLUME"
+   },
+   "hex": "00001100020007000805"
+  },
+  {
+   "name": "Command answered",
+   "kind": "RESPONSE",
+   "status": "OK",
+   "service": 17,
+   "method": 2,
+   "id": 2,
+   "type": null,
+   "payload": {},
+   "hex": "0100110002000200"
+  },
+  {
+   "name": "Command, the user has not allowed it",
+   "kind": "RESPONSE",
+   "status": "DENIED",
+   "service": 17,
+   "method": 2,
+   "id": 3,
+   "type": null,
+   "payload": {},
+   "hex": "0106110002000300"
+  },
+  {
+   "name": "Command, no track",
+   "kind": "RESPONSE",
+   "status": "NOT_FOUND",
+   "service": 17,
+   "method": 2,
+   "id": 4,
+   "type": null,
+   "payload": {},
+   "hex": "0108110002000400"
+  },
+  {
+   "name": "Follow",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 3,
+   "id": 8,
+   "type": "FollowRequest",
+   "payload": {
+    "on": true,
+    "cover_edge": 200,
+    "cover_bytes": 32768
+   },
+   "hex": "0000110003000800080110c80118808002"
+  },
+  {
+   "name": "Follow, nobody looks any more",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 3,
+   "id": 9,
+   "type": "FollowRequest",
+   "payload": {
+    "cover_edge": 200,
+    "cover_bytes": 32768
+   },
+   "hex": "000011000300090010c80118808002"
+  },
+  {
+   "name": "Follow answered",
+   "kind": "RESPONSE",
+   "status": "OK",
+   "service": 17,
+   "method": 3,
+   "id": 8,
+   "type": null,
+   "payload": {},
+   "hex": "0100110003000800"
+  },
+  {
+   "name": "ReadCover, the first piece",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 4,
+   "id": 10,
+   "type": "ReadCoverRequest",
+   "payload": {
+    "cover": 7,
+    "size": 2030
+   },
+   "hex": "0000110004000a00080718ee0f"
+  },
+  {
+   "name": "ReadCover, the next one",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 17,
+   "method": 4,
+   "id": 11,
+   "type": "ReadCoverRequest",
+   "payload": {
+    "cover": 7,
+    "offset": 2030,
+    "size": 2030
+   },
+   "hex": "0000110004000b00080710ee0f18ee0f"
+  },
+  {
+   "name": "ReadCover answered",
+   "kind": "RESPONSE",
+   "status": "OK",
+   "service": 17,
+   "method": 4,
+   "id": 10,
+   "type": "ReadCoverResponse",
+   "payload": {
+    "total": 9000,
+    "data": "AAECAwQFBgc="
+   },
+   "hex": "0100110004000a0008a84612080001020304050607"
+  },
+  {
+   "name": "ReadCover, another cover by now",
+   "kind": "RESPONSE",
+   "status": "NOT_FOUND",
+   "service": 17,
+   "method": 4,
+   "id": 11,
+   "type": null,
+   "payload": {},
+   "hex": "0108110004000b00"
   },
   {
    "name": "refused",
@@ -639,6 +998,45 @@
    "name": "a zone of 32 bytes",
    "type": "SetTimeRequest",
    "hex": "12204141414141414141414141414141414141414141414141414141414141414141",
+   "payload": null
+  },
+  {
+   "name": "a title of 95 bytes",
+   "type": "MediaState",
+   "hex": "08031a5f4141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+   "payload": {
+    "status": "MEDIA_STATUS_TRACK",
+    "title": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+   }
+  },
+  {
+   "name": "a title of 96 bytes",
+   "type": "MediaState",
+   "hex": "08031a60414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+   "payload": null
+  },
+  {
+   "name": "an artist of 64 bytes",
+   "type": "MediaState",
+   "hex": "0803224041414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+   "payload": null
+  },
+  {
+   "name": "a player's name of 32 bytes",
+   "type": "MediaState",
+   "hex": "08032a204141414141414141414141414141414141414141414141414141414141414141",
+   "payload": null
+  },
+  {
+   "name": "a line of 128 bytes",
+   "type": "MediaState",
+   "hex": "08036a80014141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+   "payload": null
+  },
+  {
+   "name": "a title cut within a character",
+   "type": "MediaState",
+   "hex": "08031a02e6b5",
    "payload": null
   }
  ]

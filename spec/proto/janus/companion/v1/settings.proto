@@ -40,12 +40,38 @@ message TimeSettings {
   optional bool automatic = 1;
 }
 
+message QuietSettings {
+  // Do Not Disturb by itself every day, from one moment until the other.
+  optional bool automatic = 1;
+  // Local minutes of the day, 0 to 1439, and not the same. The end may be on the next day.
+  optional uint32 from_min = 2;
+  optional uint32 to_min = 3;
+}
+
+message HapticsSettings {
+  // The watch vibrates.
+  optional bool on = 1;
+}
+
+message SitSettings {
+  // The watch reminds its user to get up.
+  optional bool on = 1;
+  // After so many minutes without a walk, 15 to 240.
+  optional uint32 interval_min = 2;
+  // As in QuietSettings: the part of the day in which it does.
+  optional uint32 from_min = 3;
+  optional uint32 to_min = 4;
+}
+
 message Settings {
   DisplaySettings display = 1;
   LocaleSettings locale = 2;
   DeviceSettings device = 3;
   GoalSettings goals = 4;
   TimeSettings time = 5;
+  QuietSettings quiet = 6;
+  HapticsSettings haptics = 7;
+  SitSettings sit = 8;
 }
 
 message Language {
