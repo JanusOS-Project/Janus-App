@@ -11,7 +11,7 @@ add to it in the [guides](README.md#guides). If you know JanusOS, this is the ma
 | `companion/janus/` | `core:protocol` | The wire format and nothing else |
 | `companion/feature/` | `WatchDriver` in `core:model` | What can be said, independent of how |
 | Data center | `WatchCenter` in `core:model` | One place to observe state and ask for a change |
-| Services | `core:watch`, `platform:storage` | Work without a visible screen |
+| Services | `core:watch`, `platform:storage`, `platform:media` | Work without a visible screen |
 | `wm/`, `gui/` | `ui:screens`, `ui:glass` | Show state, send wishes, own no state of the watch |
 
 ```mermaid
@@ -24,11 +24,13 @@ flowchart TB
     protocol["core:protocol: wire format"]
     ble["platform:bluetooth"]
     store["platform:storage"]
-    app --> screens & watch & ble & store
+    media["platform:media"]
+    app --> screens & watch & ble & store & media
     screens --> glass & model
     watch --> model & protocol
     ble --> model
     store --> model
+    media --> model
 ```
 
 Arrows are dependencies at compile time. `app` builds the objects by hand in one
@@ -47,9 +49,11 @@ All are in [`core:model`](../core/model/src/main/kotlin/io/github/troymitchell/j
 | `HistoryStore`, `KnownWatchStore` | What outlives the process | `platform:storage`; maps in memory |
 | `PhoneClock` | The time and the zone the watch is set by, and when they were changed | `app`; a clock in virtual time |
 | `PhoneLanguage` | The first language of the phone, and when it was changed | `app`; one that a test changes |
+| `PhoneMedia` | What the phone plays, and its buttons | `platform:media`; a player in memory |
 
-One more is in `platform:bluetooth`: `SystemDialogs` shows a dialog that the system has
-prepared, which needs the open activity. `app` implements it.
+The others are where they are needed, as they need the open activity or lead to a page of the system.
+`app` implements them. `SystemDialogs` in `platform:bluetooth` shows a dialog that the system has prepared.
+`BluetoothAccess` and `MusicAccess` in `ui:screens` ask the user, or open the page where the user decides.
 
 ## Data flow
 
@@ -180,6 +184,80 @@ Two things can go wrong with the position:
 While the user looks, steps that arrive bring a new copy at most once a minute, and
 once in 15 minutes otherwise.
 
+## Music
+
+The watch is a remote control for what the phone plays: [now playing](protocol.md#now-playing) has the
+messages. Two parts share the work.
+
+```mermaid
+flowchart LR
+    P["Players on the phone"] -->|media sessions| M["platform:media"]
+    M -->|PhoneMedia| R["MediaRemote in core:watch"]
+    R <-->|media| W["Watch"]
+```
+
+- `platform:media` knows Android and no watch. It says what plays, does what is asked, and makes a cover of the
+  size it is told.
+- `MediaRemote` knows the protocol and no Android. It decides what a watch has to hear and when, one state at
+  a time. Each session has its own.
+
+`Attendance` and `LiveWatchCenter` know nothing of either: what plays is no state of the watch.
+
+**The access.** Android shows the sessions of other players only to an app that its user lets read
+notifications. There is no smaller permission. So Janus has a listener for notifications,
+`MediaAccessService`, that exists for this alone. As soon as Android connects it, it has itself disconnected,
+and stays so until the phone starts again. The access counts all the same. It declares that it wants none of
+the kinds of notifications there are, so Android would give it none meanwhile. It has no code that receives
+one, and nothing in the app reads, keeps or passes on any. Without the access the watch hears "not allowed",
+and everything else works. The user decides on Android's page, which names all that a listener could do. The
+page *Music on your watch* says why before that, leads there, and says how to get past the lock that Android
+13 and newer put on it for an app that did not come from a store.
+
+**Which player.** The one that plays. It stays the one until it stops, also if a second one begins. If none
+plays, the one that did last and still has its track, else the first that Android names. A player that has
+stopped or has no track does not count.
+
+**Volume.** That of the phone's media, or the session's own when it plays on another device. If neither can be
+set there is no volume. Android may also leave it as it is without a word, so the app looks at it again before
+it says that it was done. [Android 17](https://developer.android.com/about/versions/17/changes/bg-audio) and
+newer do so for an app that nobody sees and that has no service in the foreground. This one has its service
+whenever a watch is connected. An app that is made for Android 17 needs a service that began while its user
+looked, and one that began after a restart of the phone has not: look at this again before `targetSdk` goes
+beyond 36.
+
+**Covers** are made only while somebody looks at the watch's page of the player, off the main thread, from the
+picture the player has given or from a `content:` address that it lets the app read. Never from the network: a
+player that only has a web address has no cover. The same picture is not made twice. Its number comes from its
+bytes, so that another picture has another one, also after a restart.
+
+**The line being sung.** Many players in China write the line that is sung into the title, because that is all
+a car radio shows. `Titles` tells such a title from a new track:
+
+| It looks at | A line | Another track |
+| --- | --- | --- |
+| The position | Goes on | Begins again |
+| Length, identity, album | Stay | One of them is another |
+| The artist | Stays, or becomes "title - artist" | Is another |
+| How long a title stays | Seconds | Minutes |
+
+- The title at the beginning of a track is its title. What replaces it while the track goes on is a line, at
+  once if the track is as long as a song. If it stays for 40 s with nothing after it, it was a title after
+  all, and is shown as one.
+- Where the length is unknown or longer than 20 minutes, as with a radio station or a mix, titles change
+  without lyrics as well. There it takes three changes, each within 20 s of the last one.
+- If the app comes when a song is being sung and has never seen its title, it knows none. The watch then
+  shows the name of the player in its place and never keeps a line there.
+- A wrong guess ends in the title alone.
+
+This depends on the player, and on whether it does so at all: some have a switch for it, some only do it while
+a Bluetooth loudspeaker is connected. The rules were made from descriptions and are tested with made-up
+players, one of them in an app of its own on a real Android. They are **not verified with any player that
+people use**. There are no lyrics from the network.
+
+**Power.** Nothing polls. The app listens to players only while a watch that takes the state is connected, and
+is called when one of them changes something. The position is not sent as it goes on: the watch counts by
+itself. Lines, volume and jumps are sent only while somebody looks.
+
 ## In the background
 
 A foreground service of the type `connectedDevice` holds the connection while the
@@ -202,6 +280,10 @@ time, and its web tools cannot reach it while the app does.
 The app has no network permission. The history stays on the phone, out of cloud
 backups. The link is encrypted by Bluetooth with a key that both users confirmed.
 
+What plays goes to the watch and nowhere else, and only if the user has allowed it. The app keeps none of it:
+not in the history, not in a file, not in the log. It never reads a notification, although the
+[access](#music) that it needs for this would let it.
+
 ## Decisions
 
 | Decision | Instead of | Because |
@@ -212,5 +294,8 @@ backups. The link is encrypted by Bluetooth with a key that both users confirmed
 | Our own scan and pairing screen | The system's companion device chooser | One quiet path from the first start to a paired watch |
 | Associate with the watch when its key must be replaced | At the first pairing | Most users never need that dialog |
 | A heads-up notification to stop the ringing | A full-screen intent | That permission is for calls and alarm clocks |
+| A listener for notifications that disconnects itself | Leaving out music, or a listener that stays | Android ties the media sessions to that access. The access counts without a listener that runs |
+| Telling lyrics by how a title behaves | A list of players, or lyrics from the network | Players change, and the app has no network |
+| A number of a cover from its bytes | Counting | A watch never takes one for another after the app was started again |
 | A release that is shrunk, not obfuscated | Both | The source is public, and a stack trace stays readable |
 | No injection framework | Hilt, Koin | Ten objects |

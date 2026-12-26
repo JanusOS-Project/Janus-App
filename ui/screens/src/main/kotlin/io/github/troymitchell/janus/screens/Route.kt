@@ -21,6 +21,7 @@ internal enum class Route {
     WATCH,
     SETTINGS,
     ABOUT,
+    MUSIC,
     PRIVACY,
     LICENCES,
 

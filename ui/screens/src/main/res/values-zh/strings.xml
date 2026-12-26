@@ -147,6 +147,21 @@
     <string name="settings_language">语言</string>
     <string name="settings_language_phone">跟随手机</string>
     <string name="settings_language_phone_note">手表没有这种语言时用英文</string>
+    <string name="settings_calm">安静</string>
+    <string name="settings_vibration">振动</string>
+    <string name="settings_quiet">每天定时勿扰</string>
+    <string name="settings_quiet_note">到时间自动开启和关闭，也可以随时在手表上打开</string>
+    <string name="settings_quiet_hours">勿扰时段</string>
+    <string name="settings_sit">久坐提醒</string>
+    <string name="settings_sit_remind">提醒我</string>
+    <string name="settings_sit_note">一段时间没有走动时</string>
+    <string name="settings_sit_interval">久坐多久后提醒</string>
+    <string name="settings_sit_hours">提醒时段</string>
+    <string name="settings_period">%1$s – %2$s</string>
+    <string name="settings_from">从 %1$s</string>
+    <string name="settings_to">到 %1$s</string>
+    <string name="settings_period_over">次日结束</string>
+    <string name="settings_period_same">开始和结束时间相同，请改动其中一个再设定。</string>
     <string name="settings_you">你和手表</string>
     <string name="settings_goal">每日目标</string>
     <string name="settings_goal_unit">步／天</string>
@@ -160,10 +175,29 @@
     <string name="about_synced">上次同步</string>
     <string name="about_never">还没有</string>
 
+    <string name="music">手表上的音乐</string>
+    <string name="music_on">已开启</string>
+    <string name="music_off">未开启</string>
+    <string name="music_what">手表能做什么</string>
+    <string name="music_what_text">显示这部手机正在播放的内容和封面；如果播放器提供，还会显示正在唱的歌词。抬腕就能播放、暂停、切歌和调音量。</string>
+    <string name="music_why">为什么 Android 会提到通知</string>
+    <string name="music_why_text">Android 把这两件事绑在一起：只有能访问通知的 App，才能看到其他 App 在播放什么，所以系统会列出这类 App 可能做的所有事。Janus 只用它来控制音乐，从不读取、保存或转发任何通知。播放内容只会发给你的手表。没有这项权限，其他功能照常使用。</string>
+    <string name="music_access">访问权限</string>
+    <string name="music_allowed">已允许</string>
+    <string name="music_not_allowed">未允许</string>
+    <string name="music_open">去系统设置中允许</string>
+    <string name="music_change">在系统设置中更改</string>
+    <string name="music_locked">如果开关打不开</string>
+    <string name="music_locked_how">“受限制的设置”</string>
+    <string name="music_locked_text">对于不是从应用商店安装的 App，Android 会锁住这个开关。先试着打开一次，再进入这个 App 的信息页，点右上角的 ⋮，选择“允许受限制的设置”，然后就能打开了。</string>
+    <string name="music_locked_open">这个 App 的信息页</string>
+
     <string name="privacy_here">只在这部手机上</string>
     <string name="privacy_here_text">所有数据只留在这部手机上。Janus 没有网络权限，数据也不会进入备份。</string>
     <string name="privacy_kept">保存了什么</string>
     <string name="privacy_kept_text">你的步数、手表最近一次传来的数据，以及用来认出它的信息：名称、型号、序列号和蓝牙地址。</string>
+    <string name="privacy_music">正在播放</string>
+    <string name="privacy_music_text">如果你允许，手表能看到这部手机在播放什么。这些内容只发给手表，不会保存。Android 只能连同通知访问权限一起给出这项权限：Janus 不读取任何通知。</string>
     <string name="privacy_gone">怎样删除</string>
     <string name="privacy_gone_text">卸载 Janus，这些数据就全部删除。只取消配对，步数会保留。</string>
 

@@ -33,13 +33,15 @@ LANGUAGES = {'en': 'English', 'zh': '简体中文'}
 # How long two people may compare, and how long the watch rests after a pairing, in seconds
 COMPARING, REST = 29, 3
 WINDOW, MAX_MESSAGE, MAX_REQUESTS = 8, 4096, 4
+# The cover it wants, as JanusOS: edge and bytes. And how much of one it asks for at a time
+COVER_EDGE, COVER_BYTES, PIECE = 200, 32768, 1900
 
 
 def load_schemas():
     """The Python classes of the schemas, made each time from the copy of the specification."""
     from grpc_tools import protoc
     out = tempfile.mkdtemp(prefix='janus-e2e-')
-    names = ('core', 'device', 'time', 'activity', 'settings', 'phone')
+    names = ('core', 'device', 'time', 'activity', 'settings', 'phone', 'media')
     files = [f'janus/companion/v1/{name}.proto' for name in names]
     if protoc.main(['protoc', f'-I{SPEC}', f'--python_out={out}', *files]):
         sys.exit('the schemas do not compile')
@@ -73,6 +75,25 @@ class Clock:
         return time.time() + self.error
 
 
+def hours(period):
+    """From and to in minutes, as 22:00-07:00."""
+    return '-'.join(f'{minute // 60:02}:{minute % 60:02}' for minute in period)
+
+
+def minutes(period):
+    """And back."""
+    return tuple(int(clock[:2]) * 60 + int(clock[3:]) for clock in period.split('-'))
+
+
+def jpeg_shape(data):
+    """Edges and whether it is baseline, of a JPEG."""
+    at = 2
+    while data[at + 1] not in (0xC0, 0xC1, 0xC2):
+        at += 2 + int.from_bytes(data[at + 2:at + 4], 'big')
+    height, width = (int.from_bytes(data[at + n:at + n + 2], 'big') for n in (5, 7))
+    return width, height, data[at + 1] == 0xC0
+
+
 class State:
     """What outlives a connection."""
 
@@ -85,6 +106,12 @@ class State:
         # Whether the phone sets the clock, and whether the language is the phone's
         self.automatic, self.automatic_language = True, True
         self.language = next(iter(LANGUAGES))
+        # Do Not Disturb by itself, the motor, and the reminder to get up. Periods in minutes of the day
+        self.vibration = True
+        self.quiet, self.quiet_hours = False, (22 * 60, 7 * 60)
+        self.sit, self.sit_interval, self.sit_hours = True, 60, (9 * 60, 21 * 60)
+        # Whether somebody looks at the page of the player, and how often the phone has said what plays
+        self.follows, self.told = False, 0
         # How often the phone wanted to set one of the two while it may not
         self.refused = 0
         self.search_ends = 0
@@ -117,6 +144,10 @@ class State:
         found.locale.automatic = self.automatic_language
         found.device.name, found.goals.steps = self.name, self.goal
         found.time.automatic = self.automatic
+        found.haptics.on, found.quiet.automatic = self.vibration, self.quiet
+        found.quiet.from_min, found.quiet.to_min = self.quiet_hours
+        found.sit.on, found.sit.interval_min = self.sit, self.sit_interval
+        found.sit.from_min, found.sit.to_min = self.sit_hours
         return found
 
     def charge(self):
@@ -133,8 +164,11 @@ class Session:
         self.watch, self.state, self.connection = watch, watch.state, connection
         self.endpoint = jcp.Endpoint(connection.att_mtu - 3, WINDOW, MAX_MESSAGE)
         self.greeted, self.listening = False, set()
-        self.requests = 0
+        self.requests, self.waiting = 0, {}
         self.search = None
+        # What the phone plays, when it said so, and the cover: its number, and its bytes once all are here
+        self.media, self.media_at = None, 0
+        self.cover, self.cover_data = 0, b''
         self.out = asyncio.Queue()
         self.sender = asyncio.create_task(self.send())
 
@@ -177,7 +211,7 @@ class Session:
 
     def message(self, channel, message):
         if message.kind == jcp.Kind.RESPONSE:
-            say('answered', status=jcp.Status(message.status).name)
+            self.waiting.pop(message.id)(jcp.Status(message.status), message.payload)
             return
         if message.kind != jcp.Kind.REQUEST:
             return
@@ -219,8 +253,11 @@ class Session:
             max_message=MAX_MESSAGE, window=WINDOW, max_requests=MAX_REQUESTS))
         answer.device.CopyFrom(pb['device'].DeviceInfo(
             model='Fake watch', firmware='0.0.1-e2e', name=self.state.name))
-        for service in ('DEVICE', 'TIME', 'ACTIVITY', 'SETTINGS'):
+        for service in ('DEVICE', 'TIME', 'ACTIVITY', 'SETTINGS', 'MEDIA'):
             answer.services.add(id=jcp.Service[service], version=1, features=int(service == 'DEVICE'))
+        # Off after a Hello. Somebody may be looking, all the same
+        if self.state.follows:
+            asyncio.get_running_loop().call_soon(self.follow)
         return answer
 
     def subscribe(self, payload):
@@ -304,9 +341,13 @@ class Session:
 
     def set_settings(self, payload):
         request = pb['settings'].Settings.FromString(payload)
-        locale = request.locale
+        locale, quiet, sit = request.locale, request.quiet, request.sit
+        quiet_hours = self.period(quiet, self.state.quiet_hours)
+        sit_hours = self.period(sit, self.state.sit_hours)
         # All of it first: what is refused changes nothing
         if request.display.HasField('brightness') and not 1 <= request.display.brightness <= 100:
+            raise Refused(jcp.Status.INVALID)
+        if sit.HasField('interval_min') and not 15 <= sit.interval_min <= 240:
             raise Refused(jcp.Status.INVALID)
         if locale.HasField('language'):
             if locale.language not in LANGUAGES:
@@ -324,8 +365,36 @@ class Session:
             self.state.goal = request.goals.steps
         if request.time.HasField('automatic'):
             self.state.automatic = request.time.automatic
+        self.state.quiet_hours, self.state.sit_hours = quiet_hours, sit_hours
+        if quiet.HasField('automatic'):
+            self.state.quiet = quiet.automatic
+        if request.haptics.HasField('on'):
+            self.state.vibration = request.haptics.on
+        if sit.HasField('on'):
+            self.state.sit = sit.on
+        if sit.HasField('interval_min'):
+            self.state.sit_interval = sit.interval_min
         asyncio.get_running_loop().call_soon(self.tell, jcp.Service.SETTINGS)
         return self.state.settings()
+
+    @staticmethod
+    def period(request, now):
+        """The one that is asked for, where a part that is not named stays."""
+        wanted = tuple(getattr(request, name) if request.HasField(name) else minute
+                       for name, minute in zip(('from_min', 'to_min'), now))
+        if wanted[0] == wanted[1] or max(wanted) >= 1440:
+            raise Refused(jcp.Status.INVALID)
+        return wanted
+
+    def set_state(self, payload):
+        self.media, self.media_at = pb['media'].MediaState.FromString(payload), time.monotonic()
+        self.state.told += 1
+        if self.media.cover != self.cover:
+            self.cover, self.cover_data = self.media.cover, b''
+            if self.cover and self.state.follows:
+                # After the answer to this
+                asyncio.get_running_loop().call_soon(self.read_cover, self.cover, b'')
+        return pb['core'].Ping()
 
     METHODS = {
         (jcp.Service.CORE, 1): hello, (jcp.Service.CORE, 2): subscribe,
@@ -334,14 +403,61 @@ class Session:
         (jcp.Service.TIME, 1): set_time,
         (jcp.Service.ACTIVITY, 1): today, (jcp.Service.ACTIVITY, 2): history,
         (jcp.Service.SETTINGS, 1): get_settings, (jcp.Service.SETTINGS, 2): set_settings,
+        (jcp.Service.MEDIA, 1): set_state,
     }
 
-    def ring(self, seconds):
+    def ask(self, service, method, request, then, channel=0):
+        """Ask the phone, and call `then` with the status and the payload of its answer."""
         self.requests += 1
+        self.waiting[self.requests] = then
         self.endpoint.out.queue(jcp.encode_message(jcp.Message(
-            jcp.Kind.REQUEST, 0, jcp.Service.PHONE, 1, self.requests,
-            pb['phone'].RingRequest(duration_s=seconds).SerializeToString())))
+            jcp.Kind.REQUEST, 0, service, method, self.requests, request.SerializeToString())), channel)
         self.flush()
+
+    def ring(self, seconds):
+        self.ask(jcp.Service.PHONE, 1, pb['phone'].RingRequest(duration_s=seconds),
+                 lambda status, _: say('answered', status=status.name))
+
+    def steer(self, action, value):
+        command = pb['media'].MediaCommand(action=f'MEDIA_ACTION_{action.upper()}', value=value)
+        self.ask(jcp.Service.MEDIA, 2, command,
+                 lambda status, _: say('steered', done=status == jcp.Status.OK, status=status.name))
+
+    def follow(self):
+        request = pb['media'].FollowRequest(on=self.state.follows, cover_edge=COVER_EDGE, cover_bytes=COVER_BYTES)
+        self.ask(jcp.Service.MEDIA, 3, request, lambda status, _: say('followed', status=status.name))
+
+    def read_cover(self, cover, begun):
+        """Piece after piece, on the channel for what is long."""
+        def take(status, payload):
+            # Another one by now: the state that says so has begun to read that, or will
+            if status != jcp.Status.OK or cover != self.cover:
+                return
+            piece = pb['media'].ReadCoverResponse.FromString(payload)
+            data = begun + piece.data
+            if len(data) < piece.total:
+                self.read_cover(cover, data)
+                return
+            width, height, baseline = jpeg_shape(data)
+            good = baseline and max(width, height) <= COVER_EDGE and len(data) == piece.total <= COVER_BYTES
+            if good:
+                self.cover_data = data
+            say('cover', good=good, width=width, height=height, bytes=len(data))
+        request = pb['media'].ReadCoverRequest(cover=cover, offset=len(begun), size=PIECE)
+        self.ask(jcp.Service.MEDIA, 4, request, take, channel=1)
+
+    def music(self):
+        """As the page of the player has it, and counts on."""
+        media = self.media
+        if not media:
+            return {'state': 'NO_PHONE'}
+        passed = (time.monotonic() - self.media_at) * (media.rate_percent or 100) * 10 if media.playing else 0
+        return {
+            'state': pb['media'].MediaStatus.Name(media.status).removeprefix('MEDIA_STATUS_'),
+            'playing': media.playing, 'title': media.title, 'artist': media.artist, 'player': media.player,
+            'line': media.line, 'volume': media.volume if media.HasField('volume') else None,
+            'position': round((media.position_ms + passed) / 1000), 'length': media.duration_ms,
+            'cover': media.cover, 'cover_bytes': len(self.cover_data)}
 
 
 class Compare(PairingDelegate):
@@ -525,6 +641,33 @@ class Watch(Connection.Listener):
         if self.session:
             self.session.tell(jcp.Service.SETTINGS)
 
+    async def do_vibration(self, on):
+        """The wearer turns the motor off, or on again."""
+        self.state.vibration = on
+        if self.session:
+            self.session.tell(jcp.Service.SETTINGS)
+
+    async def do_quiet(self, on, period):
+        """The wearer sets when Do Not Disturb comes by itself, as 22:00-07:00."""
+        self.state.quiet, self.state.quiet_hours = on, minutes(period)
+        if self.session:
+            self.session.tell(jcp.Service.SETTINGS)
+
+    async def do_sit(self, on, interval, period):
+        """The wearer sets the reminder to get up, with its interval in minutes."""
+        self.state.sit, self.state.sit_interval, self.state.sit_hours = on, interval, minutes(period)
+        if self.session:
+            self.session.tell(jcp.Service.SETTINGS)
+
+    async def do_music(self, action, value=0):
+        """The wearer presses play, pause, next or previous, or sets the volume."""
+        self.session.steer(action, value)
+
+    async def do_follow(self, on):
+        """The wearer opens the page of the player, or leaves it."""
+        self.state.follows = on
+        self.session.follow()
+
     async def do_ring(self, seconds):
         """The wearer looks for the phone. 0 stops it."""
         self.session.ring(seconds)
@@ -547,7 +690,10 @@ class Watch(Connection.Listener):
         say('facts', steps=sum(state.buckets.values()), battery=state.battery, brightness=state.brightness,
             behind=round(time.time() - state.clock.now()), offset=state.clock.offset, platform=state.platform,
             automatic=state.automatic, language=state.language, automatic_language=state.automatic_language,
-            refused=state.refused, today=state.today().steps)
+            refused=state.refused, today=state.today().steps, vibration=state.vibration, quiet=state.quiet,
+            quiet_hours=hours(state.quiet_hours), sit=state.sit, sit_interval=state.sit_interval,
+            sit_hours=hours(state.sit_hours), told=state.told,
+            music=self.session.music() if self.session else {'state': 'NO_PHONE'})
 
 
 async def main():

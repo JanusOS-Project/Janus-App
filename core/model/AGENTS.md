@@ -13,6 +13,7 @@ implements what.
 | `Radio.kt` | Finding a watch, the pipe to it, and `LinkException` |
 | `History.kt` | The steps, the position in them, and the stores that outlive the process |
 | `PhoneClock.kt`, `PhoneLanguage.kt` | The time a watch is set by, and the language it shall speak |
+| `PhoneMedia.kt` | What the phone plays, its cover, and what one can have the player do |
 
 - All modules but `core:protocol` and `ui:glass` see this. A name, a type or a promise that changes is a
   decision for all of them: write it into [`docs/`](../../docs/README.md) first.
@@ -31,5 +32,5 @@ implements what.
 ## Verification
 
 There is nothing to run here, and no test. What is promised is tested where it is kept:
-`./gradlew :core:watch:test :platform:bluetooth:testDebugUnitTest :platform:storage:testDebugUnitTest :testing:fakes:test`.
+`./gradlew :core:watch:test :testing:fakes:test`, and `testDebugUnitTest` of the modules in `platform`.
 A changed type is built with `./gradlew assembleDebug`, which has all modules.

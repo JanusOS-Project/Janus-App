@@ -92,7 +92,9 @@ jobs:
       - name: Tests in the app
         run: tools/device-tests.sh out/packages/app-debug.apk out/device-tests/app-debug-androidTest.apk
       - name: End to end against a watch in software
-        run: '"$E2E_PYTHON" tools/e2e/run.py --apk out/packages/app-debug.apk'
+        run: |
+          "$E2E_PYTHON" tools/e2e/run.py --apk out/packages/app-debug.apk \
+            --player out/device-tests/app-debug-androidTest.apk
       - name: Look at the device
         if: ${{ failure() }}
         run: tools/emulator.sh look out/failed-device

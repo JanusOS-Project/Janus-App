@@ -8,6 +8,7 @@ import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.WatchCenter
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * The app with a play watch, for `am start ... --ez demo true --es state syncing`. The states are in
@@ -20,5 +21,6 @@ internal fun demo(intent: Intent): Graph? {
     return object : Graph {
         override val center: WatchCenter = play
         override val history: ActivityHistory = play
+        override val musicAllowed = MutableStateFlow(true)
     }
 }

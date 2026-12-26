@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.screens
 
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.Outcome
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.SettingsChange
+import java.time.LocalTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -71,6 +73,12 @@ class WatchModelTest {
             SettingsChange(hour12 = true),
             SettingsChange(automaticTime = false),
             SettingsChange(stepGoal = 9000),
+            SettingsChange(quietDaily = false),
+            SettingsChange(quietHours = DayPeriod(LocalTime.of(23, 0), LocalTime.of(6, 30))),
+            SettingsChange(vibration = false),
+            SettingsChange(sitReminder = true),
+            SettingsChange(sitInterval = 90),
+            SettingsChange(sitHours = DayPeriod(LocalTime.of(10, 0), LocalTime.of(18, 0))),
         )
         for (wish in wishes) {
             model.change(wish)

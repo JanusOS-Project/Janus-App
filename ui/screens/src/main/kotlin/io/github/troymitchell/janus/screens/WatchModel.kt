@@ -54,33 +54,39 @@ internal class WatchModel(private val center: WatchCenter, private val scope: Co
 }
 
 private operator fun SettingsChange.plus(other: SettingsChange) = SettingsChange(
-    other.name ?: name,
-    other.brightness ?: brightness,
-    other.raiseToWake ?: raiseToWake,
-    other.screenTimeout ?: screenTimeout,
+    name = other.name ?: name,
+    brightness = other.brightness ?: brightness,
+    raiseToWake = other.raiseToWake ?: raiseToWake,
+    screenTimeout = other.screenTimeout ?: screenTimeout,
     // Back to the phone's language: the one chosen before is not wished any more
-    other.language ?: language.takeIf { other.automaticLanguage != true },
-    other.automaticLanguage ?: automaticLanguage,
-    other.hour12 ?: hour12,
-    other.automaticTime ?: automaticTime,
-    other.stepGoal ?: stepGoal,
+    language = other.language ?: language.takeIf { other.automaticLanguage != true },
+    automaticLanguage = other.automaticLanguage ?: automaticLanguage,
+    hour12 = other.hour12 ?: hour12,
+    automaticTime = other.automaticTime ?: automaticTime,
+    stepGoal = other.stepGoal ?: stepGoal,
+    quietDaily = other.quietDaily ?: quietDaily,
+    quietHours = other.quietHours ?: quietHours,
+    vibration = other.vibration ?: vibration,
+    sitReminder = other.sitReminder ?: sitReminder,
+    sitInterval = other.sitInterval ?: sitInterval,
+    sitHours = other.sitHours ?: sitHours,
 )
 
 /** Without what [other] has with the same value. */
 private operator fun SettingsChange.minus(other: SettingsChange) = SettingsChange(
-    name.takeIf { it != other.name },
-    brightness.takeIf { it != other.brightness },
-    raiseToWake.takeIf {
-        it !=
-            other.raiseToWake
-    },
-    screenTimeout.takeIf { it != other.screenTimeout },
-    language.takeIf {
-        it !=
-            other.language
-    },
-    automaticLanguage.takeIf { it != other.automaticLanguage },
-    hour12.takeIf { it != other.hour12 },
-    automaticTime.takeIf { it != other.automaticTime },
-    stepGoal.takeIf { it != other.stepGoal },
+    name = name.takeIf { it != other.name },
+    brightness = brightness.takeIf { it != other.brightness },
+    raiseToWake = raiseToWake.takeIf { it != other.raiseToWake },
+    screenTimeout = screenTimeout.takeIf { it != other.screenTimeout },
+    language = language.takeIf { it != other.language },
+    automaticLanguage = automaticLanguage.takeIf { it != other.automaticLanguage },
+    hour12 = hour12.takeIf { it != other.hour12 },
+    automaticTime = automaticTime.takeIf { it != other.automaticTime },
+    stepGoal = stepGoal.takeIf { it != other.stepGoal },
+    quietDaily = quietDaily.takeIf { it != other.quietDaily },
+    quietHours = quietHours.takeIf { it != other.quietHours },
+    vibration = vibration.takeIf { it != other.vibration },
+    sitReminder = sitReminder.takeIf { it != other.sitReminder },
+    sitInterval = sitInterval.takeIf { it != other.sitInterval },
+    sitHours = sitHours.takeIf { it != other.sitHours },
 )

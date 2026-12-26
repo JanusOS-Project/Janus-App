@@ -14,6 +14,7 @@ the tests and the history before you change either.
 | [`core:protocol`](core/protocol/) | The Janus Companion Protocol: packets, messages, session, schemas | Nothing |
 | [`core:watch`](core/watch/) | The life of a connection, the sync, the adapter from the protocol to the model | `model`, `protocol` |
 | [`platform:bluetooth`](platform/bluetooth/) | Everything Android knows of Bluetooth | `model` |
+| [`platform:media`](platform/media/) | What the phone plays: the media sessions of Android, covers, lyrics in titles | `model` |
 | [`platform:storage`](platform/storage/) | The database and the preferences | `model` |
 | [`ui:glass`](ui/glass/) | The design system: material, type, color, motion, controls, charts | Compose |
 | [`ui:screens`](ui/screens/) | The screens and the way between them | `model`, `glass` |
@@ -60,8 +61,10 @@ vectors. The original is in the JanusOS repository, and a change starts there.
   is needed.
 - Comments are in English and give the reason, the unit or the limit, not what the
   line says anyway.
-- Health data, serial numbers and Bluetooth addresses never go into a log, a crash
+- Health data, serial numbers, Bluetooth addresses and what the user listens to never go into a log, a crash
   report or a test's fixture. The app has no network permission. Keep it so.
+- The access to notifications is for music alone, and nothing reads one:
+  [`platform:media`](platform/media/AGENTS.md).
 - `app/debug.keystore` is public and protects nothing: it lets each debug build update the last one. No other
   key ever comes into the repository. [Releases](docs/release.md) says how a version is made and signed.
 

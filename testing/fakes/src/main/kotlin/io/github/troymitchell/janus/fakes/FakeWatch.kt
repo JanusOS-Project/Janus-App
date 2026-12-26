@@ -9,6 +9,7 @@ import io.github.troymitchell.janus.protocol.Connection
 import io.github.troymitchell.janus.protocol.CoreService
 import io.github.troymitchell.janus.protocol.DeviceService
 import io.github.troymitchell.janus.protocol.Event
+import io.github.troymitchell.janus.protocol.MediaService
 import io.github.troymitchell.janus.protocol.Method
 import io.github.troymitchell.janus.protocol.PhoneService
 import io.github.troymitchell.janus.protocol.RefusedException
@@ -23,14 +24,22 @@ import janus.companion.v1.ChargeState
 import janus.companion.v1.DeviceInfo
 import janus.companion.v1.DeviceSettings
 import janus.companion.v1.DisplaySettings
+import janus.companion.v1.FollowRequest
 import janus.companion.v1.GetSettingsResponse
 import janus.companion.v1.GoalSettings
+import janus.companion.v1.HapticsSettings
 import janus.companion.v1.HelloRequest
 import janus.companion.v1.HelloResponse
 import janus.companion.v1.Language
 import janus.companion.v1.Limits
 import janus.companion.v1.LocaleSettings
 import janus.companion.v1.Locating
+import janus.companion.v1.MediaAction
+import janus.companion.v1.MediaCommand
+import janus.companion.v1.MediaState
+import janus.companion.v1.QuietSettings
+import janus.companion.v1.ReadCoverRequest
+import janus.companion.v1.ReadCoverResponse
 import janus.companion.v1.ReadHistoryRequest
 import janus.companion.v1.ReadHistoryResponse
 import janus.companion.v1.RingRequest
@@ -38,6 +47,7 @@ import janus.companion.v1.ServiceInfo
 import janus.companion.v1.SetTimeRequest
 import janus.companion.v1.SetTimeResponse
 import janus.companion.v1.Settings
+import janus.companion.v1.SitSettings
 import janus.companion.v1.SubscribeRequest
 import janus.companion.v1.SubscribeResponse
 import janus.companion.v1.Time
@@ -99,13 +109,19 @@ class FakeWatch(
             device = DeviceSettings(name = "Janus"),
             goals = GoalSettings(steps = 8000),
             time = TimeSettings(automatic = true),
+            quiet = QuietSettings(automatic = false, from_min = 22 * 60, to_min = 7 * 60),
+            haptics = HapticsSettings(on = true),
+            sit = SitSettings(on = true, interval_min = 60, from_min = 9 * 60, to_min = 21 * 60),
         ),
     )
 
     var languages = listOf(Language("en", "English"), Language("zh", "简体中文"))
 
     /** Which services it lists and answers. */
-    var services = setOf(DeviceService.ID, TimeService.ID, ActivityService.ID, SettingsService.ID)
+    var services = setOf(DeviceService.ID, TimeService.ID, ActivityService.ID, SettingsService.ID, MediaService.ID)
+
+    /** What the phone has said it plays, all of it in order. A session that ends takes nothing away here. */
+    val played = mutableListOf<MediaState>()
 
     /** What goes wrong. */
     val script = Script()
@@ -181,6 +197,9 @@ class FakeWatch(
 
         /** How long it is at a change of the settings that a phone asks for, before it has it and answers. */
         var changing = Duration.ZERO
+
+        /** How long it takes for an answer to what the phone says it plays. */
+        var listening = Duration.ZERO
 
         /** Most buckets in a page. */
         var page = 100
@@ -275,8 +294,25 @@ class FakeWatch(
 
     /** Have the phone ring. Throws what the phone answers if that is not OK. */
     suspend fun ring(seconds: Int) {
-        checkNotNull(session) { "not connected" }.connection.ask(PhoneService.RING, RingRequest(seconds))
+        ask(PhoneService.RING, RingRequest(seconds))
     }
+
+    /** The wearer presses a button of the player. Throws what the phone answers if that is not OK. */
+    suspend fun command(action: MediaAction, value: Int = 0) {
+        ask(MediaService.COMMAND, MediaCommand(action, value))
+    }
+
+    /** The wearer opens or leaves the page of the player. */
+    suspend fun follow(on: Boolean, edge: Int = 200, bytes: Int = 32_768) {
+        ask(MediaService.FOLLOW, FollowRequest(on, edge, bytes))
+    }
+
+    /** One piece of a cover. */
+    suspend fun readCover(cover: Int, offset: Int, size: Int = 1900): ReadCoverResponse =
+        ask(MediaService.READ_COVER, ReadCoverRequest(cover, offset, size))
+
+    private suspend fun <Q : Any, A : Any> ask(method: Method<Q, A>, request: Q): A =
+        checkNotNull(session) { "not connected" }.connection.ask(method, request)
 
     /** The watch's user removes the phone. */
     suspend fun forgetPhone() {
@@ -373,6 +409,10 @@ class FakeWatch(
                 GetSettingsResponse(settings.value, languages)
             }
             answer(SettingsService.SET, "SetSettings", ::set)
+            answer(MediaService.SET_STATE, "SetState") {
+                delay(script.listening)
+                played += it
+            }
         }
 
         private fun hello(request: HelloRequest): HelloResponse {
@@ -450,6 +490,10 @@ class FakeWatch(
             if (phones && settings.value.locale?.automatic == false) {
                 throw RefusedException(Status.DENIED, "its user has chosen a language")
             }
+            val after = settings.value.with(request)
+            // One moment alone goes with the other one that is there
+            val same = after.quiet?.run { from_min == to_min } == true || after.sit?.run { from_min == to_min } == true
+            if (same) throw RefusedException(Status.INVALID, "a period without a length")
             take(request)
             return settings.value
         }
@@ -512,4 +556,16 @@ private fun Settings.with(change: Settings) = Settings(
     device = device?.copy(name = change.device?.name ?: device?.name),
     goals = goals?.copy(steps = change.goals?.steps ?: goals?.steps),
     time = time?.copy(automatic = change.time?.automatic ?: time?.automatic),
+    quiet = quiet?.copy(
+        automatic = change.quiet?.automatic ?: quiet?.automatic,
+        from_min = change.quiet?.from_min ?: quiet?.from_min,
+        to_min = change.quiet?.to_min ?: quiet?.to_min,
+    ),
+    haptics = haptics?.copy(on = change.haptics?.on ?: haptics?.on),
+    sit = sit?.copy(
+        on = change.sit?.on ?: sit?.on,
+        interval_min = change.sit?.interval_min ?: sit?.interval_min,
+        from_min = change.sit?.from_min ?: sit?.from_min,
+        to_min = change.sit?.to_min ?: sit?.to_min,
+    ),
 )

@@ -83,9 +83,12 @@ internal class Formats(private val locale: Locale, private val hours24: Boolean,
         android.icu.util.DateInterval(first.utc(), last.utc()),
     )
 
+    fun minutes(value: Int): String =
+        unit(value.toDouble(), MeasureUnit.MINUTE, 0, NumberFormatter.UnitWidth.FULL_NAME).toString()
+
     fun seconds(value: Int): String =
         if (value % 60 == 0) {
-            unit(value / 60.0, MeasureUnit.MINUTE, 0, NumberFormatter.UnitWidth.FULL_NAME).toString()
+            minutes(value / 60)
         } else {
             unit(value.toDouble(), MeasureUnit.SECOND, 0, NumberFormatter.UnitWidth.FULL_NAME).toString()
         }

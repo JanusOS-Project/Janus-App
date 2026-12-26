@@ -2,7 +2,7 @@
 
 The screens, the way between them, and every text of the app. It sees `core:model` and
 `ui:glass`, never the protocol, Bluetooth or the database. The app calls one function,
-`JanusApp`, and implements one interface, `BluetoothAccess`.
+`JanusApp`, and implements `BluetoothAccess`, with the `MusicAccess` in it.
 
 | File | Owns |
 | --- | --- |
@@ -14,6 +14,7 @@ The screens, the way between them, and every text of the app. It sees `core:mode
 | `Formats.kt` | Numbers, dates and units in the user's language |
 | `TodayScreen.kt`, `ActivityScreen.kt`, `WatchScreen.kt` | The three places |
 | `SettingsScreen.kt`, `AboutScreen.kt` | The pages behind the watch: its settings, about it, privacy, licences |
+| `MusicScreen.kt` | Music on the watch: what it is, the access it needs, the way to give it |
 | `PairingScreens.kt`, `PairFigure.kt` | The pages before there is a watch, on their `Stage` |
 | `Licences.kt` | What the app is made of and the texts of the licences, from `src/main/assets/licences` |
 | `RingScreen.kt` | The phone that is looked for |
@@ -45,8 +46,8 @@ do not, but for those of the pages before a watch, below.
 - On the watch's page each row is in the group of what it changes: the watch, or this app. What
   needs the watch stays in its place without it, cannot be used and says why. What this watch or
   this Android never has is absent.
-- Each sentence on the privacy page is a promise. What the app keeps, and the libraries of a release
-  on the licences page, change together with their texts.
+- Each sentence on the privacy page is a promise, and so is what the page about music says of notifications.
+  What the app keeps, and the libraries of a release on the licences page, change together with their texts.
 - Texts are in `values` and `values-zh`, short, and as a person would say them. A new one
   is written in both languages, not translated word by word.
 - What floats and fades does so in a `shadowLayer`, as the capsule and the bar in `JanusApp`. `fadeIn` is for pages,

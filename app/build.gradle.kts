@@ -193,6 +193,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.watch)
     implementation(projects.platform.bluetooth)
+    implementation(projects.platform.media)
     implementation(projects.platform.storage)
     implementation(projects.ui.glass)
     implementation(projects.ui.screens)

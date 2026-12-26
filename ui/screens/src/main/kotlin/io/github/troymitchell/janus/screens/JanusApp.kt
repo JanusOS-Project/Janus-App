@@ -281,6 +281,11 @@ private fun Screen(
 
         Route.PRIVACY -> PrivacyScreen()
 
+        Route.MUSIC -> {
+            val allowed by access.music.allowed.collectAsStateWithLifecycle()
+            MusicScreen(allowed, access.music::open, access.music.openLock)
+        }
+
         else -> {
             val now by model.center.watch.collectAsStateWithLifecycle()
             val watch = kept(now) ?: return
@@ -305,18 +310,22 @@ private fun Screen(
                     )
                 }
 
-                Route.WATCH -> WatchScreen(
-                    watch,
-                    condition,
-                    face(watch, time, formats),
-                    today,
-                    formats,
-                    actions,
-                    onDetail,
-                    access::openNotifications,
-                    access.openLanguage,
-                    model.watch::forget,
-                )
+                Route.WATCH -> {
+                    val music by access.music.allowed.collectAsStateWithLifecycle()
+                    WatchScreen(
+                        watch,
+                        condition,
+                        face(watch, time, formats),
+                        today,
+                        formats,
+                        actions,
+                        onDetail,
+                        music,
+                        access::openNotifications,
+                        access.openLanguage,
+                        model.watch::forget,
+                    )
+                }
 
                 Route.SETTINGS -> {
                     val wishes by model.watch.wishes.collectAsStateWithLifecycle()

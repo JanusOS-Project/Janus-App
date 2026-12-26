@@ -59,6 +59,7 @@ internal fun PrivacyScreen() = Page(stringResource(R.string.this_app_privacy)) {
     Group(Modifier.padding(top = Space.small)) {
         Passage(R.string.privacy_here, R.string.privacy_here_text)
         Passage(R.string.privacy_kept, R.string.privacy_kept_text)
+        Passage(R.string.privacy_music, R.string.privacy_music_text)
         Passage(R.string.privacy_gone, R.string.privacy_gone_text)
     }
 }
@@ -135,8 +136,9 @@ private fun Modifier.cardSlice(color: Color, first: Boolean, last: Boolean) = cl
     drawPath(continuousPath(card, Radius.card.toPx()), color)
 }
 
+/** A heading and a few sentences, as a part of a group. */
 @Composable
-private fun Passage(@StringRes title: Int, @StringRes text: Int) = Column(
+internal fun Passage(@StringRes title: Int, @StringRes text: Int) = Column(
     Modifier.fillMaxWidth().padding(Space.margin),
     verticalArrangement = Arrangement.spacedBy(Space.hair),
 ) {

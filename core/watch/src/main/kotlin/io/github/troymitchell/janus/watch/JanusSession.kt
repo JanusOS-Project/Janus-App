@@ -21,6 +21,7 @@ import io.github.troymitchell.janus.protocol.CloseReason
 import io.github.troymitchell.janus.protocol.CoreService
 import io.github.troymitchell.janus.protocol.DeviceService
 import io.github.troymitchell.janus.protocol.IncomingEvent
+import io.github.troymitchell.janus.protocol.MediaService
 import io.github.troymitchell.janus.protocol.Method
 import io.github.troymitchell.janus.protocol.NoAnswerException
 import io.github.troymitchell.janus.protocol.PhoneSession
@@ -73,6 +74,7 @@ internal class JanusSession(
     id: WatchId,
     private val session: PhoneSession,
     private val hearing: Hearing,
+    remote: MediaRemote,
     private val scope: CoroutineScope,
 ) : WatchSession {
     override val identity = WatchIdentity(
@@ -87,14 +89,17 @@ internal class JanusSession(
         if (session.serves(DeviceService.ID, DeviceService.LOCATES)) add(Ability.LOCATE)
         if (session.serves(SettingsService.ID)) add(Ability.SETTINGS)
         if (session.serves(ActivityService.ID)) add(Ability.HISTORY)
+        if (session.serves(MediaService.ID)) add(Ability.MEDIA)
     }
 
     private val told = hearing.told
     override val events: Flow<WatchEvent> = told.receiveAsFlow()
 
     init {
+        val telling = if (Ability.MEDIA in abilities) scope.launch { remote.tell(session) } else null
         scope.launch {
             val end = session.ended.await()
+            telling?.cancel()
             val onPurpose = end == SessionEnd.Closed(CloseReason.DONE, byPeer = false)
             told.close(if (onPurpose) null else end.toLinkException())
         }

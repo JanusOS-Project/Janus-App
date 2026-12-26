@@ -3,6 +3,7 @@ package io.github.troymitchell.janus.screens
 
 import android.content.Context
 import android.os.Looper
+import android.provider.Settings.System
 import android.view.View
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.geometry.Offset
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -27,6 +29,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
@@ -49,6 +52,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.theme.JanusTheme
 import io.github.troymitchell.janus.model.Ability
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.HeartRate
 import io.github.troymitchell.janus.model.LinkState
@@ -60,6 +64,7 @@ import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchSettings
 import java.time.Duration
+import java.time.LocalTime
 import kotlin.math.abs
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,6 +79,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+
+/** Keeps a time in one line. */
+private const val SPACE = "\u00A0"
 
 /** The whole interface over a played watch, used as a person uses it. */
 @RunWith(RobolectricTestRunner::class)
@@ -178,6 +186,7 @@ class ScreensTest {
         val pages = mapOf(
             "Settings" to "Brightness",
             "About this watch" to "Serial number",
+            "Music on your watch" to "Allow in Android's settings",
             "Privacy" to "What is kept",
             "Licences" to "Instrument Sans",
         )
@@ -225,6 +234,7 @@ class ScreensTest {
             hasText("About this watch"),
             isHeading() and hasText("This app"),
             hasText("Stay connected"),
+            hasText("Music on your watch"),
             hasText("Notifications"),
             hasText("Language"),
             hasText("Version") and hasText("1.2.3"),
@@ -430,7 +440,160 @@ class ScreensTest {
             "Daily goal",
             "Name",
             "Time and language",
+            "Peace and quiet",
+            "Vibration",
+            "Do Not Disturb every day",
+            "Quiet hours",
+            "Reminder to get up",
+            "Remind me",
+            "After sitting for",
+            "Between",
         ).forEach { rule.onNodeWithText(it).assertDoesNotExist() }
+    }
+
+    @Test
+    fun `calm and the reminder are asked of the watch and shown when it has answered`() {
+        val center = PlayCenter(Connected).apply { answer = null }
+        start(center)
+        tap("Watch")
+        tap("Settings")
+        rule.reach(hasText("Vibration")).assertIsOn()
+        tap("Vibration")
+        rule.onNodeWithText("Vibration").assert(hasStateDescription("Waiting for the watch"))
+        rule.runOnIdle {
+            center.watch.value = Connected.copy(settings = Settings.copy(vibration = false))
+            center.release(Outcome.Done)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Vibration").assertIsOff()
+        tap("Do Not Disturb every day")
+        tap("Remind me")
+        assertEquals(
+            listOf(
+                "change ${SettingsChange(vibration = false)}",
+                "change ${SettingsChange(quietDaily = false)}",
+                "change ${SettingsChange(sitReminder = true)}",
+            ),
+            center.asked,
+        )
+    }
+
+    @Test
+    fun `a period is set with both of its moments`() {
+        val center = PlayCenter(Connected).apply { answer = null }
+        start(center)
+        tap("Watch")
+        tap("Settings")
+        rule.reach(hasText("Quiet hours")).assert(hasText("10:30${SPACE}PM – 7:00${SPACE}AM"))
+        tap("Quiet hours")
+        rule.onNodeWithText("Ends on the next day").assertExists()
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("From 10:45${SPACE}PM").assertIsSelected()
+        tap("Until 7:00${SPACE}AM")
+        repeat(2) { rule.onNodeWithContentDescription("Less").performClick() }
+        rule.onNodeWithText("From 10:45${SPACE}PM").assertIsNotSelected()
+        rule.onNodeWithText("Until 6:30${SPACE}AM").assertIsSelected()
+        assertEquals("not before the button", emptyList<String>(), center.asked)
+        tap("Set")
+        val set = SettingsChange(quietHours = DayPeriod(LocalTime.of(22, 45), LocalTime.of(6, 30)))
+        assertEquals(listOf("change $set"), center.asked)
+        // It waits, with the new times. If the watch says no the old ones are back
+        rule.onNodeWithText("Quiet hours").assert(hasText("10:45${SPACE}PM – 6:30${SPACE}AM"))
+        rule.runOnIdle { center.release(Outcome.Failed(Problem.REFUSED_BY_WATCH)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Quiet hours").assert(hasText("10:30${SPACE}PM – 7:00${SPACE}AM"))
+        // Nothing changed, nothing asked
+        tap("Between")
+        tap("Set")
+        assertEquals(1, center.asked.size)
+    }
+
+    @Test
+    fun `a period that ends where it begins cannot be set, and says why`() {
+        val short = DayPeriod(LocalTime.of(6, 45), LocalTime.of(7, 0))
+        val center = PlayCenter(Connected.copy(settings = Settings.copy(sitHours = short)))
+        start(center)
+        tap("Watch")
+        tap("Settings")
+        tap("Between")
+        val why = "Both times are the same. Choose another one to set them."
+        rule.onNodeWithText("Set").assertIsEnabled()
+        rule.onNodeWithText("Ends on the next day").assertDoesNotExist()
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText(why).assertIsDisplayed()
+        rule.onNodeWithText("Set").assertIsNotEnabled().performClick()
+        assertEquals(emptyList<String>(), center.asked)
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText(why).assertDoesNotExist()
+        rule.onNodeWithText("Ends on the next day").assertIsDisplayed()
+        tap("Set")
+        val set = SettingsChange(sitHours = DayPeriod(LocalTime.of(7, 15), LocalTime.of(7, 0)))
+        assertEquals(listOf("change $set"), center.asked)
+    }
+
+    @Test
+    fun `times are written as the phone is set`() {
+        System.putString(context.contentResolver, System.TIME_12_24, "24")
+        // One that somebody else has set stays to the minute
+        val odd = DayPeriod(LocalTime.of(22, 7), LocalTime.of(0, 0))
+        start(PlayCenter(Connected.copy(settings = Settings.copy(quietHours = odd))))
+        tap("Watch")
+        tap("Settings")
+        rule.reach(hasText("Quiet hours")).assert(hasText("22:07 – 00:00"))
+        tap("Quiet hours")
+        rule.onNodeWithText("From 22:07").assertIsSelected()
+        rule.onNodeWithText("Until 00:00").assertExists()
+    }
+
+    @Test
+    fun `an interval that is none of the usual ones is shown and stands among them`() {
+        val center = PlayCenter(Connected.copy(settings = Settings.copy(sitInterval = 50)))
+        start(center)
+        tap("Watch")
+        tap("Settings")
+        rule.reach(hasText("After sitting for")).assert(hasText("50 minutes"))
+        tap("After sitting for")
+        for (minutes in listOf(30, 45, 50, 60, 90, 120)) {
+            val row = rule.onNode(isSelectable() and hasText("$minutes minutes")).assertExists()
+            if (minutes == 50) row.assertIsSelected() else row.assertIsNotSelected()
+        }
+        tap("90 minutes")
+        assertEquals(listOf("change ${SettingsChange(sitInterval = 90)}"), center.asked)
+    }
+
+    @Test
+    fun `the page about music leads to Android's switch, and says when it is on`() {
+        start(PlayCenter(Connected))
+        tap("Watch")
+        rule.reach(hasText("Music on your watch")).assert(hasText("Off"))
+        tap("Music on your watch")
+        rule.onNodeWithText("Not allowed").assertExists()
+        tap("Allow in Android's settings")
+        tap("Page of this app")
+        assertEquals(listOf("music", "settings"), access.asked)
+        rule.runOnIdle { access.music.allowed.value = true }
+        rule.waitForIdle()
+        rule.onNodeWithText("Allowed").assertExists()
+        rule.onNodeWithText("If the switch is locked").assertDoesNotExist()
+        tap("Change in Android's settings")
+        assertEquals("music", access.asked.last())
+        goBack()
+        rule.onNodeWithText("Music on your watch").assert(hasText("On"))
+    }
+
+    @Test
+    fun `only a watch that has said it takes no music has no row for it`() {
+        val away = Connected.copy(link = LinkState.Searching(Now.toInstant()), abilities = emptySet())
+        val center = PlayCenter(away)
+        start(center)
+        tap("Watch")
+        rule.onNodeWithText("Music on your watch").assertExists()
+        rule.runOnIdle { center.watch.value = Connected.copy(abilities = Connected.abilities - Ability.MEDIA) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Music on your watch").assertDoesNotExist()
+        rule.runOnIdle { center.watch.value = Connected }
+        rule.waitForIdle()
+        rule.onNodeWithText("Music on your watch").assertExists()
     }
 
     @Test

@@ -2,7 +2,9 @@
 package io.github.troymitchell.janus.watch
 
 import io.github.troymitchell.janus.model.Charge
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.LinkException
+import io.github.troymitchell.janus.model.Playing
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.StepBucket
@@ -10,13 +12,19 @@ import io.github.troymitchell.janus.model.WatchSettings
 import io.github.troymitchell.janus.protocol.SessionEnd
 import janus.companion.v1.Battery
 import janus.companion.v1.Bucket
+import janus.companion.v1.HapticsSettings
 import janus.companion.v1.HeartRate
 import janus.companion.v1.LocaleSettings
+import janus.companion.v1.MediaState
+import janus.companion.v1.MediaStatus
+import janus.companion.v1.QuietSettings
 import janus.companion.v1.Settings
+import janus.companion.v1.SitSettings
 import janus.companion.v1.TimeSettings
 import janus.companion.v1.Today
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -96,6 +104,96 @@ class TranslationTest {
         )
         val without = Settings(locale = LocaleSettings(language = "zh")).toModel(emptyList())
         assertNull(without.automaticLanguage)
+    }
+
+    @Test
+    fun `calm and the reminder are translated both ways, and a watch without them has none`() {
+        val night = DayPeriod(LocalTime.of(22, 0), LocalTime.of(7, 0))
+        val whole = Settings(
+            quiet = QuietSettings(automatic = true, from_min = 1320, to_min = 420),
+            haptics = HapticsSettings(on = false),
+            sit = SitSettings(on = true, interval_min = 50, from_min = 0, to_min = 1439),
+        )
+        val day = DayPeriod(LocalTime.MIDNIGHT, LocalTime.of(23, 59))
+        val model = whole.toModel(emptyList())
+        assertEquals(
+            WatchSettings(
+                quietDaily = true,
+                quietHours = night,
+                vibration = false,
+                sitReminder = true,
+                sitInterval = 50,
+                sitHours = day,
+            ),
+            model,
+        )
+        val change = SettingsChange(
+            quietDaily = true,
+            quietHours = night,
+            vibration = false,
+            sitReminder = true,
+            sitInterval = 50,
+            sitHours = day,
+        )
+        assertEquals(whole, change.toSchema())
+        // Each of them alone, and a period always whole
+        assertEquals(
+            Settings(quiet = QuietSettings(from_min = 1320, to_min = 420)),
+            SettingsChange(quietHours = night).toSchema(),
+        )
+        assertEquals(Settings(quiet = QuietSettings(false)), SettingsChange(quietDaily = false).toSchema())
+        assertEquals(Settings(haptics = HapticsSettings(true)), SettingsChange(vibration = true).toSchema())
+        assertEquals(Settings(sit = SitSettings(interval_min = 90)), SettingsChange(sitInterval = 90).toSchema())
+        assertEquals(WatchSettings(), Settings(QuietSettings()).toModel(emptyList()))
+    }
+
+    private fun Settings(quiet: QuietSettings) = Settings(display = null, quiet = quiet)
+
+    @Test
+    fun `a period with a minute that no day has, or without one of its ends, is none`() {
+        for ((from, to) in listOf(1440 to 420, 1320 to 1440, -1 to 420, 1320 to null, null to 420)) {
+            val settings = Settings(quiet = QuietSettings(true, from, to), sit = SitSettings(true, 60, from, to))
+            val model = settings.toModel(emptyList())
+            assertNull("$from to $to", model.quietHours)
+            assertNull("$from to $to", model.sitHours)
+            assertEquals(true, model.quietDaily)
+        }
+    }
+
+    @Test
+    fun `a track is told as it is by now, and as long as the watch allows`() {
+        val track = Playing.Track("Title", playing = true, position = 10_000, at = 5_000, speed = 1.5f, length = 60_000)
+        assertEquals(13_000, track.toSchema(7_000).position_ms)
+        assertEquals(150, track.toSchema(7_000).rate_percent)
+        // Not past its end, and a clock that seems to go back does no harm
+        assertEquals(60_000, track.toSchema(500_000).position_ms)
+        assertEquals(0, track.toSchema(-100_000).position_ms)
+        assertEquals(10_000, track.copy(playing = false).toSchema(7_000).position_ms)
+        assertEquals(0, track.copy(length = null).toSchema(7_000).duration_ms)
+        // Longer than 24 days would not fit into an Int
+        val month = track.copy(length = 30L * 86_400_000, position = 29L * 86_400_000, playing = false).toSchema(0)
+        assertEquals(29L * 86_400_000, month.position_ms.toUInt().toLong())
+
+        val long = "é".repeat(200)
+        val texts = Playing.Track(long, long, long, long, playing = false).toSchema(0)
+        assertEquals(
+            listOf(47, 31, 63, 15),
+            listOf(texts.title, texts.artist, texts.line, texts.player).map {
+                it.length
+            },
+        )
+        val odd = Playing.Track(" A\nB\tC\u0000 ", playing = false).toSchema(0)
+        assertEquals("A B C", odd.title)
+    }
+
+    @Test
+    fun `a track without a known title has the name of its player`() {
+        val track = Playing.Track(null, line = "la la", player = "Player", playing = true).toSchema(0)
+        assertEquals("Player", track.title)
+        assertEquals("la la", track.line)
+        assertEquals("Player", Playing.Track(" ", player = "Player", playing = true).toSchema(0).title)
+        assertEquals(MediaState(status = MediaStatus.MEDIA_STATUS_NOTHING), Playing.Nothing.toSchema(0))
+        assertEquals(MediaState(status = MediaStatus.MEDIA_STATUS_NOT_ALLOWED), Playing.NotAllowed.toSchema(0))
     }
 
     @Test

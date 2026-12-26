@@ -15,7 +15,7 @@ only one that knows their order. Neither a screen nor a store sees any of them.
 
 ## Messages
 
-All of them are requests of the phone, but for the events and `Ring`.
+All of them are requests of the phone, but for the events and what the watch asks.
 
 | Message | When | What for |
 | --- | --- | --- |
@@ -34,6 +34,10 @@ All of them are requests of the phone, but for the events and `Ring`.
 | `settings.Set` | The user changes one, or [the phone's language](#language) is another than the watch's | Only that one |
 | `settings.Changed` | Event | A change made on either side |
 | [`phone.Ring`](../spec/protocol.md#phone-0x0005) | The watch asks | The phone rings, or is silent again |
+| [`media.SetState`](../spec/protocol.md#media-0x0011) | [Below](#now-playing) | What the phone plays |
+| `media.Command` | The watch asks | Play, pause, next, previous, volume |
+| `media.Follow` | The watch asks | Somebody looks, or no longer |
+| `media.ReadCover` | The watch asks | The cover, piece by piece |
 
 The app does not use `core.Ping`, as an answer that does not come tells the same, and not `time.Get`. The
 [planned services](../spec/protocol.md#planned-services) are not compiled into it.
@@ -49,9 +53,11 @@ The app does not use `core.Ping`, as an answer that does not come tells the same
 3. **Key.** [Pairing](#pairing), if there is none.
 4. **Subscribe** to Outbox. With that the session begins.
 5. **Hello.** The app speaks major version 1. It takes messages of 4096 bytes, a window of 32 packets and four
-   requests at once, and says that it serves `phone`. A watch that answers with another major version ends it.
+   requests at once, and says that it serves `phone` and `media`. A watch that answers with another major
+   version ends it.
 6. **The first exchange**, one after the other: `time.Set`, `GetBattery`, `GetToday`, `settings.Get`. After it
-   the pairing says "Ready". Then `Subscribe`, and the history last, as it takes longest.
+   the pairing says "Ready". Then `Subscribe`, and the history last, as it takes longest. What plays is told
+   beside all this, from Hello on.
 
 One request that is refused does not stop the others. One without an answer for 10 s ends the session: nothing
 gets lost on the way, so a watch that is silent is stuck.
@@ -170,6 +176,12 @@ The watch owns them. The app shows what the answer to `Get` and `Changed` say, a
   with a sign that it waits. If the watch says no, the old value is there again, and the capsule says for five
   seconds that it did not work.
 - The languages come with `Get` alone, and do not change in a session.
+- The two moments of a period, of *Do Not Disturb* or the reminder to get up, always go out together. One
+  alone would be checked against the other one as the watch has it by now, which the user may not have seen
+  yet. Two that are the same are never sent: the app says so in the sheet, and its button does nothing.
+- The interval of the reminder is offered as 30, 45, 60, 90 or 120 minutes. One that somebody else has set,
+  such as 50, is shown as it is and stands among them.
+- A minute of the day beyond 1439 is no time. The app takes it for one that is not there.
 - A new setting of the watch: [adding a setting](guides/adding-a-setting.md).
 
 ## Find
@@ -181,6 +193,35 @@ what `LocateChanged` says: it ends when the time is up, when somebody touches th
 volume of alarms is 0 or *do not disturb* lets none through, the app answers `DENIED`, and the watch says so.
 The app changes neither. A 0 from the watch stops it, and so does "Found it" on the phone.
 
+## Now playing
+
+`MediaRemote` sends `SetState` to a watch that lists `media`: after Hello, and then as the
+[specification](../spec/protocol.md#media-0x0011) says. How the app knows what plays is in
+[the architecture](architecture.md#music).
+
+- **One at a time.** While a state waits for its answer, later ones replace each other. Only the latest goes
+  out next.
+- **The position** is worked out right before a state is sent. A state that differs from the last one only in
+  the position goes out if it is more than 1 s from where the watch counts by now, and only while the watch
+  follows.
+- **Refused.** If the watch says no, the app tries again after 2 s with what plays by then, three times in
+  all. After that it waits for the next change.
+- **Texts** are cut to what the schema allows, between characters. A line break or a tab in them becomes a
+  space. A track without a known title has the name of its player there.
+- **Follow** ends with the session. While it is on the app makes covers, with the longest edge and the most
+  bytes that the watch has named. A new track waits up to 0.4 s for its cover, so that the watch does not have
+  to draw twice. When it goes off, the cover that is there stays, and the next track has none.
+- **ReadCover** gives as many bytes as were asked for, up to 4000 and up to what the watch takes in one message.
+- **Command**
+
+| The phone | Answers |
+| --- | --- |
+| Has done it. Whether the player obeyed is in the next state | `OK` |
+| May not see what plays | `DENIED` |
+| Has no track. For `PLAY` it presses the play button as a headset would: Android then starts the last player | `NOT_FOUND`, for `PLAY` `OK` |
+| Knows no such action, or the volume is above 100 | `INVALID` |
+| Has a volume that cannot be set, or that Android has left as it was | `FAILED` |
+
 ## When a watch cannot do something
 
 What a watch has is in the `services` of its Hello, and for single values in what they leave out. A request for
@@ -191,12 +232,14 @@ a service that is not listed is refused on the phone, without a word on the radi
 | Feature bit 0 of `device` | No *Find* beside the bar. `Ability.LOCATE` |
 | `settings` | No row *Settings* on the watch's page. `Ability.SETTINGS` |
 | One setting | No row for it |
+| `media` | The app does not listen to players, and has no row *Music on your watch*. `Ability.MEDIA` |
 | `activity` | Today's ring stays empty, and Activity shows what the phone has from before. A sync is over at once. `Ability.HISTORY` |
 | Distance, energy or heart rate in `Today` | No tile for it |
 | `time` | The clock is not set. Nothing says so |
 
 Before the first Hello after a start the app does not know yet: the row *Settings* is there and cannot be
-opened. A watch of today, without distance, energy and heart rate, is the usual case, not an exception.
+opened, and the row for music is there and can. A watch of today, without distance, energy and heart rate, is
+the usual case, not an exception.
 
 What the other side adds later does no harm: an unknown service, event, field or status is passed over.
 

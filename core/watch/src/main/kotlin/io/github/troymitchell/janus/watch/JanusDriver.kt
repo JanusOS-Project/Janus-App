@@ -3,10 +3,12 @@ package io.github.troymitchell.janus.watch
 
 import io.github.troymitchell.janus.model.LinkException
 import io.github.troymitchell.janus.model.PacketPipe
+import io.github.troymitchell.janus.model.PhoneMedia
 import io.github.troymitchell.janus.model.WatchDriver
 import io.github.troymitchell.janus.model.WatchEvent
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchSession
+import io.github.troymitchell.janus.protocol.MediaService
 import io.github.troymitchell.janus.protocol.PROTOCOL_MAJOR
 import io.github.troymitchell.janus.protocol.PhoneService
 import io.github.troymitchell.janus.protocol.PhoneSession
@@ -27,17 +29,21 @@ import kotlinx.coroutines.CoroutineScope
 data class PhoneIdentity(val name: String, val app: String, val appVersion: String)
 
 /**
- * Watches with JanusOS. Sessions live in [scope]. [mayRing] says whether the phone may make a sound
- * now. If not, the watch hears at once that it is no use to wait for one.
+ * Watches with JanusOS. Sessions live in [scope]. A watch that can be a remote control for [media] is
+ * one, without a word to anybody else. [mayRing] says whether the phone may make a sound now. If not,
+ * the watch hears at once that it is no use to wait for one.
  */
 class JanusDriver(
     private val scope: CoroutineScope,
     private val phone: PhoneIdentity,
+    private val media: PhoneMedia,
     private val mayRing: () -> Boolean,
 ) : WatchDriver {
     override suspend fun open(pipe: PacketPipe, id: WatchId): WatchSession {
         val hearing = Hearing()
+        val remote = MediaRemote(media)
         val table = ServiceTable {
+            remote.serve(this)
             on(PhoneService.RING) {
                 if (it.duration_s > 0 && !mayRing()) throw RefusedException(Status.DENIED, "silent")
                 hearing.told.send(WatchEvent.RingPhone(it.duration_s.seconds.toJavaDuration()))
@@ -53,14 +59,14 @@ class JanusDriver(
                     app = phone.app.cutTo(23),
                     app_version = phone.appVersion.cutTo(23),
                 ),
-                services = listOf(ServiceInfo(id = PhoneService.ID, version = 1)),
+                services = listOf(PhoneService.ID, MediaService.ID).map { ServiceInfo(id = it, version = 1) },
                 table = table,
                 onEvent = hearing::hear,
             )
         } catch (e: SessionException) {
             throw e.toLinkException()
         }
-        return JanusSession(id, session, hearing, scope)
+        return JanusSession(id, session, hearing, remote, scope)
     }
 
     companion object {

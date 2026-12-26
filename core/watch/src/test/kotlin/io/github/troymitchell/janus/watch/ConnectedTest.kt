@@ -2,11 +2,13 @@
 package io.github.troymitchell.janus.watch
 
 import io.github.troymitchell.janus.model.Ability
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Outcome
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.SyncState
+import io.github.troymitchell.janus.model.WatchSettings
 import io.github.troymitchell.janus.protocol.ActivityService
 import io.github.troymitchell.janus.protocol.DeviceService
 import io.github.troymitchell.janus.protocol.RefusedException
@@ -19,6 +21,7 @@ import janus.companion.v1.Settings
 import janus.companion.v1.TimeSettings
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.hours
@@ -66,6 +69,46 @@ class ConnectedTest {
         assertEquals(Outcome.Failed(Problem.FAILED), world.center.change(SettingsChange(brightness = 50)))
         assertEquals(40, world.snapshot.settings?.brightness)
         world.assertConnected()
+    }
+
+    @Test
+    fun `a period that ends where it begins never reaches the watch's settings`() = runTest {
+        val world = World(this).paired()
+        val before = world.snapshot.settings
+        val refused = Outcome.Failed(Problem.REFUSED_BY_WATCH)
+        val noon = DayPeriod(LocalTime.NOON, LocalTime.NOON)
+        assertEquals(refused, world.center.change(SettingsChange(quietHours = noon)))
+        assertEquals(refused, world.center.change(SettingsChange(sitHours = noon)))
+        assertEquals(refused, world.center.change(SettingsChange(sitInterval = 14)))
+        assertEquals(refused, world.center.change(SettingsChange(sitInterval = 241)))
+        assertEquals(before, world.snapshot.settings)
+        val night = DayPeriod(LocalTime.of(23, 15), LocalTime.of(6, 45))
+        val change = SettingsChange(quietDaily = true, quietHours = night, vibration = false, sitInterval = 50)
+        assertEquals(Outcome.Done, world.center.change(change))
+        assertEquals(night, world.snapshot.settings?.quietHours)
+        assertEquals(false, world.snapshot.settings?.vibration)
+        // What nobody has asked for is as it was
+        assertEquals(true, world.snapshot.settings?.sitReminder)
+        assertEquals(before?.sitHours, world.snapshot.settings?.sitHours)
+        assertEquals(50, world.watch.settings.value.sit?.interval_min)
+    }
+
+    @Test
+    fun `an older watch has no calm, no vibration and no reminder, and gets none from a change`() = runTest {
+        val world = World(this)
+        world.watch.settings.value = world.watch.settings.value.copy(quiet = null, haptics = null, sit = null)
+        world.paired()
+        fun WatchSettings?.new() = listOf(
+            this?.quietDaily,
+            this?.quietHours,
+            this?.vibration,
+            this?.sitReminder,
+            this?.sitInterval,
+            this?.sitHours,
+        )
+        assertTrue(world.snapshot.settings.new().all { it == null })
+        world.center.change(SettingsChange(vibration = false, sitReminder = true, quietDaily = true))
+        assertTrue(world.snapshot.settings.new().all { it == null })
     }
 
     @Test

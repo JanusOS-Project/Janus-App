@@ -162,6 +162,26 @@
     <!-- The first of the languages one can choose, and below "Language" while it is the chosen one -->
     <string name="settings_language_phone">Same as phone</string>
     <string name="settings_language_phone_note">English if the watch doesn\'t have it</string>
+    <!-- When the watch leaves its user alone: vibration and Do Not Disturb -->
+    <string name="settings_calm">Peace and quiet</string>
+    <string name="settings_vibration">Vibration</string>
+    <!-- A switch: Do Not Disturb turns on and off by the clock. It is not whether it is on now -->
+    <string name="settings_quiet">Do Not Disturb every day</string>
+    <string name="settings_quiet_note">Goes on and off by itself. On the watch you can turn it on at any time</string>
+    <string name="settings_quiet_hours">Quiet hours</string>
+    <string name="settings_sit">Reminder to get up</string>
+    <string name="settings_sit_remind">Remind me</string>
+    <string name="settings_sit_note">When you have not walked for a while</string>
+    <!-- The row, and the title of the sheet: how long one has to sit before the watch says so -->
+    <string name="settings_sit_interval">After sitting for</string>
+    <string name="settings_sit_hours">Between</string>
+    <!-- Two times of the day: 22:00 – 07:00 -->
+    <string name="settings_period">%1$s – %2$s</string>
+    <!-- The two times in the sheet. One of them is on the dial below -->
+    <string name="settings_from">From %1$s</string>
+    <string name="settings_to">Until %1$s</string>
+    <string name="settings_period_over">Ends on the next day</string>
+    <string name="settings_period_same">Both times are the same. Choose another one to set them.</string>
     <string name="settings_you">You and your watch</string>
     <string name="settings_goal">Daily goal</string>
     <string name="settings_goal_unit">steps a day</string>
@@ -176,11 +196,33 @@
     <string name="about_synced">Last sync</string>
     <string name="about_never">Not yet</string>
 
+    <!-- Music: a page that explains the access, and its row on the watch's page -->
+    <string name="music">Music on your watch</string>
+    <string name="music_on">On</string>
+    <string name="music_off">Off</string>
+    <string name="music_what">What the watch does</string>
+    <string name="music_what_text">It shows what this phone plays, with its cover and, if the player tells it, the line being sung. Play, pause, skip and set the volume from your wrist.</string>
+    <string name="music_why">Why Android asks about notifications</string>
+    <string name="music_why_text">Android ties the two together: only an app with access to notifications may see what others play. So its question names all that such an app could do. Janus uses the access for music alone. It never reads, keeps or passes on a notification. What plays goes to your watch and nowhere else. Everything else works without it.</string>
+    <string name="music_access">Access</string>
+    <string name="music_allowed">Allowed</string>
+    <string name="music_not_allowed">Not allowed</string>
+    <string name="music_open">Allow in Android\'s settings</string>
+    <string name="music_change">Change in Android\'s settings</string>
+    <!-- Android 13 and newer lock the switch for apps that did not come from a store -->
+    <string name="music_locked">If the switch is locked</string>
+    <string name="music_locked_how">\"Restricted setting\"</string>
+    <!-- "Allow restricted settings" is what Android calls it, in the menu of the app's page -->
+    <string name="music_locked_text">Android locks it for an app that did not come from a store. Try to turn it on once. Then open the page of this app, tap ⋮ at the top and choose \"Allow restricted settings\". After that the switch can be turned on.</string>
+    <string name="music_locked_open">Page of this app</string>
+
     <!-- Privacy. Each sentence is a promise: change the app and the text together -->
     <string name="privacy_here">Only on this phone</string>
     <string name="privacy_here_text">Everything stays on this phone. Janus has no access to the network, and your data goes into no backup.</string>
     <string name="privacy_kept">What is kept</string>
     <string name="privacy_kept_text">Your steps, the last values from the watch, and what identifies it: name, model, serial number, Bluetooth address.</string>
+    <string name="privacy_music">What plays</string>
+    <string name="privacy_music_text">If you allow it, your watch sees what this phone plays. It goes to the watch and nowhere else, and is not kept. Android gives this only together with access to notifications: Janus reads none of them.</string>
     <string name="privacy_gone">How to delete it</string>
     <string name="privacy_gone_text">Uninstall Janus, and all of it is gone. Unpairing the watch keeps your steps.</string>
 

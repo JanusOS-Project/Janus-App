@@ -12,7 +12,7 @@ and what there is has its own small class.
 | `Ringer.kt`, `AndroidAlarm.kt` | Find my phone: may it make a sound, and the sound |
 | `Receivers.kt` | After a restart of the phone or an update; the buttons in notifications |
 | `MainActivity.kt` | The window for `JanusApp` of `ui:screens`, or for the demo mode |
-| `BluetoothQuestions.kt`, `ActivityDialogs.kt` | Permissions, system dialogs and the system's pages for the app, over the open activity. The first is the `BluetoothAccess` of the screens |
+| `BluetoothQuestions.kt`, `ActivityDialogs.kt` | Permissions, system dialogs and the system's pages for the app, over the open activity. The first is the `BluetoothAccess` of the screens, and has their `MusicAccess` |
 | `AndroidPhoneClock.kt` | The time and the zone, and the word of the system that one was changed |
 | `AndroidPhoneLanguage.kt` | The system's first language, not this app's own, and the word that it was changed |
 | `Broadcasts.kt` | Such a word of the system, as a flow |
@@ -21,8 +21,10 @@ and what there is has its own small class.
 
 - No logic of the watch here. If a class needs a watch to be tested, it belongs elsewhere.
 - The service holds no connection. It keeps the process alive for the one in `core:watch`.
-- A permission is a decision for the user: `permissions.txt` has the whole list of
-  both variants, and `ManifestTest` compares it. The app has no `INTERNET`, and no full-screen intent.
+- A permission is a decision for the user: `permissions.txt` has the whole list of both variants, and
+  `ManifestTest` compares it. The app has no `INTERNET`, and no full-screen intent. The access to
+  notifications, for [music](../platform/media/AGENTS.md), is no permission of the list: the user gives it to
+  a service.
 - `DebugProvider` is only for who may dump the system, and is in no release. `SystemLanguage` never runs in the
   app: the shell runs it out of the package, to give the whole phone another language.
 - Android does not say whether it has shown a question for a permission. `BluetoothQuestions` remembers a no of the
@@ -36,7 +38,8 @@ and what there is has its own small class.
 
 ## Verification
 
-`./gradlew :app:check` has the manifest, the service, the ringing and the process with
-Robolectric. `./gradlew :app:connectedDebugAndroidTest` opens the app in demo mode on a
-device. The service, the notifications and the restart are seen end to end:
-[testing](../docs/testing.md).
+`./gradlew :app:check` has the manifest, the service, the ringing and the process with Robolectric.
+`./gradlew :app:connectedDebugAndroidTest` opens the app in demo mode on a device, and steers `TestPlayer`, an
+app with a media session in the package of the tests. That one is in Java: it runs in a process of its own, and
+the package leaves out the Kotlin that the app has already. The service, the notifications and the restart are
+seen end to end: [testing](../docs/testing.md).

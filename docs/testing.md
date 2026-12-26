@@ -12,7 +12,8 @@
 | Components and screens, as screenshots | `ui:glass`, `ui:screens` | JVM with Robolectric |
 | The tables of the [design](design.md) against the theme, contrast, nothing drawn at rest | `ui:glass` | JVM with Robolectric |
 | The service, permissions and ringing | `app`, `test` | JVM with Robolectric |
-| The app on a device with a play watch | `app`, `androidTest` | Emulator |
+| Players, titles that turn into lyrics, covers | `platform:media` | JVM with Robolectric |
+| The app on a device with a play watch, and the media sessions of a real Android | `app`, `androidTest` | Emulator |
 | The app against a watch, over Bluetooth | [End to end](#end-to-end) | Emulator, Bumble or QEMU |
 | The release, signed and shrunk, used by its screens | [`trial.py`](../tools/release/trial.py) | Emulator, Bumble |
 
@@ -91,6 +92,16 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 A test of the questions is skipped where the app is installed and allowed already.
 
+`MediaTest` there gives the app the access to notifications and has another app play: `TestPlayer`, a media
+session without a sound in the package of the tests. By hand, with both packages installed:
+
+```sh
+adb shell cmd notification allow_listener \
+    io.github.troymitchell.janus.debug/io.github.troymitchell.janus.media.MediaAccessService
+adb shell am start-foreground-service \
+    -n io.github.troymitchell.janus.debug.test/io.github.troymitchell.janus.player.TestPlayer --es line "'sung now'"
+```
+
 ## End to end
 
 [`tools/e2e/`](../tools/e2e/) runs the app in the Android emulator against a watch on the
@@ -116,16 +127,18 @@ There are two watches to choose from, and the steps are the same:
 ```sh
 python3 -m venv ~/e2e && ~/e2e/bin/pip install -r tools/e2e/requirements.txt
 tools/emulator.sh start
-./gradlew assembleDebug
-~/e2e/bin/python tools/e2e/run.py --apk app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleDebug :app:assembleDebugAndroidTest
+~/e2e/bin/python tools/e2e/run.py --apk app/build/outputs/apk/debug/app-debug.apk \
+    --player app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 ```
 
-It takes about four minutes. It pairs, refuses and pairs again at once, copies the time and the
-history, travels to another time zone, leaves the clock to the watch's user for a while, speaks another language,
-changes a setting, finds the watch and the phone, loses the connection in every way, restarts and updates the
-app, replaces a key, and unpairs. `--reboot` also restarts the phone. `--serial` names another
-emulator than the one on port 5554. The screen has half its resolution meanwhile, as an emulator
-without a graphics card needs a second for a whole one.
+It takes about six minutes. It pairs, refuses and pairs again at once, copies the time and the history,
+travels to another time zone, leaves the clock to the watch's user for a while, speaks another language,
+changes settings, plays music and steers it from the watch, finds the watch and the phone, loses the
+connection in every way, restarts and updates the app, replaces a key, and unpairs. Without `--player` nothing
+plays, and the steps with music do nothing. `--reboot` also restarts the phone. `--serial` names another
+emulator than the one on port 5554. The screen has half its resolution meanwhile, as an emulator without a
+graphics card needs a second for a whole one.
 
 The step for the language changes that of the whole phone, to Chinese, to French and back to English. Android has
 no command for it. The debug build has a small program, `SystemLanguage`, that the shell of adb runs out of the
@@ -146,11 +159,12 @@ name that directory:
 
 ```sh
 ~/e2e/bin/python tools/e2e/run.py --apk app/build/outputs/apk/debug/app-debug.apk \
-    --janusos ~/janus/build/phone
+    --player app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk --janusos ~/janus/build/phone
 ```
 
 `qemu-system-arm` has to be in the `PATH`. The test starts the simulator with a flash of its
-own, answers on the watch as its user would, and also has the watch restart in the middle.
+own, answers on the watch as its user would, and also has the watch restart in the middle. It takes about
+nine minutes. This watch has a screen, so a finger and the crown also go over its own page of the player.
 Between the firmware and its controller sits a small relay, which can take the watch
 out of range: the emulator's radio has no way to do that from outside.
 
@@ -159,7 +173,15 @@ out of range: the emulator's radio has no way to do that from outside.
 netsim is one process for all emulators of a user, with one port (6402) where each
 connection is another controller. Everything on it hears everything else, so a test knows
 its watch by the address. JanusOS in QEMU always has the same address: run one of them at
-a time.
+a time, or give your emulator a radio of its own. An emulator looks for a running one in `TMPDIR` if that is
+set, else in `XDG_RUNTIME_DIR`, and starts one if there is none:
+
+```sh
+mkdir -p ~/e2e-radio
+XDG_RUNTIME_DIR=~/e2e-radio TMPDIR=~/e2e-radio ANDROID_AVD_HOME=~/e2e-radio NETSIM_HCI_PORT=6502 \
+    tools/emulator.sh start 5600
+~/e2e/bin/python tools/e2e/run.py --serial emulator-5600 --hci tcp-client:127.0.0.1:6502 ...
+```
 
 To look by hand, ask the app for its state or for work:
 
@@ -167,9 +189,9 @@ To look by hand, ask the app for its state or for work:
 adb shell content call --uri content://io.github.troymitchell.janus.debug --method state
 ```
 
-What this cannot show: range, interference, battery life, the pairing dialogs of phone
-makers, and how the glass feels in the hand. The emulator runs Android 16. What older
-versions do with a refused key is only played in the unit tests.
+What this cannot show: range, interference, battery life, the pairing dialogs of phone makers, what the
+players that people use write into a title, and how the glass feels in the hand. The emulator runs Android 16.
+What older versions do with a refused key is only played in the unit tests.
 
 ## In continuous integration
 

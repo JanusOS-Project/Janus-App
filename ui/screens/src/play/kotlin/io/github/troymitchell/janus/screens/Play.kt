@@ -5,6 +5,7 @@ import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.Battery
 import io.github.troymitchell.janus.model.Charge
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.DaySteps
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.HourSteps
@@ -23,6 +24,7 @@ import io.github.troymitchell.janus.model.WatchSettings
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
@@ -39,8 +41,8 @@ internal val Day: LocalDate = Now.toLocalDate()
 
 internal val Identity = WatchIdentity(WatchId("play"), "Ada's watch", "HK10 Pro Max+", "0.0.1-1a2b3c4", "PLAY-0001")
 internal val Settings = WatchSettings(
-    "Ada's watch",
-    60,
+    name = "Ada's watch",
+    brightness = 60,
     raiseToWake = true,
     screenTimeout = 15,
     language = "en",
@@ -48,6 +50,12 @@ internal val Settings = WatchSettings(
     hour12 = false,
     automaticTime = true,
     stepGoal = 8000,
+    quietDaily = true,
+    quietHours = DayPeriod(LocalTime.of(22, 30), LocalTime.of(7, 0)),
+    vibration = true,
+    sitReminder = false,
+    sitInterval = 60,
+    sitHours = DayPeriod(LocalTime.of(9, 0), LocalTime.of(21, 0)),
     languages = listOf(Language("en", "English"), Language("zh", "简体中文")),
 )
 
@@ -190,4 +198,17 @@ internal class PlayAccess(
     }
 
     override val openLanguage: (() -> Unit)? = if (languages) ({ asked += "language" }) else null
+
+    override val music = PlayMusic()
+
+    /** The user has not decided yet. */
+    inner class PlayMusic : MusicAccess {
+        override val allowed = MutableStateFlow(false)
+
+        override fun open() {
+            asked += "music"
+        }
+
+        override val openLock: (() -> Unit) = { asked += "settings" }
+    }
 }

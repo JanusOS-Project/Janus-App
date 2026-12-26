@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -16,6 +17,7 @@ import io.github.troymitchell.janus.glass.PHONE
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.picture
 import io.github.troymitchell.janus.glass.theme.JanusTheme
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.PairingStep
@@ -23,6 +25,7 @@ import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.SyncState
 import io.github.troymitchell.janus.model.WatchId
+import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -62,6 +65,8 @@ class ScreenShots {
     @get:Rule
     val rule = createComposeRule()
 
+    private val access = PlayAccess()
+
     private fun shot(
         name: String,
         look: Look,
@@ -81,7 +86,7 @@ class ScreenShots {
                 LocalLayoutDirection provides if (look.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
                 JanusTheme(look.dark, look.quality, motion = true) {
-                    JanusContent(center, history, PlayAccess()) { now }
+                    JanusContent(center, history, access) { now }
                 }
             }
         }
@@ -213,6 +218,79 @@ class ScreenShots {
 
     @Test fun settingsLarge() = settings(Large)
 
+    /** Further down: when the watch leaves its user alone, and when it does not. */
+    private fun calm(look: Look) = shot("settings-calm", look, PlayCenter(likePhone(look))) {
+        open(look, R.string.watch_settings)
+        rule.reach(hasText(text(R.string.settings_name)))
+    }
+
+    @Test fun calmLight() = calm(Light)
+
+    @Test fun calmDark() = calm(Dark)
+
+    @Test fun calmChinese() = calm(Chinese)
+
+    @Test fun calmLarge() = calm(Large)
+
+    @Test fun calmSmall() = calm(Small)
+
+    /** The two moments of a period. In Chinese they are the same, which cannot be. */
+    private fun period(look: Look) {
+        val hours = DayPeriod(LocalTime.of(22, 45), LocalTime.of(if (look == Chinese) 23 else 7, 0))
+        val watch = likePhone(look).let { it.copy(settings = it.settings?.copy(quietHours = hours)) }
+        shot("period", look, PlayCenter(watch)) {
+            open(look, R.string.watch_settings)
+            rule.reach(hasText(text(R.string.settings_quiet_hours))).performClick()
+            rule.waitForIdle()
+            if (look == Chinese) rule.onNodeWithContentDescription("增加").performClick()
+        }
+    }
+
+    @Test fun periodLight() = period(Light)
+
+    @Test fun periodDark() = period(Dark)
+
+    @Test fun periodChinese() = period(Chinese)
+
+    @Test fun periodLarge() = period(Large)
+
+    @Test fun periodSmall() = period(Small)
+
+    @Test fun interval() = shot("interval", Dark, PlayCenter(Connected)) {
+        open(Dark, R.string.watch_settings)
+        rule.reach(hasText(text(R.string.settings_sit_interval))).performClick()
+    }
+
+    /** What the watch does with music, before the user has allowed it. */
+    private fun music(look: Look) = shot("music", look, PlayCenter(Connected)) { open(look, R.string.music) }
+
+    @Test fun musicLight() = music(Light)
+
+    @Test fun musicDark() = music(Dark)
+
+    @Test fun musicChinese() = music(Chinese)
+
+    @Test fun musicLarge() = music(Large)
+
+    @Test fun musicSmall() = music(Small)
+
+    /** The end of that page: what to do if Android does not let them. */
+    private fun locked(look: Look) = shot("music-locked", look, PlayCenter(Connected)) {
+        open(look, R.string.music)
+        rule.reach(hasText(text(R.string.music_locked_open)))
+    }
+
+    @Test fun lockedLight() = locked(Light)
+
+    @Test fun lockedChinese() = locked(Chinese)
+
+    @Test fun lockedLarge() = locked(Large)
+
+    @Test fun musicAllowed() = shot("music-allowed", Light, PlayCenter(Connected)) {
+        access.music.allowed.value = true
+        open(Light, R.string.music)
+    }
+
     /** The user sets the watch's clock on the watch. */
     @Test fun ownTime() = shot(
         "settings-own-time",
@@ -237,19 +315,20 @@ class ScreenShots {
     @Test fun goal() = shot("goal", Light, PlayCenter(Connected)) {
         tap("Watch")
         tap("Settings")
-        tap("Daily goal")
+        rule.reach(hasText("Daily goal")).performClick()
     }
 
     @Test fun goalDark() = shot("goal", Dark, PlayCenter(Connected)) {
         tap("Watch")
         tap("Settings")
-        tap("Daily goal")
+        rule.reach(hasText("Daily goal")).performClick()
     }
 
     @Test fun name() = shot("name", Light, PlayCenter(Connected)) {
         tap("Watch")
         tap("Settings")
-        tap("Name")
+        rule.reach(hasText("Name")).performClick()
+        rule.waitForIdle()
         rule.mainClock.autoAdvance = false
     }
 

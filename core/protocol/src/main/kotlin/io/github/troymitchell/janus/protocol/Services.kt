@@ -3,13 +3,20 @@ package io.github.troymitchell.janus.protocol
 
 import com.squareup.wire.ProtoAdapter
 import janus.companion.v1.Battery
+import janus.companion.v1.FollowRequest
 import janus.companion.v1.GetSettingsResponse
 import janus.companion.v1.HelloRequest
 import janus.companion.v1.HelloResponse
 import janus.companion.v1.Limits
 import janus.companion.v1.LocateRequest
 import janus.companion.v1.Locating
+import janus.companion.v1.MediaAction
+import janus.companion.v1.MediaCommand
+import janus.companion.v1.MediaState
+import janus.companion.v1.MediaStatus
 import janus.companion.v1.Ping
+import janus.companion.v1.ReadCoverRequest
+import janus.companion.v1.ReadCoverResponse
 import janus.companion.v1.ReadHistoryRequest
 import janus.companion.v1.ReadHistoryResponse
 import janus.companion.v1.RingRequest
@@ -113,9 +120,19 @@ object SettingsService {
         settings.display?.brightness.isNullOr { it in 1..100 } &&
             settings.goals?.steps.isNullOr { it in 100..100_000 } &&
             settings.locale?.language.isNullOr { it.fits(7) } &&
-            name.isNullOr { it.isNotEmpty() && it.fits(31) && it.none(Char::isISOControl) }
+            name.isNullOr { it.isNotEmpty() && it.fits(31) && it.none(Char::isISOControl) } &&
+            isPeriod(settings.quiet?.from_min, settings.quiet?.to_min) &&
+            isPeriod(settings.sit?.from_min, settings.sit?.to_min) &&
+            settings.sit?.interval_min.isNullOr { it in 15..240 }
     }
     val CHANGED = Event(ID, 0x8001, Settings.ADAPTER)
+
+    /** With one moment alone the other one is the watch's own, and only the watch can compare the two. */
+    private fun isPeriod(from: Int?, to: Int?) =
+        from.isNullOr { it in MINUTES_OF_A_DAY } && to.isNullOr { it in MINUTES_OF_A_DAY } &&
+            (from == null || from != to)
+
+    private val MINUTES_OF_A_DAY = 0..<24 * 60
 }
 
 object PhoneService {
@@ -126,6 +143,38 @@ object PhoneService {
 
     val RING = Method(ID, 1, RingRequest.ADAPTER, ProtoAdapter.EMPTY) {
         it.duration_s in 0..RING_MAX
+    }
+}
+
+/** What the phone plays. Both sides serve it: the watch takes the state, the phone does the rest. */
+object MediaService {
+    const val ID = 0x0011
+
+    /** The most bytes of a cover in one answer to [READ_COVER]. */
+    const val PIECE_MAX = 4000
+
+    /** The most bytes of the texts of a [MediaState]. */
+    const val TITLE_MAX = 95
+    const val ARTIST_MAX = 63
+    const val PLAYER_MAX = 31
+    const val LINE_MAX = 127
+
+    val SET_STATE = Method(ID, 1, MediaState.ADAPTER, ProtoAdapter.EMPTY) {
+        // An unknown status arrives as the enum's 0
+        it.status != MediaStatus.MEDIA_STATUS_UNSPECIFIED &&
+            it.title.fits(TITLE_MAX) && it.artist.fits(ARTIST_MAX) && it.player.fits(PLAYER_MAX) &&
+            it.line.fits(LINE_MAX) && it.volume.isNullOr { volume -> volume in 0..100 }
+    }
+    val COMMAND = Method(ID, 2, MediaCommand.ADAPTER, ProtoAdapter.EMPTY) {
+        when (it.action) {
+            MediaAction.MEDIA_ACTION_UNSPECIFIED -> false
+            MediaAction.MEDIA_ACTION_VOLUME -> it.value_ in 0..100
+            else -> true
+        }
+    }
+    val FOLLOW = Method(ID, 3, FollowRequest.ADAPTER, ProtoAdapter.EMPTY)
+    val READ_COVER = Method(ID, 4, ReadCoverRequest.ADAPTER, ReadCoverResponse.ADAPTER, channel = 1) {
+        it.size != 0
     }
 }
 

@@ -43,6 +43,8 @@ internal fun WatchScreen(
     formats: Formats,
     actions: Actions,
     onDetail: (Route) -> Unit,
+    /** Whether the app may see what plays. */
+    music: Boolean,
     onNotifications: () -> Unit,
     onLanguage: (() -> Unit)?,
     onUnpair: () -> Unit,
@@ -95,7 +97,15 @@ internal fun WatchScreen(
                 }
                 LinkRow(stringResource(R.string.watch_about), { onDetail(Route.ABOUT) })
             }
-            ThisApp(condition != Condition.Off, actions.connect, onNotifications, onLanguage, onDetail)
+            val takesMusic = Ability.MEDIA in watch.abilities || (!connected && watch.abilities.isEmpty())
+            ThisApp(
+                condition != Condition.Off,
+                actions.connect,
+                music.takeIf { takesMusic },
+                onNotifications,
+                onLanguage,
+                onDetail,
+            )
             Group {
                 LinkRow(stringResource(R.string.watch_unpair), { asking = true })
             }
@@ -120,6 +130,8 @@ internal fun WatchScreen(
 private fun ThisApp(
     keep: Boolean,
     onKeep: (Boolean) -> Unit,
+    /** Null: the watch has said that it takes none. */
+    music: Boolean?,
     onNotifications: () -> Unit,
     onLanguage: (() -> Unit)?,
     onDetail: (Route) -> Unit,
@@ -127,6 +139,13 @@ private fun ThisApp(
     val context = LocalContext.current
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     SwitchRow(stringResource(R.string.watch_keep), keep, onKeep, note = stringResource(R.string.watch_keep_note))
+    if (music != null) {
+        LinkRow(
+            stringResource(R.string.music),
+            { onDetail(Route.MUSIC) },
+            value = stringResource(if (music) R.string.music_on else R.string.music_off),
+        )
+    }
     LinkRow(stringResource(R.string.this_app_notifications), onNotifications)
     if (onLanguage != null) LinkRow(stringResource(R.string.this_app_language), onLanguage)
     if (version != null) FactRow(stringResource(R.string.this_app_version), version)

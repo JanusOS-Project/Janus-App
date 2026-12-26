@@ -271,7 +271,7 @@ class Connection(
         served: ServiceTable.Served<Q, A>,
     ) {
         val method = served.method
-        val asked = method.request.decodeOrNull(request.payload)?.takeIf(method.accepts)
+        val asked = method.take(request.payload)
         if (asked == null) {
             respond(channel, request, Status.INVALID)
             return
@@ -389,6 +389,17 @@ internal fun <T : Any> ProtoAdapter<T>.decodeOrNull(payload: ByteArray): T? =
     } catch (_: IOException) {
         null
     }
+
+/** The request in [payload], null for one that is answered with INVALID. */
+internal fun <Q : Any> Method<Q, *>.take(payload: ByteArray): Q? = request.decodeOrNull(payload)?.takeIf { asked ->
+    // Wire puts U+FFFD where bytes are no text. One that was meant is in the payload itself
+    accepts(asked) && request.encode(asked).marks() <= payload.marks()
+}
+
+/** How many times U+FFFD is in it. */
+private fun ByteArray.marks() = (0..size - 3).count {
+    this[it] == 0xEF.toByte() && this[it + 1] == 0xBF.toByte() && this[it + 2] == 0xBD.toByte()
+}
 
 private fun Message.refusal(): RefusedException {
     val detail = ErrorDetail.ADAPTER.decodeOrNull(payload)?.message

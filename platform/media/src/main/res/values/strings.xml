@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <!-- What stands on Android's page for access to notifications -->
+    <string name="media_access">Janus: music on your watch</string>
+</resources>

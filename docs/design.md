@@ -536,6 +536,7 @@ flowchart LR
     Today <--> Watch
     Watch --> Settings
     Watch --> About["About this watch"]
+    Watch --> Music["Music on your watch"]
     Watch --> Privacy
     Watch --> Licences
 ```
@@ -575,7 +576,7 @@ it. Below are two groups, and their headings say whose the thing is that one cha
 | Group | Rows |
 | --- | --- |
 | Watch | Settings, About this watch |
-| This app | Stay connected, Notifications, Language, Version, Privacy, Licences |
+| This app | Stay connected, Music on your watch, Notifications, Language, Version, Privacy, Licences |
 
 Last and apart, without a heading: unpair.
 
@@ -584,12 +585,15 @@ Last and apart, without a heading: unpair.
   a watch that has said it has no settings has no such row.
 - The notifications and the language of the app belong to the system, and these rows lead to its
   pages. Android 12 has no language for a single app: there the row is absent.
+- *Music on your watch* says *On* or *Off*, which is whether Android lets the app see what plays. It stands in
+  the app's group, as it is this phone that allows it. A watch that has said it takes no music has no such
+  row.
 - About this watch has what the watch says of itself. What is about the app is in the app's group:
   its version in the row, its privacy and its licences on a page each.
 
-**Settings.** What this watch lets one change, in groups: the screen, time and language, you and
-your watch. If the connection goes while the page is open, the last known values can still be
-read. A question comes as a sheet of glass at the thumb, not as a dialog in the middle. The
+**Settings.** What this watch lets one change, in groups: the screen, time and language, peace and quiet, the
+reminder to get up, you and your watch. If the connection goes while the page is open, the last known values
+can still be read. A question comes as a sheet of glass at the thumb, not as a dialog in the middle. The
 brightness is a slider, the goal is set on a ruler that moves under the finger.
 
 The switch *Set time automatically* stands above the 24-hour clock: first whose time it is, then
@@ -605,6 +609,24 @@ languages of the watch, each by its own name. Who chooses one of them keeps it, 
 already as the phone's, until they go back to the first. The row then keeps the language of the moment and says
 that it waits: which one it will be is up to the watch and the phone. A watch that knows no such difference has
 its languages alone, and no second line in the row.
+
+*Vibration* and *Do Not Disturb* stand together: both say when the watch leaves its user alone. The switch is
+called *Do Not Disturb every day*, and its second line says that it can always be turned on by hand on the
+watch: the app does not know whether it is on now, and says nothing about it. Below each switch that needs one
+is its period as one row, *Quiet hours* or *Between*, with "22:00 – 07:00", in the way the phone writes a
+time. The row stays when the switch is off, so that one can set the times first.
+
+The sheet of a period has the two moments as segments, each with its name and its time, and one dial below for
+the one that is chosen, in steps of a quarter of an hour. A time in between, set by somebody else, is shown as
+it is and stays until the dial is moved. One line below says when the end is on the next day. If both moments
+are the same, that line says that they have to differ, and the button cannot be used. Nothing is sent before
+the button: half a period is none.
+
+**Music on your watch.** What the watch shows and does, whether it is allowed, and one button that leads to
+Android's page for it. The page says plainly why Android speaks of notifications there, that its question
+names more than Janus does, and that Janus reads none. Below, under a heading of its own, is what to do if
+Android does not let the switch be turned on, with a button to the app's page in Android's settings. When it
+is allowed, the button that leads to Android is a plain one, and the help is gone.
 
 **Licences.** What the app is made of, a row each: Janus and its typeface with a sentence in the
 user's language, then the libraries with the names of their licences. A row leads to a page that

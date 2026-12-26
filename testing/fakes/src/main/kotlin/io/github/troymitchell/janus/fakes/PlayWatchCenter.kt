@@ -5,6 +5,7 @@ import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.Battery
 import io.github.troymitchell.janus.model.Charge
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.Language
 import io.github.troymitchell.janus.model.LinkState
@@ -21,6 +22,7 @@ import io.github.troymitchell.janus.model.WatchIdentity
 import io.github.troymitchell.janus.model.WatchSettings
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -75,6 +77,12 @@ class PlayWatchCenter private constructor(
             hour12 = false,
             automaticTime = true,
             stepGoal = GOAL,
+            quietDaily = true,
+            quietHours = DayPeriod(LocalTime.of(22, 0), LocalTime.of(7, 0)),
+            vibration = true,
+            sitReminder = true,
+            sitInterval = 60,
+            sitHours = DayPeriod(LocalTime.of(9, 0), LocalTime.of(21, 0)),
             languages = listOf(Language("en", "English"), Language("zh", "简体中文")),
         ),
         sync = if (scene.syncing) SyncState.Running else SyncState.Idle,
@@ -215,6 +223,12 @@ class PlayWatchCenter private constructor(
             hour12 = change.hour12 ?: hour12,
             automaticTime = change.automaticTime ?: automaticTime,
             stepGoal = change.stepGoal ?: stepGoal,
+            quietDaily = change.quietDaily ?: quietDaily,
+            quietHours = change.quietHours ?: quietHours,
+            vibration = change.vibration ?: vibration,
+            sitReminder = change.sitReminder ?: sitReminder,
+            sitInterval = change.sitInterval ?: sitInterval,
+            sitHours = change.sitHours ?: sitHours,
         )
     }
 }

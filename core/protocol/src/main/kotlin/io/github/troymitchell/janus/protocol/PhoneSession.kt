@@ -25,6 +25,10 @@ class PhoneSession private constructor(
     // More would be answered with BUSY. They wait here instead
     private val turns = Semaphore(hello.limits?.max_requests?.takeIf { it in 1..MAX_TURNS } ?: MAX_TURNS)
 
+    /** The longest payload that the watch takes in one message. */
+    val room: Int = (hello.limits?.max_message ?: FIRST_MAX_MESSAGE)
+        .let { if (it < 0) Int.MAX_VALUE else it } - Message.HEADER
+
     val ended: Deferred<SessionEnd> get() = connection.ended
 
     /** The watch answers requests for this service, with all optional parts of [features]. */

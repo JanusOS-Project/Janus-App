@@ -8,6 +8,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.robolectric.Shadows.shadowOf
 
@@ -20,6 +21,7 @@ internal class PlayApplication : JanusApplication() {
     override fun build(visible: StateFlow<Boolean>) = object : Graph {
         override val center = play
         override val history = play
+        override val musicAllowed = MutableStateFlow(false)
 
         override suspend fun awaitReady() = ready.await()
     }

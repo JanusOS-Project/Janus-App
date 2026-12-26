@@ -134,6 +134,7 @@ EVENTS = [
     (r'clock moved by (-?\d+) s', lambda m: ('time', {'moved': int(m[1])})),
     (r'phone/locate: on=(\d)', lambda m: ('located', {'seconds': 30 * int(m[1])})),
     (r'phone/find: status=(-?\d+)', lambda m: ('answered', {'status': FOUND.get(m[1], m[1])})),
+    (r'phone/music_ctl: status=(-?\d+)', lambda m: ('steered', {'done': m[1] == '0', 'status': m[1]})),
 ]
 # The outcomes of phone/find: datacenter/topics/phone.h
 FOUND = {'0': 'OK', '-6': 'DENIED', '-2': 'NO_PHONE'}
@@ -142,6 +143,9 @@ SENSOR = 8432
 ENDED = 'the simulator has ended'
 # A setting that is on or off. An older firmware does not have it
 SWITCH = {'0': False, '1': True}
+# phone/music: enum dc_music_state and enum dc_music_action, in datacenter/topics/phone.h
+MUSIC = ('NO_PHONE', 'NOT_ALLOWED', 'NOTHING', 'TRACK')
+STEER = ('play', 'pause', 'next', 'previous', 'volume')
 WATCHED = ('phone/pairing', 'phone/link', 'phone/locate')
 
 
@@ -150,7 +154,7 @@ class QemuWatch(Watch):
 
     # Both come from the chip, and QEMU's chip is always the same
     address, name = 'F1:BE:D5:B2:2B:AF', 'JanusOS'
-    known = restarts = True
+    known = restarts = screen = True
 
     def __init__(self, build, hci):
         self.bridge = pathlib.Path(build) / 'bridge' / 'janus_bridge'
@@ -200,7 +204,11 @@ class QemuWatch(Watch):
             self.more.notify_all()
 
     def send(self, line):
-        self.process.stdin.write(f'x {line}\n'.encode())
+        self.tell(f'x {line}')
+
+    def tell(self, *lines):
+        """Lines of the bridge itself, such as those of a finger: ports/mps2/bridge/bridge.c."""
+        self.process.stdin.write(''.join(f'{line}\n' for line in lines).encode())
         self.process.stdin.flush()
 
     def next(self, what, look, seconds):
@@ -222,15 +230,73 @@ class QemuWatch(Watch):
         return self.next(pattern, lambda line: re.search(pattern, line), seconds)
 
     def get(self, topic):
-        """The fields of a state."""
+        """The fields of a state. None of them if the firmware does not have it."""
         self.send(f'dc get {topic}')
-        said = self.line(rf' {topic}: (.*)')[1]
-        return dict(re.findall(r'(\w+)=(\S*)', said))
+        said = self.line(rf"(?: {topic}: |no topic '{topic}')(.*)")[1]
+        # A text has spaces, and no quotes
+        return dict(re.findall(r'(\w+)=(.*?)(?= \w+=|$)', said))
+
+    def hours(self, fields):
+        """From and to, as 22:00-07:00."""
+        if 'from_min' not in fields:
+            return None
+        return '-'.join(f'{int(fields[name]) // 60:02}:{int(fields[name]) % 60:02}' for name in ('from_min', 'to_min'))
+
+    def music(self):
+        fields = self.get('phone/music')
+        if not fields:
+            return None
+        if (state := MUSIC[int(fields['state'])]) != 'TRACK':
+            return {'state': state}
+        playing, cover = fields['playing'] == '1', self.get('phone/cover')
+        position = int(fields['position_ms'])
+        if playing:
+            self.send('uptime')
+            since = int(self.line(r'uptime: (\d+) ms')[1]) - int(fields['at_ms'])
+            position += since * int(fields['rate_percent']) / 100
+        return {
+            'state': state, 'playing': playing, 'title': fields['title'], 'artist': fields['artist'],
+            'player': fields['player'], 'line': fields['line'],
+            'volume': int(fields['volume']) if fields['can_volume'] == '1' else None,
+            'position': round(position / 1000), 'length': int(fields['duration_ms']),
+            'cover': int(fields['cover']),
+            'cover_bytes': int(cover['size']) if cover.get('id') == fields['cover'] != '0' else 0,
+        }
 
     def call(self, command):
         self.send(f'dc call {command}')
         status = self.line(rf'{command.split()[0]}: status=(-?\d+)')[1]
         check(status == '0', f'{command}: {status}')
+
+    def press(self, name):
+        """A finger on what has this name in the markup of the page."""
+        self.send('targets')
+        left, top, width, height = map(int, self.line(rf'target: {name} \[(\d+),(\d+) (\d+)x(\d+)\]').groups())
+        self.tell(f'p {left + width // 2} {top + height // 2}', 'wait 60', 'r')
+
+    def turn(self, detents):
+        self.send(f'crown {detents}')
+        self.line(r'crown turn .*: \w+ taken')
+
+    def look_at_player(self):
+        """Its page, by the note that the face shows while there is music."""
+        self.press('music')
+
+    def leave(self):
+        """Back to the face."""
+        self.send('crown press')
+        self.line(r'crown press: \w+ taken')
+
+    def texts(self):
+        """What can be read on the screen now."""
+        self.send('tree')
+        self.send('echo that was the tree')
+        found = []
+        while label := self.line(r'lv_label \[[^]]*\] "(.*)"|lv_label|that was the tree$'):
+            if 'lv_label' not in label[0]:
+                return found
+            # What is off the screen says so before its text
+            found += [label[1]] if label[1] else []
 
     def expect(self, event, seconds=15, **about):
         def look(line):
@@ -248,6 +314,7 @@ class QemuWatch(Watch):
 
     def facts(self):
         clock, locale = self.get('time/clock'), self.get('settings/locale')
+        quiet, sit = self.get('settings/quiet'), self.get('settings/sit')
         return {
             'battery': int(self.get('power/battery')['percent']),
             'brightness': int(self.get('settings/display')['brightness']),
@@ -260,6 +327,14 @@ class QemuWatch(Watch):
             'language': locale['language'],
             'automatic_language': SWITCH.get(locale.get('automatic')),
             'refused': None,
+            'vibration': SWITCH.get(self.get('settings/haptics').get('on')),
+            'quiet': SWITCH.get(quiet.get('automatic')),
+            'quiet_hours': self.hours(quiet),
+            'sit': SWITCH.get(sit.get('on')),
+            'sit_interval': int(sit['interval_min']) if sit else None,
+            'sit_hours': self.hours(sit),
+            'music': self.music(),
+            'told': None,
         }
 
     def do(self, command, **about):
@@ -289,6 +364,25 @@ class QemuWatch(Watch):
 
     def do_language(self, code):
         self.call(f'settings/locale_set language={code} automatic=0')
+
+    def do_vibration(self, on):
+        self.call(f'settings/haptics_set on={int(on)}')
+
+    def do_quiet(self, on, period):
+        self.call(f'settings/quiet_set automatic={int(on)} {self.minutes(period)}')
+
+    def do_sit(self, on, interval, period):
+        self.call(f'settings/sit_set on={int(on)} interval_min={interval} {self.minutes(period)}')
+
+    def minutes(self, period):
+        since, until = (int(clock[:2]) * 60 + int(clock[3:]) for clock in period.split('-'))
+        return f'from_min={since} to_min={until}'
+
+    def do_music(self, action, value=0):
+        self.send(f'dc call phone/music_ctl action={STEER.index(action)} value={value}')
+
+    def do_follow(self, on):
+        self.call(f'phone/music_follow on={int(on)}')
 
     def do_ring(self, seconds):
         self.send(f'dc call phone/find seconds={seconds}')

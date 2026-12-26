@@ -81,6 +81,24 @@ class ManifestTest {
     }
 
     @Test
+    fun `the access to music is a door for the system alone, and wants no notification`() {
+        for (variant in variants) {
+            val listener = manifest(variant).all("service").single { service ->
+                service.all("action").any { it.android("name") == LISTENER }
+            }
+            assertEquals("false", listener.android("exported"))
+            assertEquals("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE", listener.android("permission"))
+            val said = listener.all("meta-data").associate { it.android("name") to it.android("value") }
+            assertEquals("", said["$FILTERS.default_filter_types"])
+            // All that Android has, so that nobody can turn one of them on
+            assertEquals(
+                setOf("conversations", "alerting", "silent", "ongoing"),
+                said.getValue("$FILTERS.disabled_filter_types").split('|').toSet(),
+            )
+        }
+    }
+
+    @Test
     fun `nothing leaves with a backup`() {
         for (variant in variants) {
             val application = manifest(variant).all("application").single()
@@ -96,5 +114,10 @@ class ManifestTest {
             .map { it.android("permission") }
         assertEquals(listOf("android.permission.DUMP"), door("debug"))
         assertEquals(emptyList<String>(), door("release"))
+    }
+
+    private companion object {
+        const val LISTENER = "android.service.notification.NotificationListenerService"
+        const val FILTERS = "android.service.notification"
     }
 }

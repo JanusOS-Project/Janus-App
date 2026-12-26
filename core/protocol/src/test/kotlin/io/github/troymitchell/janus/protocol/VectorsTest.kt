@@ -136,6 +136,10 @@ class VectorsTest {
         ActivityService.READ_HISTORY,
         SettingsService.SET,
         PhoneService.RING,
+        MediaService.SET_STATE,
+        MediaService.COMMAND,
+        MediaService.FOLLOW,
+        MediaService.READ_COVER,
     )
 
     private fun accepted(type: String, payload: ByteArray): Any? {
@@ -145,7 +149,7 @@ class VectorsTest {
     }
 
     private fun <Q : Any, A : Any> accepted(method: Method<Q, A>, payload: ByteArray): Any? =
-        method.request.decodeOrNull(payload)?.takeIf(method.accepts)?.let(method.request::redact)
+        method.take(payload)?.let(method.request::redact)
 
     /** The adapter of a schema by its name, as the vectors have it. */
     @Suppress("UNCHECKED_CAST")

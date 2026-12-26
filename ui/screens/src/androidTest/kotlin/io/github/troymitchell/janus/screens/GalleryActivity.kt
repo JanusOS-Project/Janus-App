@@ -105,5 +105,11 @@ class GalleryActivity : ComponentActivity() {
         hour12 = change.hour12 ?: hour12,
         automaticTime = change.automaticTime ?: automaticTime,
         stepGoal = change.stepGoal ?: stepGoal,
+        quietDaily = change.quietDaily ?: quietDaily,
+        quietHours = change.quietHours ?: quietHours,
+        vibration = change.vibration ?: vibration,
+        sitReminder = change.sitReminder ?: sitReminder,
+        sitInterval = change.sitInterval ?: sitInterval,
+        sitHours = change.sitHours ?: sitHours,
     )
 }

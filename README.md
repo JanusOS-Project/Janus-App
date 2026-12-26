@@ -12,7 +12,7 @@ stays on the phone: the app has no network permission.
 
 | The first start | Finding the watch | The watch's settings |
 | --- | --- | --- |
-| ![The welcome, with a watch and a phone of glass before the Milky Way](docs/images/welcome.png) | ![Three watches nearby as drops of glass, the nearest one at the thumb](docs/images/pairing.png) | ![Brightness, time, language and goal of the watch](docs/images/settings.png) |
+| ![The welcome, with a watch and a phone of glass before the Milky Way](docs/images/welcome.png) | ![Three watches nearby as drops of glass, the nearest one at the thumb](docs/images/pairing.png) | ![Brightness, time, language and quiet hours of the watch](docs/images/settings.png) |
 
 ## What it does
 
@@ -25,13 +25,17 @@ stays on the phone: the app has no network permission.
   today, by the hour, by week and month.
 - **Shows** the battery, and the distance if the watch measures it.
 - **Changes settings** of the watch: brightness, raise to wake, when the screen turns off, who sets the
-  time, 24-hour clock, language, goal, name.
+  time, 24-hour clock, language, vibration, Do Not Disturb at set times, the reminder to get up, goal, name.
+- **Has the watch control the music** on the phone, if you allow it: what plays, with its cover and, where the
+  player tells it, the line being sung; play, pause, skip, volume. Android gives this only together with
+  access to notifications. Janus reads none.
 - **Finds** the watch from the phone, and the phone from the watch.
 
 It is in English and Chinese. It speaks the [Janus Companion Protocol](spec/protocol.md), which is made
-to grow: notifications, music, weather and updates have their place in it and are not built yet.
+to grow: notifications, weather and updates have their place in it and are not built yet.
 
-Status: it works with a real watch. Nothing has been released yet.
+Status: it works with a real watch. Nothing has been released yet. Music has been tried with a player made for
+the tests only, not with those that people use.
 
 ## Install
 

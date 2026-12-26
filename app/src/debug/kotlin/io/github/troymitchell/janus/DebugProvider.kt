@@ -6,6 +6,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Outcome
@@ -14,6 +15,7 @@ import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -75,6 +77,18 @@ internal class DebugProvider : ContentProvider() {
 
             "automatic-time" -> tell { center.change(SettingsChange(automaticTime = arg != "off")) }
 
+            "vibration" -> tell { center.change(SettingsChange(vibration = arg != "off")) }
+
+            "quiet" -> tell { center.change(SettingsChange(quietDaily = arg != "off")) }
+
+            "quiet-hours" -> tell { center.change(SettingsChange(quietHours = period(arg))) }
+
+            "sit" -> tell { center.change(SettingsChange(sitReminder = arg != "off")) }
+
+            "sit-interval" -> tell { center.change(SettingsChange(sitInterval = requireNotNull(arg).toInt())) }
+
+            "sit-hours" -> tell { center.change(SettingsChange(sitHours = period(arg))) }
+
             // As the sheet does: "phone" for the phone's, or the code of the one that the user wants
             "language" -> tell {
                 val chosen = requireNotNull(arg)
@@ -100,6 +114,10 @@ internal class DebugProvider : ContentProvider() {
         return Bundle().apply { putString("json", state().toString()) }
     }
 
+    /** "22:00-07:00". */
+    private fun period(text: String?): DayPeriod =
+        requireNotNull(text).split('-').map(LocalTime::parse).let { (from, to) -> DayPeriod(from, to) }
+
     private fun tell(work: suspend () -> Outcome) {
         outcome = null
         scope.launch {
@@ -120,6 +138,7 @@ internal class DebugProvider : ContentProvider() {
     private fun state() = JSONObject()
         .put("radio", graph.center.radio.value.name)
         .put("watch", graph.center.watch.value?.let(::json))
+        .put("musicAllowed", graph.musicAllowed.value)
         .put("ringing", graph.center.ringUntil.value != null)
         .put("pairing", step?.let { (it as? PairingStep.Failed)?.problem?.name ?: it.title })
         .put("outcome", outcome)
@@ -145,6 +164,12 @@ internal class DebugProvider : ContentProvider() {
         .put("automaticTime", watch.settings?.automaticTime)
         .put("language", watch.settings?.language)
         .put("automaticLanguage", watch.settings?.automaticLanguage)
+        .put("vibration", watch.settings?.vibration)
+        .put("quiet", watch.settings?.quietDaily)
+        .put("quietHours", watch.settings?.quietHours?.run { "$from-$to" })
+        .put("sit", watch.settings?.sitReminder)
+        .put("sitInterval", watch.settings?.sitInterval)
+        .put("sitHours", watch.settings?.sitHours?.run { "$from-$to" })
         .put("locating", watch.locating)
         .put("synced", watch.syncedAt?.toString())
         .put("sync", watch.sync.title)

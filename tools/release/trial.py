@@ -160,6 +160,8 @@ class Trial:
     def step_every_page(self):
         self.page('About this watch', 'Model')
         self.back()
+        self.page('Music on your watch', 'Why Android asks about notifications')
+        self.back()
         self.reach('Version')
         self.see(self.version)
         self.page('Privacy', 'What is kept')

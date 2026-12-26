@@ -42,9 +42,10 @@ came this way (*watch, screens: let the user set the watch's clock*) and is the 
    [`WatchModelTest`](../../ui/screens/src/test/kotlin/io/github/troymitchell/janus/screens/WatchModelTest.kt)
    has a test for it.
 9. [`SettingsScreen.kt`](../../ui/screens/src/main/kotlin/io/github/troymitchell/janus/screens/SettingsScreen.kt):
-   the row, in the group of what it is about. It is there only if the value is not null, and has the `wish` and
-   `connected`. Add the value to the first line of the group, which leaves out a group without rows. If it asks
-   in a sheet, add a `Question` and its sheet.
+   the row, in the group of what it is about. It is there only if the value is not null, and has the `wish`
+   and `connected`. Add the value to the first line of the group, which leaves out a group without rows. If it
+   asks in a sheet, add a `Question` and its sheet. Two values that make sense only together, as the two ends
+   of *Quiet hours*, are one value in the model (`DayPeriod`) and one wish, set by one button.
 10. Name and note in [`values`](../../ui/screens/src/main/res/values/strings.xml) and
     [`values-zh`](../../ui/screens/src/main/res/values-zh/strings.xml).
 
@@ -73,7 +74,8 @@ gets its own:
 ## Check
 
 - `./gradlew check` fails with the pictures that have changed. For a new row these are `settings-*`, and those
-  where the page lies behind a sheet: `goal-*`, `language-*`, `name-light`, `timeout-dark` and `offline-zh`. The
+  where the page lies behind a sheet: `goal-*`, `language-*`, `period-*`, `interval-dark`, `name-light`,
+  `timeout-dark` and `offline-zh`. The
   [README](../../README.md) has one as well, `docs/images/settings.png`.
 - Record them with `./gradlew :ui:screens:recordRoborazziDebug` and look at each one, also in Chinese and with
   large text.

@@ -67,7 +67,8 @@ class PairingTest {
         val world = World(this).paired()
         assertEquals(
             listOf("Hello", "SetTime", "GetBattery", "GetToday", "GetSettings", "Subscribe", "ReadHistory"),
-            world.watch.asked,
+            // What plays is told beside it
+            world.watch.asked - "SetState",
         )
     }
 

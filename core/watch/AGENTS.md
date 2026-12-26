@@ -11,6 +11,7 @@ and [the sync](../../docs/architecture.md#the-sync).
 | `Languages.kt` | Which language of the watch is the phone's |
 | `Backoff.kt` | How long to wait after a failure |
 | `JanusDriver.kt`, `JanusSession.kt` | Our protocol behind `WatchDriver` |
+| `MediaRemote.kt` | The watch as the remote control of what the phone plays, for one session |
 | `Translation.kt` | Values of the protocol to values of the model and back |
 
 - Only `own()` in `LiveWatchCenter` opens a pipe, pairs, unpairs or ends the work. A
@@ -31,7 +32,10 @@ and [the sync](../../docs/architecture.md#the-sync).
   checked again when the watch says something.
 - A page of the history and its cursor go to the store together. Never keep a
   position anywhere else.
-- The log gets reasons. No health data, no address, no name.
+- What the watch may ask of the phone is served in the driver, from Hello on. `MediaRemote` tells what plays
+  beside all else that is asked: it neither waits for `Attendance` nor takes its lock, and one state at a time
+  is under way.
+- The log gets reasons. No health data, no address, no name, no title of a song.
 
 ## Verification
 

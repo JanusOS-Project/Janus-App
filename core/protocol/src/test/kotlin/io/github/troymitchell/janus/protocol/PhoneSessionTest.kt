@@ -54,6 +54,7 @@ class PhoneSessionTest {
         assertTrue(session.serves(DeviceService.ID, DeviceService.LOCATES))
         assertFalse(session.serves(DeviceService.ID, 2))
         assertFalse(session.serves(ActivityService.ID))
+        assertEquals(HandPeer.LIMITS.max_message - Message.HEADER, session.room)
         val refused = failure { session.ask(ActivityService.GET_TODAY, Unit) } as RefusedException
         assertEquals(Status.UNKNOWN, refused.status)
         runCurrent()

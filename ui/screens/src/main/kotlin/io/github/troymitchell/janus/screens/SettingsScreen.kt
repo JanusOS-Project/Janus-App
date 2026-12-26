@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,6 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.troymitchell.janus.glass.control.ButtonKind
 import io.github.troymitchell.janus.glass.control.Card
@@ -25,17 +31,20 @@ import io.github.troymitchell.janus.glass.control.Field
 import io.github.troymitchell.janus.glass.control.GlassSheet
 import io.github.troymitchell.janus.glass.control.Group
 import io.github.troymitchell.janus.glass.control.LinkRow
+import io.github.troymitchell.janus.glass.control.Segments
 import io.github.troymitchell.janus.glass.control.Slider
 import io.github.troymitchell.janus.glass.control.SolidButton
 import io.github.troymitchell.janus.glass.control.SwitchRow
 import io.github.troymitchell.janus.glass.control.Text
 import io.github.troymitchell.janus.glass.theme.Janus
 import io.github.troymitchell.janus.glass.theme.Space
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.WatchSettings
+import java.time.LocalTime
 
 /** Which question is open in a sheet. */
-internal enum class Question { TIMEOUT, LANGUAGE, GOAL, NAME }
+internal enum class Question { TIMEOUT, LANGUAGE, QUIET_HOURS, SIT_INTERVAL, SIT_HOURS, GOAL, NAME }
 
 /** Seconds one can choose from, besides what the watch has already. */
 private val Timeouts = listOf(0, 5, 10, 15, 30, 60)
@@ -43,6 +52,13 @@ private val Timeouts = listOf(0, 5, 10, 15, 30, 60)
 /** The steps of a day one can aim for here. The protocol allows 100 to 100,000. */
 private val Goals = 1_000..40_000
 private const val GOAL_STEP = 500
+
+/** Minutes without a walk one can choose from, besides what the watch has already. */
+private val Intervals = listOf(30, 45, 60, 90, 120)
+
+/** The minutes of a day, in quarters of an hour, which is as exact as one plans a day. */
+private const val QUARTER = 15
+private val Minutes = 0..24 * 60 - QUARTER
 
 /** The protocol's longest name, in bytes of UTF-8. */
 private const val LONGEST_NAME = 31
@@ -76,6 +92,8 @@ internal fun SettingsScreen(
         ) {
             ScreenGroup(settings, wish, connected, formats, onChange) { question = it }
             TimeGroup(settings, wish, connected, onChange) { question = it }
+            CalmGroup(settings, wish, connected, formats, onChange) { question = it }
+            SitGroup(settings, wish, connected, formats, onChange) { question = it }
             YouGroup(settings, wish, connected, formats) { question = it }
         }
     }
@@ -151,6 +169,88 @@ private fun TimeGroup(
             )
         }
     }
+}
+
+/** When the watch leaves its user alone. Whether it does so now is not known here. */
+@Composable
+private fun CalmGroup(
+    settings: WatchSettings,
+    wish: SettingsChange,
+    connected: Boolean,
+    formats: Formats,
+    onChange: (SettingsChange) -> Unit,
+    onAsk: (Question) -> Unit,
+) {
+    if (settings.vibration == null && settings.quietDaily == null && settings.quietHours == null) return
+    Group(title = stringResource(R.string.settings_calm)) {
+        settings.vibration?.let {
+            SwitchRow(stringResource(R.string.settings_vibration), it, { on ->
+                onChange(SettingsChange(vibration = on))
+            }, wish = wish.vibration, enabled = connected)
+        }
+        settings.quietDaily?.let {
+            SwitchRow(stringResource(R.string.settings_quiet), it, { on ->
+                onChange(SettingsChange(quietDaily = on))
+            }, note = stringResource(R.string.settings_quiet_note), wish = wish.quietDaily, enabled = connected)
+        }
+        settings.quietHours?.let {
+            PeriodRow(R.string.settings_quiet_hours, it, wish.quietHours, connected, formats) {
+                onAsk(Question.QUIET_HOURS)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SitGroup(
+    settings: WatchSettings,
+    wish: SettingsChange,
+    connected: Boolean,
+    formats: Formats,
+    onChange: (SettingsChange) -> Unit,
+    onAsk: (Question) -> Unit,
+) {
+    if (settings.sitReminder == null && settings.sitInterval == null && settings.sitHours == null) return
+    Group(title = stringResource(R.string.settings_sit)) {
+        settings.sitReminder?.let {
+            SwitchRow(stringResource(R.string.settings_sit_remind), it, { on ->
+                onChange(SettingsChange(sitReminder = on))
+            }, note = stringResource(R.string.settings_sit_note), wish = wish.sitReminder, enabled = connected)
+        }
+        settings.sitInterval?.let {
+            LinkRow(
+                stringResource(R.string.settings_sit_interval),
+                { onAsk(Question.SIT_INTERVAL) },
+                value = formats.minutes(wish.sitInterval ?: it),
+                waiting = wish.sitInterval != null,
+                enabled = connected,
+            )
+        }
+        settings.sitHours?.let {
+            PeriodRow(R.string.settings_sit_hours, it, wish.sitHours, connected, formats) {
+                onAsk(Question.SIT_HOURS)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PeriodRow(
+    @StringRes name: Int,
+    now: DayPeriod,
+    wish: DayPeriod?,
+    connected: Boolean,
+    formats: Formats,
+    onAsk: () -> Unit,
+) {
+    val shown = wish ?: now
+    LinkRow(
+        stringResource(name),
+        onAsk,
+        value = stringResource(R.string.settings_period, formats.time(shown.from), formats.time(shown.to)),
+        waiting = wish != null,
+        enabled = connected,
+    )
 }
 
 @Composable
@@ -252,6 +352,26 @@ private fun Questions(
             }
         }
     }
+    GlassSheet(question == Question.QUIET_HOURS, stringResource(R.string.settings_quiet_hours), onClose) {
+        settings.quietHours?.let { now ->
+            Period(now, formats) { set -> answer(SettingsChange(quietHours = set).takeIf { set != now }) }
+        }
+    }
+    GlassSheet(question == Question.SIT_INTERVAL, stringResource(R.string.settings_sit_interval), onClose) {
+        val now = settings.sitInterval ?: Intervals.first()
+        Choices {
+            (Intervals + now).distinct().sorted().forEach { minutes ->
+                ChoiceRow(formats.minutes(minutes), minutes == now, {
+                    answer(SettingsChange(sitInterval = minutes).takeIf { minutes != now })
+                })
+            }
+        }
+    }
+    GlassSheet(question == Question.SIT_HOURS, stringResource(R.string.settings_sit_hours), onClose) {
+        settings.sitHours?.let { now ->
+            Period(now, formats) { set -> answer(SettingsChange(sitHours = set).takeIf { set != now }) }
+        }
+    }
     GlassSheet(question == Question.GOAL, stringResource(R.string.settings_goal), onClose) {
         val now = settings.stepGoal ?: Goals.first
         var goal by remember { mutableIntStateOf(now.coerceIn(Goals)) }
@@ -297,6 +417,70 @@ private fun Questions(
         }
     }
 }
+
+/** Both moments of a period, one of them on the dial. They are set together: half a period is none. */
+@Composable
+private fun Period(now: DayPeriod, formats: Formats, onSet: (DayPeriod) -> Unit) {
+    var from by remember { mutableIntStateOf(now.from.minuteOfDay) }
+    var to by remember { mutableIntStateOf(now.to.minuteOfDay) }
+    var ending by remember { mutableStateOf(false) }
+    fun time(minute: Int) = formats.time(LocalTime.of(minute / 60, minute % 60))
+    val names = listOf(
+        stringResource(R.string.settings_from, time(from)),
+        stringResource(R.string.settings_to, time(to)),
+    )
+    val valid = from != to
+    Column(
+        Modifier.padding(horizontal = Space.margin),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.medium),
+    ) {
+        Segments(
+            names,
+            if (ending) 1 else 0,
+            { ending = it == 1 },
+            Modifier.padding(top = Space.small),
+            Janus.colors.solidGlass,
+        )
+        // Another dial for each: one that still runs on must not set the other moment
+        key(ending) {
+            Dial(
+                if (ending) to else from,
+                Minutes,
+                QUARTER,
+                names[if (ending) 1 else 0],
+                ::time,
+                { if (ending) to = it else from = it },
+                Modifier.padding(top = Space.card, bottom = Space.small),
+                major = 60,
+            )
+        }
+        Text(
+            when {
+                !valid -> stringResource(R.string.settings_period_same)
+
+                to < from -> stringResource(R.string.settings_period_over)
+
+                // Its room stays, so that nothing below moves
+                else -> ""
+            },
+            // Whoever does not see it hears why the button cannot be used
+            Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            Janus.type.label,
+            if (valid) Janus.colors.quietOnGlass else Janus.colors.ink,
+            align = TextAlign.Center,
+        )
+        SolidButton(
+            stringResource(R.string.settings_set),
+            { onSet(DayPeriod(LocalTime.of(from / 60, from % 60), LocalTime.of(to / 60, to % 60))) },
+            Modifier.fillMaxWidth(),
+            kind = ButtonKind.MAIN,
+            enabled = valid,
+        )
+    }
+}
+
+private val LocalTime.minuteOfDay get() = hour * 60 + minute
 
 @Composable
 private fun Choices(

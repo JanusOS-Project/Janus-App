@@ -17,16 +17,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import io.github.troymitchell.janus.bluetooth.AndroidRadio
+import io.github.troymitchell.janus.media.AndroidPhoneMedia
 import io.github.troymitchell.janus.screens.BluetoothAccess
 import io.github.troymitchell.janus.screens.BluetoothAccess.Answer
+import io.github.troymitchell.janus.screens.MusicAccess
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.StateFlow
 
 /** What only an activity can ask the user for. Made with the activity, before it starts. */
 internal class BluetoothQuestions(
     private val activity: ComponentActivity,
+    musicAllowed: StateFlow<Boolean>,
     private val onAnswered: () -> Unit,
 ) : BluetoothAccess {
     private val answered = Channel<Unit>(Channel.CONFLATED)
@@ -89,10 +93,32 @@ internal class BluetoothQuestions(
         null
     }
 
-    /** Android does not promise that every phone has [page]. That of the whole app leads on from there. */
-    private fun open(page: Intent) = try {
-        activity.startActivity(page)
-    } catch (_: ActivityNotFoundException) {
+    override val music = object : MusicAccess {
+        override val allowed = musicAllowed
+
+        override fun open() {
+            val access = AndroidPhoneMedia.componentOf(activity).flattenToString()
+            // The switch of this app alone, or else the list with it
+            open(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, access),
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+            )
+        }
+
+        override val openLock: (() -> Unit)? =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::openSettings else null
+    }
+
+    /** Android does not promise that every phone has one of [pages]. That of the whole app leads on from there. */
+    private fun open(vararg pages: Intent) {
+        for (page in pages) {
+            try {
+                return activity.startActivity(page)
+            } catch (_: ActivityNotFoundException) {
+                // The next one
+            }
+        }
         openSettings()
     }
 

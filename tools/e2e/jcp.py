@@ -66,6 +66,7 @@ class Service(enum.IntEnum):
     ACTIVITY = 0x0003
     SETTINGS = 0x0004
     PHONE = 0x0005
+    MEDIA = 0x0011
 
 
 class Close(Exception):

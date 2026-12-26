@@ -1,6 +1,8 @@
 # Every permission a package may ask for, in one place: a new one is a decision for the user.
 # ManifestTest compares both builds with this list, and tools/release/verify.py both packages.
 # None is for the network, and both refuse that one even if it stands here.
+# The access to notifications, for music, is none of these: the user gives it on a page of Android's settings.
+# BIND_NOTIFICATION_LISTENER_SERVICE only says who may call the service for it, and ManifestTest has that.
 android.permission.BLUETOOTH_CONNECT
 android.permission.BLUETOOTH_SCAN
 android.permission.FOREGROUND_SERVICE

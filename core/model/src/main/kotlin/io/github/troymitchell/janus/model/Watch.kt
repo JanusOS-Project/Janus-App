@@ -3,6 +3,7 @@ package io.github.troymitchell.janus.model
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 
 /** Names a watch for good on this phone. Only the radio that made it can read it. */
 @JvmInline
@@ -54,6 +55,9 @@ data class Today(
 
 data class Language(val code: String, val name: String)
 
+/** A part of every day, to the minute. If [to] is before [from] it ends on the next day. They are never the same. */
+data class DayPeriod(val from: LocalTime, val to: LocalTime)
+
 /** The watch's settings as the watch has them. Null: this watch does not have that setting. */
 data class WatchSettings(
     val name: String? = null,
@@ -69,6 +73,15 @@ data class WatchSettings(
     /** The phone sets the clock and the zone. False: the user of the watch does. */
     val automaticTime: Boolean? = null,
     val stepGoal: Int? = null,
+    /** Do Not Disturb goes on and off by itself, by [quietHours]. Not whether it is on now. */
+    val quietDaily: Boolean? = null,
+    val quietHours: DayPeriod? = null,
+    val vibration: Boolean? = null,
+    /** The watch reminds its user to get up, within [sitHours]. */
+    val sitReminder: Boolean? = null,
+    /** Minutes without a walk before it does, 15 to 240. */
+    val sitInterval: Int? = null,
+    val sitHours: DayPeriod? = null,
     /** Those the watch has, for a choice of [language]. */
     val languages: List<Language> = emptyList(),
 )
@@ -88,7 +101,20 @@ data class SettingsChange(
     val hour12: Boolean? = null,
     val automaticTime: Boolean? = null,
     val stepGoal: Int? = null,
+    val quietDaily: Boolean? = null,
+    val quietHours: DayPeriod? = null,
+    val vibration: Boolean? = null,
+    val sitReminder: Boolean? = null,
+    val sitInterval: Int? = null,
+    val sitHours: DayPeriod? = null,
 )
 
 /** An optional part of a watch. The interface offers only what the connected watch has. */
-enum class Ability { LOCATE, SETTINGS, HISTORY }
+enum class Ability {
+    LOCATE,
+    SETTINGS,
+    HISTORY,
+
+    /** It shows what the phone plays, and has buttons for it. */
+    MEDIA,
+}

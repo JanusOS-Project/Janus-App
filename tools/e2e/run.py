@@ -6,6 +6,7 @@
 # uiautomator, and the watch through the class Watch: a made-up one, or JanusOS itself in QEMU.
 #
 #   tools/e2e/run.py --serial emulator-5554 --apk app/build/outputs/apk/debug/app-debug.apk
+#   tools/e2e/run.py ... --player app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 #   tools/e2e/run.py ... --janusos ../JanusOS/build/phone
 #
 # Needs adb, and Bumble with grpcio-tools in the Python that runs it (requirements.txt).
@@ -29,6 +30,12 @@ HERE = pathlib.Path(__file__).resolve().parent
 # the classes of both have the same names
 APP = 'io.github.troymitchell.janus.debug'
 CODE = 'io.github.troymitchell.janus'
+# Another app that plays music: TestPlayer in app/src/androidTest
+PLAYER = f'{APP}.test/{CODE}.player.TestPlayer'
+# Its songs, in their order. After the last one comes the first
+SONGS = ('Harbour lights', 'Paper boats', 'Kite over the hill')
+# The component that the user allows on Android's page for access to notifications
+LISTENER = f'{APP}/{CODE}.media.MediaAccessService'
 # What the phone speaks. The texts that a step looks for are in English
 ENGLISH = 'en-US'
 
@@ -153,6 +160,31 @@ class Phone:
         density = int(re.search(r'Physical density: (\d+)', self.shell('wm density'))[1])
         self.shell(f'wm size {width // 2}x{height // 2}; wm density {density // 2}')
 
+    def allow_music(self, on):
+        """As the switch on Android's page for access to notifications does."""
+        self.shell(f'cmd notification {"allow" if on else "disallow"}_listener {LISTENER}')
+        self.until(f'access to music: {on}', lambda state: state['musicAllowed'] is on)
+
+    def play(self, about=''):
+        """Start the other app, or have it do something: see TestPlayer."""
+        said = self.shell(f'am start-foreground-service -n {PLAYER} {about}')
+        check('Error' not in said, f'the player: {said}')
+
+    def player(self):
+        """What the other app itself has told Android, with its position in seconds by now, and how loud the phone
+        is, in percent. The watch hears of all that from Janus alone."""
+        said = self.shell('dumpsys media_session; cat /proc/uptime')
+        found = re.search(r'TestPlayer .*?state=PlaybackState \{state=(?:\w+\()?(\d).*? position=(\d+).*? '
+                          r'updated=(\d+).*?description=(.*?), .*\n([\d.]+) [\d.]+\s*$', said, re.DOTALL)
+        check(found, f'no player: {said[-2000:]}')
+        playing, position = found[1] == '3', int(found[2]) / 1000
+        if playing:
+            position += float(found[5]) - int(found[3]) / 1000
+        loud = re.search(r'volume is (\d+) in range \[\d+\.\.(\d+)\]',
+                         self.shell('cmd media_session volume --stream 3 --get'))
+        return {'playing': playing, 'title': found[4], 'position': round(position),
+                'volume': round(100 * int(loud[1]) / int(loud[2]))}
+
     def open_app(self):
         self.shell(f'am start -W -n {self.app}/{CODE}.MainActivity')
 
@@ -224,8 +256,8 @@ class FakeWatch(Watch):
 class Test:
     """The steps, in the order they are written in. Each begins where the one before has ended."""
 
-    def __init__(self, phone, watch, apk):
-        self.phone, self.watch, self.apk = phone, watch, apk
+    def __init__(self, phone, watch, apk, player=None):
+        self.phone, self.watch, self.apk, self.player = phone, watch, apk, player
 
     def pair(self):
         self.watch.quiet()
@@ -254,6 +286,9 @@ class Test:
     def step_install(self):
         said = self.phone.run('install', '-r', '-t', str(self.apk), timeout=180)
         check('Success' in said, said)
+        if self.player:
+            said = self.phone.run('install', '-r', '-t', str(self.player), timeout=180)
+            check('Success' in said, said)
         # A run that was killed may have left another language
         self.phone.speak(ENGLISH)
         self.phone.shell(f'pm clear {self.phone.app}')
@@ -389,6 +424,276 @@ class Test:
         check(self.watch.facts()['brightness'] == 35, 'the watch has it')
         self.phone.told('brightness', 60)
 
+    def has(self, seconds=5, **wanted):
+        """Wait until both the watch and the app say so. The names are those of Watch.facts()."""
+        def on_the_phone(name):
+            first, *rest = name.split('_')
+            return first + ''.join(word.capitalize() for word in rest)
+        self.phone.until(f'{wanted}', lambda state: all(
+            state['watch'].get(on_the_phone(name)) == value for name, value in wanted.items()), seconds)
+        facts = self.watch.facts()
+        check({name: facts[name] for name in wanted} == wanted, f'both say {wanted}: {facts}')
+
+    def step_when_the_watch_is_quiet(self):
+        """Vibration, Do Not Disturb by itself and the reminder to get up, set on either side."""
+        names = ('vibration', 'quiet', 'quiet_hours', 'sit', 'sit_interval', 'sit_hours')
+        first = self.watch.facts()
+        if first['quiet'] is None:
+            return
+        self.has(**{name: first[name] for name in names})
+        self.phone.told('vibration', 'off')
+        self.has(vibration=False)
+        self.phone.told('vibration', 'on')
+        self.phone.told('quiet', 'on')
+        self.phone.told('quiet-hours', '23:15-06:45')
+        self.has(vibration=True, quiet=True, quiet_hours='23:15-06:45')
+        self.phone.told('sit', 'off')
+        self.phone.told('sit-interval', 45)
+        self.phone.told('sit-hours', '08:30-18:00')
+        self.has(sit=False, sit_interval=45, sit_hours='08:30-18:00')
+        # Neither side takes a period without a length, and it goes no further than the app
+        self.phone.told('quiet-hours', '08:00-08:00', outcome='REFUSED_BY_WATCH')
+        self.watch.do('vibration', on=False)
+        self.has(vibration=False, quiet_hours='23:15-06:45', sit_interval=45)
+        self.watch.do('vibration', on=True)
+        self.watch.do('quiet', on=False, period='22:30-07:15')
+        # Not one of those that the app offers
+        self.watch.do('sit', on=True, interval=50, period='10:15-19:45')
+        self.has(vibration=True, quiet=False, quiet_hours='22:30-07:15', sit=True, sit_interval=50,
+                 sit_hours='10:15-19:45')
+        for method, name in (('quiet-hours', 'quiet_hours'), ('sit-interval', 'sit_interval'),
+                             ('sit-hours', 'sit_hours')):
+            self.phone.told(method, first[name])
+        self.phone.told('sit', 'on' if first['sit'] else 'off')
+
+    def plays(self, what, seconds=10, **wanted):
+        """Wait until the watch says that this plays, and return all of it."""
+        end = time.monotonic() + seconds
+        while True:
+            music = self.watch.facts()['music']
+            if all(music.get(name) == value for name, value in wanted.items()):
+                return music
+            check(time.monotonic() < end, f'not in {seconds} s: {what}. The watch has {music}')
+            time.sleep(0.4)
+
+    def heard(self, what, seconds=10, **wanted):
+        """Wait until the other app itself says so."""
+        end = time.monotonic() + seconds
+        while any((says := self.phone.player())[name] != value for name, value in wanted.items()):
+            check(time.monotonic() < end, f'not in {seconds} s: {what}. The player says {says}')
+
+    def shows(self, *texts, seconds=10):
+        """Wait until all of them are on the screen of the watch."""
+        end = time.monotonic() + seconds
+        while not set(texts) <= set(says := self.watch.texts()):
+            check(time.monotonic() < end, f'not on the watch in {seconds} s: {texts}. It shows {says}')
+
+    def steer(self, action, value=0, done=True):
+        self.watch.do('music', action=action, value=value)
+        said = self.watch.expect('steered')
+        check(said['done'] is done, f'{action}: {said}')
+
+    def step_music_without_access(self):
+        self.has_music = self.player is not None and self.watch.facts()['music'] is not None
+        if not self.has_music:
+            return
+        self.phone.allow_music(False)
+        self.plays('the user has not allowed it', state='NOT_ALLOWED')
+        self.steer('pause', done=False)
+        self.phone.play()
+        self.phone.allow_music(True)
+        self.plays('the first song, at once', state='TRACK', title='Harbour lights', artist='The Night Ferries',
+                   player='Test Player', playing=True, length=200_000)
+
+    def step_the_watch_steers_the_music(self):
+        """With the app closed, as it mostly is."""
+        if not self.has_music:
+            return
+        self.phone.shell('input keyevent KEYCODE_HOME')
+        self.watch.do('follow', on=True)
+        self.plays('it has a volume and a cover', state='TRACK')
+        self.steer('pause')
+        self.heard('it pauses', playing=False)
+        paused = self.plays('it pauses', playing=False)['position']
+        time.sleep(2)
+        check(self.plays('it stands', playing=False)['position'] == paused, 'the position stands')
+        self.steer('play')
+        self.plays('it goes on', playing=True)
+        self.steer('volume', 100)
+        self.plays('as loud as it goes', volume=100)
+        self.steer('volume', 40)
+        self.plays('less loud', volume=40)
+        self.heard('less loud', volume=40)
+        self.steer('next')
+        self.heard('the next song', title='Paper boats', playing=True)
+        song = self.plays('the next song', title='Paper boats', length=210_000, playing=True)
+        check(song['position'] < 5, f'it begins at {song["position"]} s')
+        self.steer('previous')
+        self.plays('the one before', title='Harbour lights')
+        self.watch.do('follow', on=False)
+        self.phone.open_app()
+
+    def step_the_cover(self):
+        """Only while somebody looks, and another one for another song."""
+        if not self.has_music:
+            return
+        self.watch.do('follow', on=True)
+        covers = set()
+        for action in ('next', 'next'):
+            self.steer(action)
+            end = time.monotonic() + 20
+            while not (music := self.watch.facts()['music']).get('cover_bytes') or music['cover'] in covers:
+                check(time.monotonic() < end, f'no cover: {music}')
+                time.sleep(0.4)
+            check(music['cover_bytes'] <= 32768, f'{music["cover_bytes"]} bytes')
+            covers.add(music['cover'])
+        self.steer('next')
+        self.plays('the first again', title='Harbour lights')
+
+    def step_a_title_that_turns_into_lines(self):
+        """The other app writes what is sung where the title was. The watch gets both, and lines only while
+        somebody looks."""
+        if not self.has_music:
+            return
+        song = {'title': 'Harbour lights', 'artist': 'The Night Ferries'}
+        for line in ('the water is dark', 'the boats are in', '潮水知道回家的路'):
+            self.phone.play(f"--es line '{line}'")
+            self.plays(f'the line {line}', line=line, **song)
+            time.sleep(1)
+        self.watch.do('follow', on=False)
+        told = self.watch.facts()['told']
+        self.phone.play("--es line 'nobody looks'")
+        time.sleep(3)
+        music = self.watch.facts()['music']
+        check(music['title'] == song['title'] and music['line'] != 'nobody looks', f'it has {music}')
+        check(self.watch.facts()['told'] == told, 'a line that nobody sees is not sent')
+        self.steer('next')
+        self.plays('the next song has no line', title='Paper boats', line='')
+
+    def step_music_is_silent_on_the_air(self):
+        """A song that goes on is no news, also for one who looks."""
+        if not self.has_music:
+            return
+        self.watch.do('follow', on=True)
+        time.sleep(3)
+        before = self.watch.facts()
+        time.sleep(8)
+        after = self.watch.facts()
+        went = after['music']['position'] - before['music']['position']
+        check(7 <= went <= 10, f'the watch counts on by itself: {went} s')
+        check(after['told'] == before['told'], f'the phone has said it {after["told"]} times, not {before["told"]}')
+        # While it is away the song changes. The first word after the next Hello has that
+        self.watch.quiet()
+        self.watch.do('hide')
+        self.phone.link('Searching')
+        self.phone.play('--ez next true')
+        self.watch.do('show')
+        self.watch.expect('hello', 60)
+        self.plays('the song of now', title='Kite over the hill', artist='Ada and the Looms')
+        self.watch.do('follow', on=False)
+
+    def covered(self, title):
+        """Wait until the watch has all of this song: also the cover, which comes last. By then it is where the
+        player is."""
+        end = time.monotonic() + 20
+        while (music := self.plays(title, title=title, seconds=20))['cover_bytes'] == 0:
+            check(time.monotonic() < end, f'no cover: {music}')
+            time.sleep(0.4)
+        player = self.phone.player()
+        check(abs(player['position'] - music['position']) <= 3, f'the watch is at {music}, the player at {player}')
+        return music
+
+    def step_a_finger_on_the_player_of_the_watch(self):
+        """Its own page, which asks for lines and covers by itself, also through a connection that breaks."""
+        if not self.has_music or not self.watch.screen:
+            return
+        self.phone.shell('input keyevent KEYCODE_HOME')
+        self.watch.look_at_player()
+        self.shows('Kite over the hill', 'Ada and the Looms')
+        self.covered('Kite over the hill')
+        for playing in (False, True):
+            self.watch.press('toggle')
+            self.heard(f'playing: {playing}', playing=playing)
+            self.plays(f'playing: {playing}', playing=playing)
+        for button, title in (('next', 'Harbour lights'), ('previous', 'Kite over the hill'),
+                              ('next', 'Harbour lights')):
+            self.watch.press(button)
+            self.heard(button, title=title)
+            self.shows(title)
+        # Each detent is 5 percent. The phone has 15 steps
+        for detents, volume in ((-4, 20), (8, 60), (-4, 40)):
+            self.watch.turn(detents)
+            self.heard(f'{detents} detents', volume=volume)
+            self.plays(f'{detents} detents', volume=volume)
+        self.phone.play("--es line 'the water is dark'")
+        self.shows('Harbour lights', 'the water is dark')
+        self.phone.allow_music(False)
+        self.shows('Allow access to music in the Janus app')
+        self.phone.allow_music(True)
+        self.shows('Harbour lights')
+
+        # The watch has the title already, and the cover is on its way: it takes a second or two
+        self.watch.quiet()
+        self.watch.press('next')
+        self.plays('next', title='Paper boats')
+        self.watch.do('drop')
+        self.watch.expect('disconnected')
+        self.watch.expect('hello', 60)
+        song = self.covered('Paper boats')
+        check(song['playing'] and song['volume'] == 40 and not song['line'], f'as before: {song}')
+
+        # The song is sung on while it is away, and still has its title
+        self.watch.quiet()
+        self.watch.do('hide')
+        self.shows('Connect your phone')
+        self.phone.play("--es line 'the boats are in'")
+        self.watch.do('show')
+        self.watch.expect('hello', 60)
+        self.shows('Paper boats', 'The Night Ferries', 'the boats are in')
+        self.covered('Paper boats')
+
+        # Nobody looks any more, and so no line comes
+        self.watch.leave()
+        self.phone.play("--es line 'nobody looks'")
+        time.sleep(3)
+        music = self.watch.facts()['music']
+        check(music['title'] == 'Paper boats' and not music['line'], f'it has {music}')
+        self.phone.open_app()
+
+    def step_a_cover_while_the_connection_settles(self):
+        """Five seconds after it was connected a watch of Zephyr's asks for the pace that it wants. The answer has
+        to come through also when a cover fills the line right then."""
+        if not self.has_music:
+            return
+        self.watch.do('follow', on=True)
+        title = self.watch.facts()['music']['title']
+        # A cover comes from half a second after the press on, for a second or more
+        for wait in (3.5, 3.8, 4.1):
+            title = SONGS[(SONGS.index(title) + 1) % len(SONGS)]
+            self.watch.quiet()
+            self.watch.do('drop')
+            self.watch.expect('disconnected')
+            # The user asks for it. By itself the app waits twice as long after each break within a minute, and the
+            # next step would have to wait as well
+            self.phone.call('keep')
+            self.watch.expect('hello', 60)
+            time.sleep(wait)
+            self.steer('next')
+            self.covered(title)
+        # So long a host waits for its controller before it gives up
+        time.sleep(10)
+        self.plays('the watch is well', title=title)
+        self.watch.do('follow', on=False)
+
+    def step_the_user_takes_the_access_back(self):
+        if not self.has_music:
+            return
+        self.phone.play('--ez end true')
+        self.plays('nothing plays', state='NOTHING')
+        self.steer('pause', done=False)
+        self.phone.allow_music(False)
+        self.plays('it is not allowed any more', state='NOT_ALLOWED')
+
     def step_find_the_watch_by_its_buzz(self):
         self.phone.told('locate')
         check(self.watch.expect('located')['seconds'] > 0, 'it buzzes')
@@ -459,10 +764,17 @@ class Test:
         self.phone.link('Searching')
         self.phone.shell('input keyevent KEYCODE_HOME')
         self.watch.do('walk', steps=333)
+        first = self.watch.facts()
+        if first['quiet'] is not None:
+            self.watch.do('quiet', on=not first['quiet'], period='21:45-05:30')
         time.sleep(8)
         self.watch.do('show')
         self.phone.link('Connected', 60)
         self.same_history()
+        if first['quiet'] is not None:
+            self.has(quiet=not first['quiet'], quiet_hours='21:45-05:30')
+            self.watch.do('quiet', on=first['quiet'], period=first['quiet_hours'])
+            self.has(quiet=first['quiet'], quiet_hours=first['quiet_hours'])
         self.phone.open_app()
 
     def step_bluetooth_off_and_on(self):
@@ -605,6 +917,8 @@ def main():
     parser = argparse.ArgumentParser(description='The app against a watch, end to end')
     parser.add_argument('--serial', default='emulator-5554', help='of the emulator, for adb')
     parser.add_argument('--apk', type=pathlib.Path, required=True, help='the debug build')
+    parser.add_argument('--player', type=pathlib.Path, metavar='APK',
+                        help='the package with the tests, which has a player of music. Without it no step has music')
     parser.add_argument('--hci', default='tcp-client:127.0.0.1:6402', help="netsim's port for a controller")
     parser.add_argument('--janusos', type=pathlib.Path, metavar='BUILD',
                         help='a build of JanusOS for QEMU with a radio, in place of the made-up watch')
@@ -617,7 +931,7 @@ def main():
     else:
         watch = FakeWatch(options.hci)
     phone = Phone(options.serial)
-    test = Test(phone, watch, options.apk)
+    test = Test(phone, watch, options.apk, options.player)
     steps = steps_of(test)
     if options.reboot:
         steps.append(('the phone restarts', lambda: reboot(test)))

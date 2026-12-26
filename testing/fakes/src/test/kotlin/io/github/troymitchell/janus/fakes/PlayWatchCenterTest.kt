@@ -2,6 +2,7 @@
 package io.github.troymitchell.janus.fakes
 
 import app.cash.turbine.test
+import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Outcome
 import io.github.troymitchell.janus.model.PairingStep
@@ -10,6 +11,7 @@ import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.SyncState
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -115,6 +117,26 @@ class PlayWatchCenterTest {
         assertEquals(true, play.watch.value?.settings?.automaticTime)
         play.change(SettingsChange(automaticTime = false))
         assertEquals(false, play.watch.value?.settings?.automaticTime)
+    }
+
+    @Test
+    fun `calm and the reminder can be set, each alone`() = runTest {
+        val play = PlayWatchCenter()
+        val before = play.watch.value?.settings!!
+        val hours = DayPeriod(LocalTime.of(23, 0), LocalTime.of(6, 0))
+        val changes = listOf(
+            SettingsChange(quietDaily = false) to before.copy(quietDaily = false),
+            SettingsChange(quietHours = hours) to before.copy(quietHours = hours),
+            SettingsChange(vibration = false) to before.copy(vibration = false),
+            SettingsChange(sitReminder = false) to before.copy(sitReminder = false),
+            SettingsChange(sitInterval = 90) to before.copy(sitInterval = 90),
+            SettingsChange(sitHours = hours) to before.copy(sitHours = hours),
+        )
+        for ((change, after) in changes) {
+            val other = PlayWatchCenter()
+            other.change(change)
+            assertEquals(after, other.watch.value?.settings)
+        }
     }
 
     @Test

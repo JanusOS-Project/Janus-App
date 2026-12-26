@@ -11,6 +11,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Condition
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
@@ -55,9 +57,11 @@ class QuestionsTest {
     /**
      * Press [button] until there is an [answer]. A slow emulator shows a dialog before it takes touches for
      * it and drops the first one. Nobody would wait a minute then: they see it still there and press again.
+     * An answer without a dialog needs no press.
      */
     private fun press(button: Pattern, answer: Job) {
-        assertTrue("no dialog with $button", device.wait(Until.hasObject(By.res(button)), WAIT))
+        val shown = Condition<UiDevice, Boolean> { answer.isCompleted || it.hasObject(By.res(button)) }
+        assertTrue("no dialog with $button", device.wait(shown, WAIT))
         repeat((WAIT / AGAIN).toInt()) {
             try {
                 device.findObject(By.res(button))?.click()
@@ -66,6 +70,19 @@ class QuestionsTest {
             }
             if (runBlocking { withTimeoutOrNull(AGAIN) { answer.join() } } != null) return
         }
+    }
+
+    /**
+     * Allow it after the marks of the earlier answers were cleared. The program of Android that asks knows of
+     * that a moment later only, and until then answers by itself that nobody may be asked.
+     */
+    private fun ActivityScenario<MainActivity>.allowNow(): Answer {
+        repeat((WAIT / SOON).toInt()) {
+            val answer = ask(YES) { allow() }
+            if (answer != Answer.NOT_ASKED) return answer
+            Thread.sleep(SOON)
+        }
+        return Answer.NOT_ASKED
     }
 
     @Test
@@ -82,12 +99,15 @@ class QuestionsTest {
                 { openSettings() },
                 { openNotifications() },
                 { openLanguage?.invoke() ?: openSettings() },
+                { music.open() },
             )
-            for (page in pages) {
+            for ((number, page) in pages.withIndex()) {
                 activity.ask(null) { page() }
-                assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings")), WAIT))
+                assertTrue("page $number opens", device.wait(Until.hasObject(SETTINGS), WAIT))
                 device.pressBack()
-                assertTrue(device.wait(Until.hasObject(By.pkg(context.packageName)), WAIT))
+                // Else the next round takes the page that is still closing for its own
+                assertTrue("page $number closes", device.wait(Until.gone(SETTINGS), WAIT))
+                assertTrue("back from $number", device.wait(Until.hasObject(By.pkg(context.packageName)), WAIT))
             }
 
             for (permission in AndroidRadio.PERMISSIONS) {
@@ -95,7 +115,7 @@ class QuestionsTest {
                     "pm clear-permission-flags ${context.packageName} $permission user-set user-fixed",
                 )
             }
-            assertEquals(Answer.ALLOWED, activity.ask(YES) { allow() })
+            assertEquals(Answer.ALLOWED, activity.allowNow())
             assertTrue(allowed)
             assertEquals(Answer.ALLOWED, activity.ask(null) { allow() })
 
@@ -118,6 +138,8 @@ class QuestionsTest {
 
         /** Long enough that a press which was taken has closed the dialog, also there. */
         const val AGAIN = 10_000L
+        const val SOON = 1_000L
+        val SETTINGS: BySelector = By.pkg("com.android.settings")
         val YES: Pattern = Pattern.compile(".*:id/permission_allow_button")
 
         /** From the second time on the button is another one. */

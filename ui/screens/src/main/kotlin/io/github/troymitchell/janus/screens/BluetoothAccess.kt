@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.screens
 
+import kotlinx.coroutines.flow.StateFlow
+
 /**
  * What only an activity can ask the user for, and the pages the system has for this app. The app
  * implements it; whether a question helped is in `WatchCenter.radio`. A question returns when the
@@ -22,6 +24,8 @@ interface BluetoothAccess {
     /** The system's page for the language of this app. Null before Android 13, which has none. */
     val openLanguage: (() -> Unit)?
 
+    val music: MusicAccess
+
     enum class Answer {
         ALLOWED,
 
@@ -31,4 +35,19 @@ interface BluetoothAccess {
         /** Android did not even show the question. Only [openSettings] helps. */
         NOT_ASKED,
     }
+}
+
+/** Whether the app may see what this phone plays, and the pages of the system where the user decides that. */
+interface MusicAccess {
+    /** By the system's word, also if the user takes it back there. */
+    val allowed: StateFlow<Boolean>
+
+    /** The system's page with the switch for it. */
+    fun open()
+
+    /**
+     * This app's page in the system's settings, where Android takes its lock off that switch for an app that
+     * did not come from a store. Null before Android 13, which has no such lock.
+     */
+    val openLock: (() -> Unit)?
 }

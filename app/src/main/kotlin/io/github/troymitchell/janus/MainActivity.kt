@@ -35,7 +35,7 @@ internal class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val graph = shown
-        questions = BluetoothQuestions(this, graph::onReturn)
+        questions = BluetoothQuestions(this, graph.musicAllowed, graph::onReturn)
         janus.dialogs.attach(this)
         lifecycleScope.launch {
             graph.awaitReady()

@@ -7,6 +7,7 @@ import android.provider.Settings
 import android.util.Log
 import io.github.troymitchell.janus.bluetooth.AndroidRadio
 import io.github.troymitchell.janus.bluetooth.SystemDialogs
+import io.github.troymitchell.janus.media.AndroidPhoneMedia
 import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.WatchCenter
 import io.github.troymitchell.janus.storage.Storage
@@ -20,6 +21,9 @@ import kotlinx.coroutines.flow.StateFlow
 internal interface Graph {
     val center: WatchCenter
     val history: ActivityHistory
+
+    /** The user lets the app see what this phone plays. */
+    val musicAllowed: StateFlow<Boolean>
 
     /** Wait until [center] knows whether there is a watch. Before that, null means nothing. */
     suspend fun awaitReady() {}
@@ -38,11 +42,13 @@ internal class LiveGraph(
 ) : Graph {
     private val storage = Storage(context)
     private val radio = AndroidRadio(context, scope, JanusDriver.MAJOR, dialogs)
+    private val media = AndroidPhoneMedia(context)
+    override val musicAllowed = media.allowed
     override val history = storage.history
     override val center = LiveWatchCenter(
         scope = scope,
         bluetooth = radio,
-        driver = JanusDriver(scope, identity(context), mayRing),
+        driver = JanusDriver(scope, identity(context), media, mayRing),
         history = storage.history,
         known = storage.known,
         clock = AndroidPhoneClock(context),
@@ -54,7 +60,10 @@ internal class LiveGraph(
     override suspend fun awaitReady() = center.awaitReady()
 
     /** A permission can change while the app is away, and nobody tells. */
-    override fun onReturn() = radio.refresh()
+    override fun onReturn() {
+        radio.refresh()
+        media.refresh()
+    }
 }
 
 /** The watch shows the name, to say which phone it is connected to. */

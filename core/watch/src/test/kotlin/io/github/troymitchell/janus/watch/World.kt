@@ -3,6 +3,7 @@ package io.github.troymitchell.janus.watch
 
 import io.github.troymitchell.janus.fakes.FakePhoneClock
 import io.github.troymitchell.janus.fakes.FakePhoneLanguage
+import io.github.troymitchell.janus.fakes.FakePhoneMedia
 import io.github.troymitchell.janus.fakes.FakeRadio
 import io.github.troymitchell.janus.fakes.FakeWatch
 import io.github.troymitchell.janus.fakes.InMemoryHistoryStore
@@ -33,6 +34,7 @@ internal class World(private val test: TestScope) {
     val clock = FakePhoneClock(time()) { test.currentTime - started }
     private val started = test.currentTime
     val language = FakePhoneLanguage()
+    val media = FakePhoneMedia { test.currentTime }
     val watch = FakeWatch(test.backgroundScope, ::time)
     val radio = FakeRadio()
     val history = InMemoryHistoryStore()
@@ -51,7 +53,7 @@ internal class World(private val test: TestScope) {
     private fun newCenter() = LiveWatchCenter(
         scope = process,
         bluetooth = radio,
-        driver = JanusDriver(process, PhoneIdentity("Test", "Janus", "1.0")) { mayRing },
+        driver = JanusDriver(process, PhoneIdentity("Test", "Janus", "1.0"), media) { mayRing },
         history = history,
         known = known,
         clock = clock,
