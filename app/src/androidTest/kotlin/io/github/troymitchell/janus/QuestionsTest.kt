@@ -11,18 +11,20 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.troymitchell.janus.bluetooth.AndroidRadio
 import io.github.troymitchell.janus.screens.BluetoothAccess.Answer
 import java.util.regex.Pattern
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeFalse
 import org.junit.Test
@@ -46,12 +48,24 @@ class QuestionsTest {
     ): T {
         val answer = CompletableDeferred<T>()
         onActivity { it.lifecycleScope.launch { answer.complete(it.questions.question()) } }
-        if (button != null) {
-            val found = device.wait(Until.findObject(By.res(button)), WAIT)
-            assertNotNull("no dialog with $button", found)
-            found.click()
-        }
+        if (button != null) press(button, answer)
         return runBlocking { withTimeout(WAIT) { answer.await() } }
+    }
+
+    /**
+     * Press [button] until there is an [answer]. A slow emulator shows a dialog before it takes touches for
+     * it and drops the first one. Nobody would wait a minute then: they see it still there and press again.
+     */
+    private fun press(button: Pattern, answer: Job) {
+        assertTrue("no dialog with $button", device.wait(Until.hasObject(By.res(button)), WAIT))
+        repeat((WAIT / AGAIN).toInt()) {
+            try {
+                device.findObject(By.res(button))?.click()
+            } catch (_: StaleObjectException) {
+                // It has gone since: the answer is on its way
+            }
+            if (runBlocking { withTimeoutOrNull(AGAIN) { answer.join() } } != null) return
+        }
     }
 
     @Test
@@ -101,6 +115,9 @@ class QuestionsTest {
     private companion object {
         /** No measure of the app: on two busy cores an emulator took more than ten seconds for an answer. */
         const val WAIT = 60_000L
+
+        /** Long enough that a press which was taken has closed the dialog, also there. */
+        const val AGAIN = 10_000L
         val YES: Pattern = Pattern.compile(".*:id/permission_allow_button")
 
         /** From the second time on the button is another one. */
