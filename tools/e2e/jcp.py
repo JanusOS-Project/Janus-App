@@ -67,6 +67,22 @@ class Service(enum.IntEnum):
     SETTINGS = 0x0004
     PHONE = 0x0005
     MEDIA = 0x0011
+    UPDATE = 0x0021
+
+
+# What a watch can have a phone do: the service, the lowest version of it and the bits that it takes
+# (docs/architecture/companion-protocol.md, "Features")
+Feature = collections.namedtuple('Feature', 'name service version features')
+FEATURES = (
+    Feature('ring', Service.PHONE, 1, 0),
+)
+
+
+def features_of(services):
+    """The names of the features behind a phone's services, objects with id, version and features."""
+    return [f.name for f in FEATURES
+            if any(s.id == f.service and s.version >= f.version and
+                   s.features & f.features == f.features for s in services)]
 
 
 class Close(Exception):

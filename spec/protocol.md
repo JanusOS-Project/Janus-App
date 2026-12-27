@@ -376,7 +376,7 @@ there for an app that wants to know now whether the watch still answers.
 | 0x0014 | `alarms` | Watch | Reserved | |
 | 0x0015 | `workouts` | Watch | Reserved | |
 | 0x0020 | [`transfer`](#planned-services) | Both | Draft | [transfer.proto](../../companion/proto/janus/companion/draft/transfer.proto) |
-| 0x0021 | `update` | Watch | Reserved | |
+| 0x0021 | [`update`](#update-0x0021) | Watch | Version 1 | [update.proto](../../companion/proto/janus/companion/v1/update.proto) |
 | 0x0022 | `packages` | Watch | Reserved | |
 | 0x0023 | `app_messages` | Both | Reserved | |
 | 0x0024 | `diagnostics` | Watch | Reserved | |
@@ -589,6 +589,29 @@ so that a user's request passes between two of them. `NOT_FOUND` means that the 
 another one by now: the state that says so is under way. The watch reads covers only while
 it follows. A cover is a baseline JPEG with one or three components.
 
+### `update` (0x0021)
+
+| Number | Name | Direction | Request | Response |
+| --- | --- | --- | --- | --- |
+| 1 | `Begin` | P→W | Empty | `BeginUpdateResponse` |
+
+The watch's firmware is written over its serial service, in JanusOS and in the boot manager
+alike, and only a client that the watch's user has allowed may use that. The user of a
+paired phone has compared a number already. `Begin` therefore gives the app the `key` of
+an allowed client, and the watch asks nothing. The app goes on as
+[the link's session](link-session.md#an-app-of-a-paired-phone) says.
+
+The watch does not restart by itself. Each `Begin` makes a new key, and the one before is
+no longer good, whoever has it, a web page too. A key is a secret. The app does not log it
+and does not keep it longer than `valid_s` seconds after its last connection.
+
+`boot_address` is where the boot manager answers while a phone is paired. It is another
+address than the watch's, since the boot manager does not know the bond. A watch that has
+no such address leaves it empty.
+
+`FAILED` means that the watch has no key to give now. The app can still ask for one on the
+serial service itself, where the watch's user compares a number.
+
 ### Planned services
 
 These have a schema under `draft/` that is not compiled into a release and may
@@ -599,7 +622,7 @@ still change in any way. They are here because they shaped the layers below.
 | `notifications` | The phone posts, updates and removes entries by a key. The watch sends back dismissals and the action chosen, with a reply text | Requests in both directions, long texts |
 | `weather` | The phone sends a report with hours and days. The watch may ask for a new one | Watch-side requests |
 | `transfer` | One side offers an object with a kind, size and SHA-256. The other reads it in chunks at its own pace and may go on after a lost connection | Channel 1, credit |
-| `update`, `packages` | Firmware, apps, faces and languages as transfers, plus their installation | `transfer`, `DENIED` from the watch's user |
+| `packages` | Apps, faces and languages as transfers, plus their installation | `transfer`, `DENIED` from the watch's user |
 | `app_messages` | Messages between a watch app and its phone part, addressed by the app's name | Another party's payload, passed through |
 
 ## Features

@@ -39,8 +39,9 @@ All of them are requests of the phone, but for the events and what the watch ask
 | `media.Follow` | The watch asks | Somebody looks, or no longer |
 | `media.ReadCover` | The watch asks | The cover, piece by piece |
 
-The app does not use `core.Ping`, as an answer that does not come tells the same, and not `time.Get`. The
-[planned services](../spec/protocol.md#planned-services) are not compiled into it.
+The app does not use `core.Ping`, as an answer that does not come tells the same, not `time.Get`, and not the
+service [`update`](../spec/protocol.md#update-0x0021): a watch that lists it is to the app the same as one that does
+not. The [planned services](../spec/protocol.md#planned-services) are not compiled into it.
 
 ## Connection
 

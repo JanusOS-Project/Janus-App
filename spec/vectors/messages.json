@@ -910,6 +910,46 @@
    "hex": "0108110004000b00"
   },
   {
+   "name": "BeginUpdate",
+   "kind": "REQUEST",
+   "status": "OK",
+   "service": 33,
+   "method": 1,
+   "id": 30,
+   "type": null,
+   "payload": {},
+   "hex": "0000210001001e00"
+  },
+  {
+   "name": "BeginUpdate answered",
+   "kind": "RESPONSE",
+   "status": "OK",
+   "service": 33,
+   "method": 1,
+   "id": 30,
+   "type": "BeginUpdateResponse",
+   "payload": {
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "boot_address": "wBEiM0RV",
+    "valid_s": 600
+   },
+   "hex": "0100210001001e000a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f1206c0112233445518d804"
+  },
+  {
+   "name": "BeginUpdate answered, and no telling where the boot manager is",
+   "kind": "RESPONSE",
+   "status": "OK",
+   "service": 33,
+   "method": 1,
+   "id": 31,
+   "type": "BeginUpdateResponse",
+   "payload": {
+    "key": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8=",
+    "valid_s": 600
+   },
+   "hex": "0100210001001f000a20404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f18d804"
+  },
+  {
    "name": "refused",
    "kind": "RESPONSE",
    "status": "INVALID",

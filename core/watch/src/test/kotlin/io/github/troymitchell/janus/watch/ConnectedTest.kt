@@ -246,6 +246,22 @@ class ConnectedTest {
         assertEquals(Ability.entries.toSet() - Ability.LOCATE, still.snapshot.abilities)
     }
 
+    /** The list of JanusOS v0.0.1. Its last service, `update`, is one that this app has no use for. */
+    @Test
+    fun `a service that the app does not use changes nothing`() = runTest {
+        val used = setOf(DeviceService.ID, TimeService.ID, ActivityService.ID, SettingsService.ID)
+        val without = World(this)
+        without.watch.services = used
+        without.paired()
+        val with = World(this)
+        with.watch.services = used + 0x0021
+        with.paired()
+        assertEquals(setOf(Ability.LOCATE, Ability.SETTINGS, Ability.HISTORY), with.snapshot.abilities)
+        assertEquals(without.snapshot.abilities, with.snapshot.abilities)
+        assertTrue("${with.snapshot}", with.snapshot.link is LinkState.Connected && with.snapshot.settings != null)
+        assertEquals(without.watch.asked, with.watch.asked)
+    }
+
     /** By this list alone a watch decides what of the phone it offers. `VectorsTest` has the table of features. */
     @Test
     fun `the phone lists what a watch can ask of it`() = runTest {
