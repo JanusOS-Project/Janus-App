@@ -109,6 +109,11 @@ class ScreenShots {
         rule.waitForIdle()
     }
 
+    private fun unfold(vararg rows: Int) = rows.forEach {
+        rule.reach(hasText(text(it))).performClick()
+        rule.waitForIdle()
+    }
+
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 
     private fun today(look: Look) = shot("today", look, PlayCenter(Connected))
@@ -234,6 +239,21 @@ class ScreenShots {
 
     @Test fun settingsLarge() = settings(Large)
 
+    /** The first watches let one change this much, and the page ends with it. */
+    private fun plainSettings(look: Look) = shot(
+        "settings-plain",
+        look,
+        PlayCenter(likePhone(look).let { it.copy(abilities = Plain.abilities, settings = plain(it.settings!!)) }),
+    ) { open(look, R.string.watch_settings) }
+
+    @Test fun plainSettingsLight() = plainSettings(Light)
+
+    @Test fun plainSettingsDark() = plainSettings(Dark)
+
+    @Test fun plainSettingsChinese() = plainSettings(Chinese)
+
+    @Test fun plainSettingsLarge() = plainSettings(Large)
+
     /** Further down: when the watch leaves its user alone, and when it does not. */
     private fun calm(look: Look) = shot("settings-calm", look, PlayCenter(likePhone(look))) {
         open(look, R.string.watch_settings)
@@ -290,9 +310,10 @@ class ScreenShots {
 
     @Test fun musicSmall() = music(Small)
 
-    /** The end of that page: what to do if Android does not let them. */
+    /** The end of that page, with both rows open: what to do if Android does not let them. */
     private fun locked(look: Look) = shot("music-locked", look, PlayCenter(Connected)) {
         open(look, R.string.music)
+        unfold(R.string.music_why, R.string.music_locked)
         rule.reach(hasText(text(R.string.music_locked_open)))
     }
 
@@ -389,6 +410,29 @@ class ScreenShots {
     @Test fun privacyLarge() = privacy(Large)
 
     @Test fun privacySmall() = privacy(Small)
+
+    /** All of it open, as long as the page is: for a watch that takes music, and for one that does not. */
+    private fun promises(look: Look, watch: WatchSnapshot = Connected, name: String = "privacy-open") = shot(
+        name,
+        look,
+        PlayCenter(watch),
+    ) {
+        open(look, R.string.this_app_privacy)
+        val rows = Promise.entries - setOfNotNull(Promise.MUSIC.takeIf { watch == Plain })
+        unfold(*rows.map(Promise::title).toIntArray())
+    }
+
+    @Test fun promisesLight() = promises(Light)
+
+    @Test fun promisesChinese() = promises(Chinese)
+
+    @Test fun promisesLarge() = promises(Large)
+
+    @Test fun promisesSmall() = promises(Small)
+
+    @Test fun plainPromisesDark() = promises(Dark, Plain, "privacy-plain")
+
+    @Test fun plainPromisesChinese() = promises(Chinese, Plain, "privacy-plain")
 
     private fun licences(look: Look) = shot("licences", look, PlayCenter(Connected)) {
         open(look, R.string.this_app_licences)
@@ -570,6 +614,22 @@ class ScreenShots {
             Connected.copy(link = LinkState.Blocked(Problem.KEY_REFUSED), heardAt = Now.minusDays(1).toInstant()),
         ),
     )
+
+    /** The two do not understand each other, which one of them has to change. */
+    private fun old(name: String, problem: Problem, look: Look) =
+        shot(name, look, PlayCenter(Connected.copy(link = LinkState.Blocked(problem))))
+
+    @Test fun watchOldLight() = old("watch-old", Problem.WATCH_TOO_OLD, Light)
+
+    @Test fun watchOldDark() = old("watch-old", Problem.WATCH_TOO_OLD, Dark)
+
+    @Test fun watchOldChinese() = old("watch-old", Problem.WATCH_TOO_OLD, Chinese)
+
+    @Test fun watchOldLarge() = old("watch-old", Problem.WATCH_TOO_OLD, Large)
+
+    @Test fun appOldLight() = old("app-old", Problem.APP_TOO_OLD, Light)
+
+    @Test fun appOldChinese() = old("app-old", Problem.APP_TOO_OLD, Chinese)
 
     @Test fun bluetoothOff() = shot("bluetooth-off", Chinese, PlayCenter(Connected, RadioState.OFF))
 

@@ -73,14 +73,17 @@ internal val Connected = WatchSnapshot(
 /** A watch with nothing but what every one has: no music, no quiet hours, no choice of vibration, no reminder. */
 internal val Plain = Connected.copy(
     abilities = Ability.entries.toSet() - Ability.MEDIA,
-    settings = Settings.copy(
-        quietDaily = null,
-        quietHours = null,
-        vibration = null,
-        sitReminder = null,
-        sitInterval = null,
-        sitHours = null,
-    ),
+    today = Today(Day, 6240, 8000),
+    settings = plain(Settings),
+)
+
+internal fun plain(settings: WatchSettings) = settings.copy(
+    quietDaily = null,
+    quietHours = null,
+    vibration = null,
+    sitReminder = null,
+    sitInterval = null,
+    sitHours = null,
 )
 
 /** A center a test drives by hand. What is asked of it is written down, and answered with [answer]. */

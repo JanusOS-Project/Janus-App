@@ -29,6 +29,12 @@ do not, but for those of the pages before a watch, below.
   effects. A screen gets a view and callbacks, nothing else.
 - `Condition` is the one place that turns radio, link and sync into what the user is
   told, and `Problem.words` the one that gives a problem its words and its way out.
+- `feature` in `Condition.kt` is the one place that decides whether a part that only some watches have is on the
+  screen, by what the watch has listed. Never look into `abilities` elsewhere, and never at a version. A single
+  setting is there if the watch has sent a value for it.
+- What the watch does not have is hidden, and nothing tells that: no line, no number, no hint that it is older or
+  that an update would bring something. `HiddenTest` reads every screen for it, and has the words. The one
+  exception is a watch whose major version the app does not speak.
 - The display of the pages keeps an open page as it was first made. What changes meanwhile,
   such as the time, comes to a page as state: a plain value from outside stands still.
 - `Formats` writes every number, date and unit. Do not put a unit or a number format into
@@ -45,7 +51,9 @@ do not, but for those of the pages before a watch, below.
 - A state the user can do something about offers it, one tap away.
 - On the watch's page each row is in the group of what it changes: the watch, or this app. What
   needs the watch stays in its place without it, cannot be used and says why. What this watch or
-  this Android never has is absent.
+  this Android never has is absent, and no text speaks of it.
+- A page is for one thing and says it in one sentence. The rest is in a `FoldRow`, closed. What is as it should be
+  is not mentioned.
 - Each sentence on the privacy page is a promise, and so is what the page about music says of notifications.
   What the app keeps, and the libraries of a release on the licences page, change together with their texts.
 - Texts are in `values` and `values-zh`, short, and as a person would say them. A new one

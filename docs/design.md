@@ -39,6 +39,8 @@ the material is made is in the [rules of its package](../ui/glass/src/main/kotli
    A switch moves when the watch has confirmed.
 5. **Calm.** Nothing moves without a cause. Motion starts from the finger, follows
    it, and ends in a spring, not in an effect.
+6. **Few words.** A page is for one thing and says it in one sentence. What only some want to know is closed
+   at first and opens with a tap. What is as it should be is not mentioned, only what is missing.
 
 ## Material: liquid glass
 
@@ -605,8 +607,8 @@ reminder to get up, you and your watch. If the connection goes while the page is
 can still be read. A question comes as a sheet of glass at the thumb, not as a dialog in the middle. The
 brightness is a slider, the goal is set on a ruler that moves under the finger.
 
-The switch *Set time automatically* stands above the 24-hour clock: first whose time it is, then
-how it is written. Its second line names this phone as the one the time comes from. Whoever turns it off
+A switch says with its name what it does and has no second line. *Set time automatically* stands above the
+24-hour clock: first whose time it is, then how it is written. Whoever turns it off
 sets the clock on the watch: the app has nothing for that, and says nothing about a time that is
 not sent. A watch without the switch has no such row and gets the time as ever. The drawn watch
 keeps the time of the phone: it is a picture of the watch, and nobody reads the clock from it.
@@ -620,8 +622,8 @@ that it waits: which one it will be is up to the watch and the phone. A watch th
 its languages alone, and no second line in the row.
 
 *Vibration* and *Do Not Disturb* stand together: both say when the watch leaves its user alone. The switch is
-called *Do Not Disturb every day*, and its second line says that it can always be turned on by hand on the
-watch: the app does not know whether it is on now, and says nothing about it. Below each switch that needs one
+called *Do Not Disturb every day*: the app does not know whether it is on now, and says nothing about it. That it
+can be turned on by hand on the watch stands in the sheet of its hours. Below each switch that needs one
 is its period as one row, *Quiet hours* or *Between*, with "22:00 – 07:00", in the way the phone writes a
 time. The row stays when the switch is off, so that one can set the times first.
 
@@ -631,15 +633,19 @@ it is and stays until the dial is moved. One line below says when the end is on 
 are the same, that line says that they have to differ, and the button cannot be used. Nothing is sent before
 the button: half a period is none.
 
-**Music on your watch.** What the watch shows and does, whether it is allowed, and one button that leads to
-Android's page for it. The page says plainly why Android speaks of notifications there, that its question
-names more than Janus does, and that Janus reads none. Below, under a heading of its own, is what to do if
-Android does not let the switch be turned on, with a button to the app's page in Android's settings. When it
-is allowed, the button that leads to Android is a plain one, and the help is gone.
+**Music on your watch.** What it is for in one sentence, and one button that leads to Android's page for it. What
+Android asks there sounds worse than it is, so one line above the button says it first: Android will mention
+notifications, and Janus never reads them. Why that is so is in a row that opens, and in another one below the
+button is what to do if Android does not let the switch be turned on, with the way to the app's page in Android's
+settings. That it is not allowed yet nobody needs to be told beside such a button. When it is allowed, the
+line, the button and the help are gone, and the row *Access* leads to Android.
 
-**Licences.** What the app is made of, a row each: Janus and its typeface with a sentence in the
-user's language, then the libraries with the names of their licences. A row leads to a page that
-says who made it and has every licence in full, word for word and in English, the only form that
+**Privacy.** A row for each promise, closed: where the data is, what is kept, what plays, how it is deleted. The
+one about what plays is there only for a watch that takes music.
+
+**Licences.** What the app is made of, a row each with the name of its licence: Janus and its typeface, then
+the libraries. A row leads to a page that says who made it, for those two with a sentence in the
+user's language, and has every licence in full, word for word and in English, the only form that
 counts. The texts were broken into lines for a terminal. Here they are paragraphs of the body size, so
 that they can be read at 200 % too. The way back leads to the list.
 
@@ -697,6 +703,7 @@ What must not be changed:
 | Lay numbers, charts and long text on solid ground | Lay glass on glass, or a chart on glass |
 | Take a style, a token, a spring | Write a color, a radius or a duration of your own |
 | Leave out what the watch does not measure | Show 0, a dash or an example |
+| Say one thing in one sentence, and the rest in a row that opens | Explain what nobody has asked, or say that all is well |
 | Say how old an old value is | Show an old value like a new one |
 | Move a switch when the watch has confirmed | Move it at once and take it back later |
 | Leave what cannot be used now in its place, and say why | Let it disappear, or hide the reason |

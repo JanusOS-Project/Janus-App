@@ -74,7 +74,7 @@ class ReadmeShots {
     }
 
     private fun connected(now: ZonedDateTime = Now) =
-        PlayCenter(Connected.copy(today = Today(now.toLocalDate(), 6240, 8000)))
+        PlayCenter(Plain.copy(today = Today(now.toLocalDate(), 6240, 8000)))
 
     @Test fun welcome() = shot("welcome", PlayCenter(radio = RadioState.NOT_ALLOWED))
 

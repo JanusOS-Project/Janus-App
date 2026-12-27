@@ -310,7 +310,7 @@ class ScreensTest {
         start(center)
         tap("Watch")
         tap("Settings")
-        val row = rule.onNode(hasText("Set time automatically") and hasText("Takes the time from this phone"))
+        val row = rule.onNode(hasText("Set time automatically"))
         row.assertIsOn().assertHeightIsAtLeast(48.dp)
         tap("Set time automatically")
         assertEquals(listOf("change ${SettingsChange(automaticTime = false)}"), center.asked)
@@ -452,6 +452,19 @@ class ScreensTest {
     }
 
     @Test
+    fun `the settings of a watch with nothing more say nothing of what others have`() {
+        start(PlayCenter(Plain))
+        tap("Watch")
+        tap("Settings")
+        for (there in listOf("Screen", "Raise to wake", "Set time automatically", "Daily goal", "Name")) {
+            rule.onNodeWithText(there).assertExists()
+        }
+        for (other in listOf("Peace", "Vibration", "Disturb", "Quiet", "Remind", "sitting", "Between")) {
+            rule.onAllNodesWithText(other, substring = true, ignoreCase = true).assertCountEquals(0)
+        }
+    }
+
+    @Test
     fun `calm and the reminder are asked of the watch and shown when it has answered`() {
         val center = PlayCenter(Connected).apply { answer = null }
         start(center)
@@ -486,6 +499,8 @@ class ScreensTest {
         tap("Settings")
         rule.reach(hasText("Quiet hours")).assert(hasText("10:30${SPACE}PM – 7:00${SPACE}AM"))
         tap("Quiet hours")
+        val note = "On the watch you can turn on Do Not Disturb at any time"
+        rule.onNodeWithText(note).assertExists()
         rule.onNodeWithText("Ends on the next day").assertExists()
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("From 10:45${SPACE}PM").assertIsSelected()
@@ -504,6 +519,7 @@ class ScreensTest {
         rule.onNodeWithText("Quiet hours").assert(hasText("10:30${SPACE}PM – 7:00${SPACE}AM"))
         // Nothing changed, nothing asked
         tap("Between")
+        rule.onNodeWithText(note).assertDoesNotExist()
         tap("Set")
         assertEquals(1, center.asked.size)
     }
@@ -567,15 +583,24 @@ class ScreensTest {
         tap("Watch")
         rule.reach(hasText("Music on your watch")).assert(hasText("Off"))
         tap("Music on your watch")
-        rule.onNodeWithText("Not allowed").assertExists()
+        // What Android says next sounds worse than it is: the promise is there before the button, the rest on demand
+        rule.onNodeWithText("Android will mention notifications. Janus never reads them").assertIsDisplayed()
+        rule.onNodeWithText("Android ties the two together", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Allowed").assertDoesNotExist()
+        tap("Why Android asks about notifications")
+        rule.onNodeWithText("Android ties the two together", substring = true).assertExists()
         tap("Allow in Android's settings")
+        rule.onNodeWithText("Page of this app").assertDoesNotExist()
+        tap("Is the switch locked?")
         tap("Page of this app")
         assertEquals(listOf("music", "settings"), access.asked)
         rule.runOnIdle { access.music.allowed.value = true }
         rule.waitForIdle()
-        rule.onNodeWithText("Allowed").assertExists()
-        rule.onNodeWithText("If the switch is locked").assertDoesNotExist()
-        tap("Change in Android's settings")
+        for (gone in listOf("Is the switch locked?", "Allow in Android's settings", "Janus never reads them")) {
+            rule.onNodeWithText(gone, substring = true).assertDoesNotExist()
+        }
+        rule.onNodeWithText("Access").assert(hasText("Allowed"))
+        tap("Access")
         assertEquals("music", access.asked.last())
         goBack()
         rule.onNodeWithText("Music on your watch").assert(hasText("On"))
@@ -629,13 +654,43 @@ class ScreensTest {
             rule.waitForIdle()
             rule.onNodeWithText("What is kept").assertExists()
             rule.onNodeWithText("What plays").assertDoesNotExist()
-            rule.onAllNodesWithText("notifications", substring = true).assertCountEquals(0)
         }
         // Also while it is away: it still goes to that watch
         for (watch in listOf(Connected, Connected.copy(link = LinkState.Off))) {
             rule.runOnIdle { center.watch.value = watch }
             rule.waitForIdle()
             rule.onNodeWithText("What plays").assertExists()
+        }
+    }
+
+    @Test
+    fun `the page about privacy has a row for each promise, which opens when it is tapped`() {
+        start(PlayCenter(Connected))
+        tap("Watch")
+        tap("Privacy")
+        for (promise in Promise.entries) {
+            val text = context.getString(promise.text)
+            rule.onNodeWithText(text).assertDoesNotExist()
+            tap(context.getString(promise.title))
+            rule.onNodeWithText(text).assertExists()
+        }
+        tap("What is kept")
+        val open = Promise.entries.filter { promise ->
+            rule.onAllNodesWithText(context.getString(promise.text)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("each by itself", Promise.entries - Promise.KEPT, open)
+        // Whoever comes back finds the short page again
+        goBack()
+        tap("Privacy")
+        rule.onNodeWithText(context.getString(Promise.GONE.text)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `whoever wants to know more about one promise finds it open`() {
+        rule.setContent { JanusTheme(false, GlassQuality.SOLID, motion = false) { PrivacyScreen(true, Promise.KEPT) } }
+        for (promise in Promise.entries) {
+            val text = rule.onNodeWithText(context.getString(promise.text))
+            if (promise == Promise.KEPT) text.assertIsDisplayed() else text.assertDoesNotExist()
         }
     }
 

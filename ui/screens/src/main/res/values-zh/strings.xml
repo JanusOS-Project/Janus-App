@@ -11,10 +11,10 @@
     <string name="action_pair">配对</string>
 
     <string name="welcome_title">手表和手机，从此同行。</string>
-    <string name="welcome_text">Janus 帮手表对时，替你保存步数。所有数据只留在这部手机上。</string>
+    <string name="welcome_text">Janus 帮手表对时，步数只留在这部手机上。</string>
     <string name="welcome_find">查找我的手表</string>
-    <string name="welcome_permission">接下来系统会询问“附近的设备”权限。Janus 只用它来找到你的手表。</string>
-    <string name="welcome_refused">没有这项权限，Janus 找不到手表。你可以在设置里允许它。</string>
+    <string name="welcome_permission">系统会询问“附近的设备”，Janus 只用它来找你的手表。</string>
+    <string name="welcome_refused">没有这项权限，Janus 找不到手表。</string>
     <string name="welcome_settings">打开设置</string>
     <string name="welcome_off">蓝牙没有打开。</string>
     <string name="welcome_turn_on">打开蓝牙</string>
@@ -22,7 +22,7 @@
     <string name="find_title">正在寻找</string>
     <string name="find_title_found">点一下你的手表</string>
     <string name="find_text">把手表拿近一些，并点亮屏幕。</string>
-    <string name="find_long">还没找到。手表开机了吗？是不是正连着别的手机？</string>
+    <string name="find_long">看看手表是否开机，有没有连着别的手机。</string>
     <string name="find_near">就在旁边</string>
     <string name="find_far">稍远一些</string>
     <string name="find_known">以前配对过</string>
@@ -40,13 +40,13 @@
     <string name="pair_other">找另一块手表</string>
 
     <string name="problem_key_title">手表不认识这部手机了</string>
-    <string name="problem_key_text">手表可能被重置过。重新配对即可，手机里的步数都还在。</string>
+    <string name="problem_key_text">重新配对即可，手机里的步数都还在。</string>
     <string name="problem_app_old_title">Janus 的版本太旧</string>
     <string name="problem_app_old_text">更新 Janus 后就能继续使用这块手表。</string>
     <string name="problem_watch_old_title">手表需要更新</string>
-    <string name="problem_watch_old_text">手表上的 JanusOS 版本太旧，请先更新手表。</string>
+    <string name="problem_watch_old_text">请先用安装网页更新手表。</string>
     <string name="problem_refused_title">没有配对</string>
-    <string name="problem_refused_text">有一边没有确认数字。请再比对一次，并在半分钟内确认。</string>
+    <string name="problem_refused_text">请再比对一次数字，并在半分钟内两边都确认。</string>
     <string name="problem_not_reached_title">手表没有回应</string>
     <string name="problem_not_reached_text">把它拿近一些，并点亮屏幕。</string>
     <string name="problem_not_connected_title">没有连接</string>
@@ -54,7 +54,7 @@
     <string name="problem_watch_no_title">手表拒绝了</string>
     <string name="problem_watch_no_text">请先解锁手表，或处理完上面的事情再试。</string>
     <string name="problem_failed_title">没有成功</string>
-    <string name="problem_failed_text">请再试一次。如果还是不行，把蓝牙关掉再打开。</string>
+    <string name="problem_failed_text">如果还是不行，把蓝牙关掉再打开。</string>
 
     <string name="link_connected">已连接</string>
     <string name="link_syncing">正在同步</string>
@@ -69,7 +69,7 @@
     <string name="link_off_title">你断开了连接</string>
     <string name="link_off_text">手表还在计步，连上后会全部传过来。</string>
     <string name="link_bluetooth_off_text">打开蓝牙，手表会自动连回来。</string>
-    <string name="link_not_allowed_text">Janus 不能再使用附近的设备。允许后才能连接手表。</string>
+    <string name="link_not_allowed_text">允许使用附近的设备，才能连接手表。</string>
     <string name="link_allow">允许</string>
 
     <plurals name="today_steps">
@@ -124,7 +124,7 @@
     <string name="this_app_licences">许可</string>
     <string name="watch_unpair">取消配对</string>
     <string name="watch_unpair_title">取消与 %1$s 的配对？</string>
-    <string name="watch_unpair_text">手机和手表会忘记彼此，手表不再传来步数。手机里已有的步数会保留。以后随时可以重新配对。</string>
+    <string name="watch_unpair_text">手表不再传来步数，手机里已有的会保留。</string>
     <string name="watch_unpair_keep">保留</string>
     <string name="watch_finding">手表正在振动</string>
     <string name="watch_battery">电量 %1$s</string>
@@ -136,13 +136,11 @@
     <string name="settings_screen">屏幕</string>
     <string name="settings_brightness">亮度</string>
     <string name="settings_raise">抬腕亮屏</string>
-    <string name="settings_raise_note">抬起手腕就能看时间</string>
     <string name="settings_timeout">自动熄屏</string>
     <string name="settings_timeout_auto">自动</string>
     <string name="settings_timeout_auto_note">由手表决定</string>
     <string name="settings_time">时间与语言</string>
     <string name="settings_automatic">自动对时</string>
-    <string name="settings_automatic_note">以这部手机的时间为准</string>
     <string name="settings_24h">24 小时制</string>
     <string name="settings_language">语言</string>
     <string name="settings_language_phone">跟随手机</string>
@@ -150,11 +148,10 @@
     <string name="settings_calm">安静</string>
     <string name="settings_vibration">振动</string>
     <string name="settings_quiet">每天定时勿扰</string>
-    <string name="settings_quiet_note">到时间自动开启和关闭，也可以随时在手表上打开</string>
+    <string name="settings_quiet_note">也可以随时在手表上打开勿扰</string>
     <string name="settings_quiet_hours">勿扰时段</string>
     <string name="settings_sit">久坐提醒</string>
     <string name="settings_sit_remind">提醒我</string>
-    <string name="settings_sit_note">一段时间没有走动时</string>
     <string name="settings_sit_interval">久坐多久后提醒</string>
     <string name="settings_sit_hours">提醒时段</string>
     <string name="settings_period">%1$s – %2$s</string>
@@ -178,17 +175,14 @@
     <string name="music">手表上的音乐</string>
     <string name="music_on">已开启</string>
     <string name="music_off">未开启</string>
-    <string name="music_what">手表能做什么</string>
-    <string name="music_what_text">显示这部手机正在播放的内容和封面；如果播放器提供，还会显示正在唱的歌词。抬腕就能播放、暂停、切歌和调音量。</string>
+    <string name="music_what">在手表上看手机正在放什么，还能切歌、调音量。</string>
     <string name="music_why">为什么 Android 会提到通知</string>
     <string name="music_why_text">Android 把这两件事绑在一起：只有能访问通知的 App，才能看到其他 App 在播放什么，所以系统会列出这类 App 可能做的所有事。Janus 只用它来控制音乐，从不读取、保存或转发任何通知。播放内容只会发给你的手表。没有这项权限，其他功能照常使用。</string>
     <string name="music_access">访问权限</string>
     <string name="music_allowed">已允许</string>
-    <string name="music_not_allowed">未允许</string>
+    <string name="music_ask">Android 会提到通知，Janus 从不读取</string>
     <string name="music_open">去系统设置中允许</string>
-    <string name="music_change">在系统设置中更改</string>
-    <string name="music_locked">如果开关打不开</string>
-    <string name="music_locked_how">“受限制的设置”</string>
+    <string name="music_locked">开关打不开？</string>
     <string name="music_locked_text">对于不是从应用商店安装的 App，Android 会锁住这个开关。先试着打开一次，再进入这个 App 的信息页，点右上角的 ⋮，选择“允许受限制的设置”，然后就能打开了。</string>
     <string name="music_locked_open">这个 App 的信息页</string>
 

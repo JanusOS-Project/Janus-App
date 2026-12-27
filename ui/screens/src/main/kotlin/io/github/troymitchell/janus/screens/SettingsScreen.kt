@@ -119,7 +119,7 @@ private fun ScreenGroup(
         settings.raiseToWake?.let {
             SwitchRow(stringResource(R.string.settings_raise), it, { on ->
                 onChange(SettingsChange(raiseToWake = on))
-            }, note = stringResource(R.string.settings_raise_note), wish = wish.raiseToWake, enabled = connected)
+            }, wish = wish.raiseToWake, enabled = connected)
         }
         settings.screenTimeout?.let {
             LinkRow(
@@ -149,7 +149,7 @@ private fun TimeGroup(
         settings.automaticTime?.let {
             SwitchRow(stringResource(R.string.settings_automatic), it, { on ->
                 onChange(SettingsChange(automaticTime = on))
-            }, note = stringResource(R.string.settings_automatic_note), wish = wish.automaticTime, enabled = connected)
+            }, wish = wish.automaticTime, enabled = connected)
         }
         settings.hour12?.let {
             SwitchRow(stringResource(R.string.settings_24h), !it, { on ->
@@ -191,7 +191,7 @@ private fun CalmGroup(
         settings.quietDaily?.let {
             SwitchRow(stringResource(R.string.settings_quiet), it, { on ->
                 onChange(SettingsChange(quietDaily = on))
-            }, note = stringResource(R.string.settings_quiet_note), wish = wish.quietDaily, enabled = connected)
+            }, wish = wish.quietDaily, enabled = connected)
         }
         settings.quietHours?.let {
             PeriodRow(R.string.settings_quiet_hours, it, wish.quietHours, connected, formats) {
@@ -215,7 +215,7 @@ private fun SitGroup(
         settings.sitReminder?.let {
             SwitchRow(stringResource(R.string.settings_sit_remind), it, { on ->
                 onChange(SettingsChange(sitReminder = on))
-            }, note = stringResource(R.string.settings_sit_note), wish = wish.sitReminder, enabled = connected)
+            }, wish = wish.sitReminder, enabled = connected)
         }
         settings.sitInterval?.let {
             LinkRow(
@@ -354,7 +354,9 @@ private fun Questions(
     }
     GlassSheet(question == Question.QUIET_HOURS, stringResource(R.string.settings_quiet_hours), onClose) {
         settings.quietHours?.let { now ->
-            Period(now, formats) { set -> answer(SettingsChange(quietHours = set).takeIf { set != now }) }
+            Period(now, formats, stringResource(R.string.settings_quiet_note)) { set ->
+                answer(SettingsChange(quietHours = set).takeIf { set != now })
+            }
         }
     }
     GlassSheet(question == Question.SIT_INTERVAL, stringResource(R.string.settings_sit_interval), onClose) {
@@ -420,7 +422,7 @@ private fun Questions(
 
 /** Both moments of a period, one of them on the dial. They are set together: half a period is none. */
 @Composable
-private fun Period(now: DayPeriod, formats: Formats, onSet: (DayPeriod) -> Unit) {
+private fun Period(now: DayPeriod, formats: Formats, note: String? = null, onSet: (DayPeriod) -> Unit) {
     var from by remember { mutableIntStateOf(now.from.minuteOfDay) }
     var to by remember { mutableIntStateOf(now.to.minuteOfDay) }
     var ending by remember { mutableStateOf(false) }
@@ -470,6 +472,15 @@ private fun Period(now: DayPeriod, formats: Formats, onSet: (DayPeriod) -> Unit)
             if (valid) Janus.colors.quietOnGlass else Janus.colors.ink,
             align = TextAlign.Center,
         )
+        if (note != null) {
+            Text(
+                note,
+                Modifier.fillMaxWidth(),
+                Janus.type.label,
+                Janus.colors.quietOnGlass,
+                align = TextAlign.Center,
+            )
+        }
         SolidButton(
             stringResource(R.string.settings_set),
             { onSet(DayPeriod(LocalTime.of(from / 60, from % 60), LocalTime.of(to / 60, to % 60))) },
