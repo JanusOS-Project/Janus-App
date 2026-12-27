@@ -25,6 +25,7 @@ import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.SyncState
 import io.github.troymitchell.janus.model.WatchId
+import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.awaitCancellation
@@ -162,8 +163,12 @@ class ScreenShots {
 
     @Test fun watchSmall() = watch(Small)
 
-    /** The end of the watch's page. */
-    private fun groups(look: Look) = shot("watch-groups", look, PlayCenter(Connected)) {
+    /** The end of the watch's page. The first watches have no music: then nothing speaks of it. */
+    private fun groups(look: Look, watch: WatchSnapshot = Connected, name: String = "watch-groups") = shot(
+        name,
+        look,
+        PlayCenter(watch),
+    ) {
         tap(if (look.language == "en") "Watch" else "手表")
         rule.reach(hasText(text(R.string.watch_unpair)))
     }
@@ -178,20 +183,25 @@ class ScreenShots {
 
     @Test fun groupsSmall() = groups(Small)
 
-    /** After a restart of the app, before the watch is connected. */
-    private fun away(look: Look) = shot(
-        "watch-away",
-        look,
-        PlayCenter(
-            Connected.copy(
-                link = LinkState.Searching(Now.minusMinutes(20).toInstant()),
-                abilities = emptySet(),
-                settings = null,
-            ),
-        ),
-    ) {
+    @Test fun plainGroupsLight() = groups(Light, Plain, "watch-groups-plain")
+
+    @Test fun plainGroupsDark() = groups(Dark, Plain, "watch-groups-plain")
+
+    @Test fun plainGroupsChinese() = groups(Chinese, Plain, "watch-groups-plain")
+
+    @Test fun plainGroupsLarge() = groups(Large, Plain, "watch-groups-plain")
+
+    private val searching = LinkState.Searching(Now.minusMinutes(20).toInstant())
+
+    /** After a restart of the app, before the watch is connected and has ever said what it can do. */
+    private fun away(
+        look: Look,
+        watch: WatchSnapshot = Plain.copy(abilities = null),
+        name: String = "watch-away",
+        end: Int = R.string.this_app_licences,
+    ) = shot(name, look, PlayCenter(watch.copy(link = searching, settings = null))) {
         tap(if (look.language == "en") "Watch" else "手表")
-        rule.reach(hasText(text(R.string.watch_about)))
+        rule.reach(hasText(text(end)))
     }
 
     @Test fun awayLight() = away(Light)
@@ -201,6 +211,12 @@ class ScreenShots {
     @Test fun awayChinese() = away(Chinese)
 
     @Test fun awayLarge() = away(Large)
+
+    @Test fun awayMusicLight() = away(Light, Connected, "watch-away-music")
+
+    @Test fun awayMusicChinese() = away(Chinese, Connected, "watch-away-music")
+
+    @Test fun awayMusicLarge() = away(Large, Connected, "watch-away-music", R.string.music)
 
     /** A watch that goes by the phone, and has its language. */
     private fun likePhone(look: Look) =

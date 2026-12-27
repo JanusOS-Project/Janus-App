@@ -109,7 +109,10 @@ data class SettingsChange(
     val sitHours: DayPeriod? = null,
 )
 
-/** An optional part of a watch. The interface offers only what the connected watch has. */
+/**
+ * An optional part of a watch. A watch says by itself which it has, and the interface offers no other. A set of
+ * them that is null has not been heard yet, which is something else than a watch without any.
+ */
 enum class Ability {
     LOCATE,
     SETTINGS,

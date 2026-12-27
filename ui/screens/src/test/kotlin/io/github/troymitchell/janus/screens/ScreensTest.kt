@@ -582,18 +582,61 @@ class ScreensTest {
     }
 
     @Test
-    fun `only a watch that has said it takes no music has no row for it`() {
-        val away = Connected.copy(link = LinkState.Searching(Now.toInstant()), abilities = emptySet())
-        val center = PlayCenter(away)
+    fun `music is mentioned only for a watch that has said it takes it`() {
+        val away = LinkState.Searching(Now.toInstant())
+        val center = PlayCenter(Plain.copy(link = away, abilities = null, settings = null))
         start(center)
         tap("Watch")
-        rule.onNodeWithText("Music on your watch").assertExists()
-        rule.runOnIdle { center.watch.value = Connected.copy(abilities = Connected.abilities - Ability.MEDIA) }
-        rule.waitForIdle()
-        rule.onNodeWithText("Music on your watch").assertDoesNotExist()
+        val without = listOf(
+            Plain.copy(link = away, abilities = null, settings = null),
+            Plain,
+            Plain.copy(link = away),
+            Plain.copy(link = away, abilities = emptySet()),
+            Plain.copy(link = LinkState.Off),
+            Connected.copy(abilities = null),
+        )
+        for (watch in without) {
+            rule.runOnIdle { center.watch.value = watch }
+            rule.waitForIdle()
+            rule.onNodeWithText("Music on your watch").assertDoesNotExist()
+        }
         rule.runOnIdle { center.watch.value = Connected }
         rule.waitForIdle()
-        rule.onNodeWithText("Music on your watch").assertExists()
+        rule.reach(hasText("Music on your watch")).assertIsEnabled().assert(hasText("Off"))
+    }
+
+    @Test
+    fun `while the watch is away its music waits for it`() {
+        val center = PlayCenter(Connected.copy(link = LinkState.Searching(Now.toInstant())))
+        access.music.allowed.value = true
+        start(center)
+        tap("Watch")
+        rule.reach(hasText("Music on your watch")).assertIsNotEnabled().assertHeightIsAtLeast(48.dp)
+            .assert(hasText("Available once the watch is connected")).assert(!hasText("On"))
+        rule.runOnIdle { center.watch.value = Connected }
+        rule.waitForIdle()
+        rule.onNodeWithText("Music on your watch").assertIsEnabled().assert(hasText("On"))
+    }
+
+    @Test
+    fun `the page about privacy tells of what plays only if the watch takes it`() {
+        val center = PlayCenter(Plain)
+        start(center)
+        tap("Watch")
+        tap("Privacy")
+        for (watch in listOf(Plain, Plain.copy(link = LinkState.Off), Plain.copy(abilities = null))) {
+            rule.runOnIdle { center.watch.value = watch }
+            rule.waitForIdle()
+            rule.onNodeWithText("What is kept").assertExists()
+            rule.onNodeWithText("What plays").assertDoesNotExist()
+            rule.onAllNodesWithText("notifications", substring = true).assertCountEquals(0)
+        }
+        // Also while it is away: it still goes to that watch
+        for (watch in listOf(Connected, Connected.copy(link = LinkState.Off))) {
+            rule.runOnIdle { center.watch.value = watch }
+            rule.waitForIdle()
+            rule.onNodeWithText("What plays").assertExists()
+        }
     }
 
     @Test
@@ -613,19 +656,18 @@ class ScreensTest {
 
     @Test
     fun `after a restart the settings wait for the watch, and open when it is there`() {
-        // What the app remembers of a watch: neither its settings nor what it can do
-        val remembered = Connected.copy(
-            link = LinkState.Searching(Now.toInstant()),
-            abilities = emptySet(),
-            settings = null,
-        )
-        val center = PlayCenter(remembered)
+        // What the app remembers of a watch: not its settings, and what it can do only if it was connected since
+        val remembered = Connected.copy(link = LinkState.Searching(Now.toInstant()), settings = null)
+        val center = PlayCenter(remembered.copy(abilities = null))
         start(center)
         tap("Watch")
         rule.reach(hasText("Settings")).assertIsNotEnabled().assertHeightIsAtLeast(48.dp)
             .assert(hasText("Available once the watch is connected")).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Unpair").assertExists()
+        rule.runOnIdle { center.watch.value = remembered }
+        rule.waitForIdle()
+        rule.onNodeWithText("Settings").assertIsNotEnabled()
         rule.runOnIdle { center.watch.value = Connected }
         rule.waitForIdle()
         rule.onNodeWithText("Available once the watch is connected").assertDoesNotExist()
@@ -636,10 +678,16 @@ class ScreensTest {
 
     @Test
     fun `a watch that has said it has no settings has no row for them`() {
-        start(PlayCenter(Connected.copy(abilities = setOf(Ability.LOCATE), settings = null)))
+        val none = Connected.copy(abilities = setOf(Ability.LOCATE), settings = null)
+        val center = PlayCenter(none)
+        start(center)
         tap("Watch")
-        rule.onNodeWithText("About this watch").assertExists()
-        rule.onNodeWithText("Settings").assertDoesNotExist()
+        for (watch in listOf(none, none.copy(link = LinkState.Off))) {
+            rule.runOnIdle { center.watch.value = watch }
+            rule.waitForIdle()
+            rule.onNodeWithText("About this watch").assertExists()
+            rule.onNodeWithText("Settings").assertDoesNotExist()
+        }
     }
 
     @Test
@@ -802,9 +850,18 @@ class ScreensTest {
 
     @Test
     fun `a watch that cannot be found does not offer it`() {
-        start(PlayCenter(Connected.copy(abilities = setOf(Ability.SETTINGS))))
+        val center = PlayCenter(Connected)
+        start(center)
         tap("Watch")
-        rule.onNodeWithContentDescription("Find").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Find").assertExists()
+        for (watch in listOf(
+            Connected.copy(abilities = setOf(Ability.SETTINGS)),
+            Connected.copy(link = LinkState.Connecting),
+        )) {
+            rule.runOnIdle { center.watch.value = watch }
+            rule.waitForIdle()
+            rule.onNodeWithContentDescription("Find").assertDoesNotExist()
+        }
     }
 
     @Test

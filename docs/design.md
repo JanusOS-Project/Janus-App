@@ -591,8 +591,12 @@ Last and apart, without a heading: unpair.
 - The notifications and the language of the app belong to the system, and these rows lead to its
   pages. Android 12 has no language for a single app: there the row is absent.
 - *Music on your watch* says *On* or *Off*, which is whether Android lets the app see what plays. It stands in
-  the app's group, as it is this phone that allows it. A watch that has said it takes no music has no such
-  row.
+  the app's group, as it is this phone that allows it. Only a watch that has said it takes music has the row.
+  While that one is away the row steps back like the settings, without a value.
+- What only some watches have is not mentioned before the watch has said that it has it. It is simply not there, on
+  no page and in no notification: no row that cannot be used, no line that something is missing or how much, no hint
+  at an update. What the watch said last also counts while it is away. The one page that asks for an update is for a
+  watch and an app that do not understand each other at all.
 - About this watch has what the watch says of itself. What is about the app is in the app's group:
   its version in the row, its privacy and its licences on a page each.
 

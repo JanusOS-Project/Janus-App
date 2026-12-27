@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.storage
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.Battery
 import io.github.troymitchell.janus.model.Charge
 import io.github.troymitchell.janus.model.HeartRate
@@ -40,6 +49,7 @@ class KnownWatchStoreTest {
         syncedAt = Instant.ofEpochMilli(1_798_094_700_123),
         battery = Battery(57, Charge.CHARGING, externalPower = true),
         today = Today(LocalDate.of(2026, 12, 24), 0, 8000, 12, 34, HeartRate(60, Instant.ofEpochSecond(1_798_094_400))),
+        abilities = Ability.entries.toSet(),
     )
     private val bare = KnownWatch(
         identity = WatchIdentity(WatchId("b"), "", "", "", null),
@@ -47,16 +57,20 @@ class KnownWatchStoreTest {
         syncedAt = null,
         battery = null,
         today = null,
+        abilities = null,
     )
 
     /** Open the file as a new process would, and let go of it afterwards. */
-    private suspend fun <T> TestScope.opened(use: suspend (PreferencesKnownWatchStore) -> T): T {
+    private suspend fun <T> TestScope.opened(use: suspend (PreferencesKnownWatchStore) -> T): T =
+        raw { use(PreferencesKnownWatchStore(it)) }
+
+    private suspend fun <T> TestScope.raw(use: suspend (DataStore<Preferences>) -> T): T {
         val job = Job(coroutineContext.job)
         val store = PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
             scope = CoroutineScope(coroutineContext + job),
         ) { file }
-        return use(PreferencesKnownWatchStore(store)).also { job.cancelAndJoin() }
+        return use(store).also { job.cancelAndJoin() }
     }
 
     @Test
@@ -64,12 +78,49 @@ class KnownWatchStoreTest {
 
     @Test
     fun `everything comes back after a restart, and what was not there is still not`() = runTest {
-        for (watch in listOf(full, bare, full.copy(today = Today(LocalDate.of(2026, 1, 1))))) {
+        val one = Ability.entries.map { full.copy(abilities = setOf(it)) }
+        // One that can do nothing more is not one that has said nothing yet
+        val none = full.copy(abilities = emptySet())
+        for (watch in listOf(full, bare, none, full.copy(today = Today(LocalDate.of(2026, 1, 1)))) + one) {
             opened { it.save(watch) }
             assertEquals(watch, opened { it.load() })
         }
         opened { it.save(null) }
         assertNull(opened { it.load() })
+    }
+
+    /** The keys are written out: they are what lies on somebody's phone, and must not change with the code. */
+    @Test
+    fun `a file of 0_0_1 is still that watch, which has said nothing yet of what it can do`() = runTest {
+        raw { store ->
+            store.edit {
+                it[stringPreferencesKey("watch.id")] = "a"
+                it[stringPreferencesKey("watch.name")] = "Janus"
+                it[stringPreferencesKey("watch.model")] = "Model"
+                it[stringPreferencesKey("watch.firmware")] = "1.0"
+                it[stringPreferencesKey("watch.serial")] = "S-1"
+                it[booleanPreferencesKey("keep_connected")] = false
+                it[longPreferencesKey("synced_at")] = 1_798_094_700_123
+                it[intPreferencesKey("battery.percent")] = 57
+                it[stringPreferencesKey("battery.charge")] = "CHARGING"
+                it[booleanPreferencesKey("battery.external_power")] = true
+                it[longPreferencesKey("today.day")] = LocalDate.of(2026, 12, 24).toEpochDay()
+                it[intPreferencesKey("today.steps")] = 0
+                it[intPreferencesKey("today.step_goal")] = 8000
+                it[intPreferencesKey("today.distance_m")] = 12
+                it[intPreferencesKey("today.active_kcal")] = 34
+                it[intPreferencesKey("today.heart_bpm")] = 60
+                it[longPreferencesKey("today.heart_at")] = 1_798_094_400
+            }
+        }
+        assertEquals(full.copy(abilities = null), opened { it.load() })
+    }
+
+    @Test
+    fun `what only a newer version knows a watch can do is left out`() = runTest {
+        opened { it.save(full) }
+        raw { store -> store.edit { it[stringSetPreferencesKey("watch.abilities")] = setOf("MEDIA", "FLY") } }
+        assertEquals(full.copy(abilities = setOf(Ability.MEDIA)), opened { it.load() })
     }
 
     @Test

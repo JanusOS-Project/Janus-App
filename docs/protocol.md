@@ -232,14 +232,20 @@ a service that is not listed is refused on the phone, without a word on the radi
 | Feature bit 0 of `device` | No *Find* beside the bar. `Ability.LOCATE` |
 | `settings` | No row *Settings* on the watch's page. `Ability.SETTINGS` |
 | One setting | No row for it |
-| `media` | The app does not listen to players, and has no row *Music on your watch*. `Ability.MEDIA` |
+| `media` | The app does not listen to players, and says nothing of music on any page, nor on Android's page for access to notifications. `Ability.MEDIA` |
 | `activity` | Today's ring stays empty, and Activity shows what the phone has from before. A sync is over at once. `Ability.HISTORY` |
 | Distance, energy or heart rate in `Today` | No tile for it |
 | `time` | The clock is not set. Nothing says so |
 
-Before the first Hello after a start the app does not know yet: the row *Settings* is there and cannot be
-opened, and the row for music is there and can. A watch of today, without distance, energy and heart rate, is
-the usual case, not an exception.
+Only the lists of the watch decide, and never the version of its firmware. What it listed last is kept with the
+known watch, so that the pages are the same while it is away and after a new start of the app. A watch that the
+app knows from before it kept this has said nothing yet: until its next Hello the row *Settings* is there and
+cannot be opened, as every watch so far has some, and what only some watches have is not mentioned. One
+function decides for the pages, `feature` in `Condition.kt` of `ui:screens`. A watch of today, without
+distance, energy, heart rate and music, is the usual case, not an exception.
+
+The other way round a watch decides by the `services` of the app's Hello what of the phone it offers: the
+[table of features](../spec/protocol.md#features). The app lists `phone` and `media`.
 
 What the other side adds later does no harm: an unknown service, event, field or status is passed over.
 

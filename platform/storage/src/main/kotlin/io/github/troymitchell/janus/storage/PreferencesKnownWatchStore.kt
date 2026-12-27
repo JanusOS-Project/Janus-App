@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.Battery
 import io.github.troymitchell.janus.model.Charge
 import io.github.troymitchell.janus.model.HeartRate
@@ -53,6 +55,9 @@ private object Keys {
     val active = intPreferencesKey("today.active_kcal")
     val heart = intPreferencesKey("today.heart_bpm")
     val heartAt = longPreferencesKey("today.heart_at")
+
+    /** By their names. 0.0.1 wrote none: then nobody has heard yet what the watch can do. */
+    val abilities = stringSetPreferencesKey("watch.abilities")
 }
 
 private fun Preferences.toKnownWatch(): KnownWatch? {
@@ -87,6 +92,8 @@ private fun Preferences.toKnownWatch(): KnownWatch? {
         syncedAt = this[Keys.syncedAt]?.let(Instant::ofEpochMilli),
         battery = battery,
         today = today,
+        // A newer version of this app may have written one that this one does not know
+        abilities = this[Keys.abilities]?.let { names -> Ability.entries.filter { it.name in names }.toSet() },
     )
 }
 
@@ -113,4 +120,5 @@ private fun MutablePreferences.write(watch: KnownWatch) {
     put(Keys.active, watch.today?.activeKcal)
     put(Keys.heart, watch.today?.heart?.bpm)
     put(Keys.heartAt, watch.today?.heart?.at?.epochSecond)
+    put(Keys.abilities, watch.abilities?.map(Ability::name)?.toSet())
 }

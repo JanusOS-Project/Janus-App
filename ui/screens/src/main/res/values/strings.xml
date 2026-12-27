@@ -125,8 +125,8 @@
     <!-- The heading over what belongs to the watch, and over what belongs to the app -->
     <string name="watch_group">Watch</string>
     <string name="watch_settings">Settings</string>
-    <!-- Below "Settings", while they cannot be opened -->
-    <string name="watch_settings_away">Available once the watch is connected</string>
+    <!-- Below "Settings" and "Music on your watch", while they cannot be opened -->
+    <string name="watch_away">Available once the watch is connected</string>
     <string name="watch_about">About this watch</string>
     <string name="this_app">This app</string>
     <string name="this_app_notifications">Notifications</string>

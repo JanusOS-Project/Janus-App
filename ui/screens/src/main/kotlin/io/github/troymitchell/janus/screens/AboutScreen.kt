@@ -53,13 +53,13 @@ internal fun AboutScreen(
     }
 }
 
-/** What the app keeps, where, and how it goes. */
+/** What the app keeps, where, and how it goes. [music]: the watch takes what plays, which others need not read about. */
 @Composable
-internal fun PrivacyScreen() = Page(stringResource(R.string.this_app_privacy)) {
+internal fun PrivacyScreen(music: Boolean) = Page(stringResource(R.string.this_app_privacy)) {
     Group(Modifier.padding(top = Space.small)) {
         Passage(R.string.privacy_here, R.string.privacy_here_text)
         Passage(R.string.privacy_kept, R.string.privacy_kept_text)
-        Passage(R.string.privacy_music, R.string.privacy_music_text)
+        if (music) Passage(R.string.privacy_music, R.string.privacy_music_text)
         Passage(R.string.privacy_gone, R.string.privacy_gone_text)
     }
 }

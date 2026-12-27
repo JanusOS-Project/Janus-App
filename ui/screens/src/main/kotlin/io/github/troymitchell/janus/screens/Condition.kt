@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.screens
 
+import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
@@ -32,6 +33,9 @@ internal sealed interface Condition {
 
     /** It is waiting for the user, not for the watch. */
     val needsUser: Boolean get() = this is NotAllowed || this is BluetoothOff || this is Off || this is Blocked
+
+    /** The watch hears what one asks of it. */
+    val connected: Boolean get() = this is Connected || this is Syncing
 }
 
 internal fun condition(radio: RadioState, watch: WatchSnapshot): Condition = when (radio) {
@@ -46,5 +50,37 @@ internal fun condition(radio: RadioState, watch: WatchSnapshot): Condition = whe
         LinkState.Connecting -> Condition.Connecting
         is LinkState.Connected -> if (watch.sync == SyncState.Running) Condition.Syncing else Condition.Connected
         is LinkState.Blocked -> Condition.Blocked(link.reason)
+    }
+}
+
+/** Whether a part that not every watch has can be used now. */
+internal enum class Feature {
+    /** The watch has not said yet what it has: it was never connected since this app asks for that. */
+    UNKNOWN,
+
+    /** The watch has it, and is not connected. */
+    AWAY,
+
+    /** The watch has said what it has, and this is not among it. */
+    NOT_SUPPORTED,
+
+    READY,
+    ;
+
+    /** By the watch's own word. What only some watches have is not even mentioned before that. */
+    val present: Boolean get() = this == AWAY || this == READY
+}
+
+/**
+ * The one place that decides what of a watch is on the screen: by what the watch has listed itself, now or when it
+ * was last connected, and never by a version. A single setting needs none of this. It is there if the watch has
+ * sent a value for it.
+ */
+internal fun feature(ability: Ability, watch: WatchSnapshot, condition: Condition): Feature {
+    val abilities = watch.abilities ?: return Feature.UNKNOWN
+    return when {
+        ability !in abilities -> Feature.NOT_SUPPORTED
+        condition.connected -> Feature.READY
+        else -> Feature.AWAY
     }
 }

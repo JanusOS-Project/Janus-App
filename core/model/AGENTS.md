@@ -17,6 +17,8 @@ implements what.
 
 - All modules but `core:protocol` and `ui:glass` see this. A name, a type or a promise that changes is a
   decision for all of them: write it into [`docs/`](../../docs/README.md) first.
+- `WatchSnapshot.abilities` is null as long as the watch has not said what it can do, and a set, also an empty
+  one, once it has. The store keeps it with the known watch.
 - Null is "this watch does not have it" or "not heard yet". There is no 0, no empty text and no example in its
   place, as a screen could not tell them apart.
 - Say nothing about how. No number of a service, no Bluetooth address, no Android type: a `WatchId` is read only

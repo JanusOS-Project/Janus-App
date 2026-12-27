@@ -120,6 +120,13 @@ class FakeWatch(
     /** Which services it lists and answers. */
     var services = setOf(DeviceService.ID, TimeService.ID, ActivityService.ID, SettingsService.ID, MediaService.ID)
 
+    /** The features it lists with the device service: that it can be found, unless a test takes it away. */
+    var deviceFeatures = DeviceService.LOCATES
+
+    /** What the phone said at the start of the last session. A watch knows from it what it can ask of that phone. */
+    var phoneHello: HelloRequest? = null
+        private set
+
     /** What the phone has said it plays, all of it in order. A session that ends takes nothing away here. */
     val played = mutableListOf<MediaState>()
 
@@ -417,11 +424,14 @@ class FakeWatch(
 
         private fun hello(request: HelloRequest): HelloResponse {
             hello = true
+            phoneHello = request
             return HelloResponse(
                 major = script.major,
                 limits = script.limits,
                 device = device,
-                services = services.sorted().map { ServiceInfo(it, 1, if (it == DeviceService.ID) 1 else 0) },
+                services = services.sorted().map { id ->
+                    ServiceInfo(id, 1, if (id == DeviceService.ID) deviceFeatures else 0)
+                },
             ).also { check(request.major == 1) }
         }
 

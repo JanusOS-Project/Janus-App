@@ -32,6 +32,8 @@ and [the sync](../../docs/architecture.md#the-sync).
   checked again when the watch says something.
 - A page of the history and its cursor go to the store together. Never keep a
   position anywhere else.
+- What the watch can do is by the services and the feature bits in its Hello, never by a version. `serves` at the end
+  of `JanusSession.kt` has every `Ability` in a `when` without an `else`: a new one does not compile without its place.
 - What the watch may ask of the phone is served in the driver, from Hello on. `MediaRemote` tells what plays
   beside all else that is asked: it neither waits for `Attendance` nor takes its lock, and one state at a time
   is under way.

@@ -114,7 +114,7 @@
     <string name="watch_keep_note">关闭后，其他设备可以连接手表</string>
     <string name="watch_group">手表</string>
     <string name="watch_settings">设置</string>
-    <string name="watch_settings_away">连上手表后才能打开</string>
+    <string name="watch_away">连上手表后才能打开</string>
     <string name="watch_about">关于这块手表</string>
     <string name="this_app">这个 App</string>
     <string name="this_app_notifications">通知</string>

@@ -16,6 +16,8 @@ the one watch it knows now (DataStore).
 - Keep the steps for good: unpairing and another watch delete nothing.
 - A day and an hour are those of the watch at that moment. They are computed when
   a bucket is stored, and asked for by index.
+- What the watch can do is kept by the names of `Ability`: do not rename one. A file without it, as 0.0.1 wrote it, is
+  a watch that has not said it yet, which is not the same as one that can do nothing.
 - A file that cannot be read is a watch that is not known, and no crash.
 - Both files stay out of backups: `app/src/main/res/xml/data_extraction.xml`.
 

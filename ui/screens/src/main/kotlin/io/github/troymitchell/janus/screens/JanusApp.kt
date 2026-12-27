@@ -66,6 +66,7 @@ import io.github.troymitchell.janus.glass.material.shadowLayer
 import io.github.troymitchell.janus.glass.theme.JanusTheme
 import io.github.troymitchell.janus.glass.theme.Space
 import io.github.troymitchell.janus.glass.theme.Springs
+import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
@@ -279,8 +280,6 @@ private fun Screen(
             PairingScreen(running, model.pairing::again, model.pairing::back, known = watch != null)
         }
 
-        Route.PRIVACY -> PrivacyScreen()
-
         Route.MUSIC -> {
             val allowed by access.music.allowed.collectAsStateWithLifecycle()
             MusicScreen(allowed, access.music::open, access.music.openLock)
@@ -290,7 +289,6 @@ private fun Screen(
             val now by model.center.watch.collectAsStateWithLifecycle()
             val watch = kept(now) ?: return
             val condition = condition(radio, watch)
-            val connected = condition == Condition.Connected || condition == Condition.Syncing
             when (route) {
                 Route.TODAY -> {
                     val hours by model.hours.collectAsStateWithLifecycle()
@@ -329,8 +327,10 @@ private fun Screen(
 
                 Route.SETTINGS -> {
                     val wishes by model.watch.wishes.collectAsStateWithLifecycle()
-                    SettingsScreen(watch.settings, wishes, connected, formats, model.watch::change)
+                    SettingsScreen(watch.settings, wishes, condition.connected, formats, model.watch::change)
                 }
+
+                Route.PRIVACY -> PrivacyScreen(feature(Ability.MEDIA, watch, condition).present)
 
                 else -> AboutScreen(watch, today, formats)
             }

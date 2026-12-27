@@ -85,12 +85,7 @@ internal class JanusSession(
         serial = session.device.serial?.ifEmpty { null },
     )
 
-    override val abilities = buildSet {
-        if (session.serves(DeviceService.ID, DeviceService.LOCATES)) add(Ability.LOCATE)
-        if (session.serves(SettingsService.ID)) add(Ability.SETTINGS)
-        if (session.serves(ActivityService.ID)) add(Ability.HISTORY)
-        if (session.serves(MediaService.ID)) add(Ability.MEDIA)
-    }
+    override val abilities = Ability.entries.filter { session.serves(it) }.toSet()
 
     private val told = hearing.told
     override val events: Flow<WatchEvent> = told.receiveAsFlow()
@@ -199,4 +194,12 @@ internal class JanusSession(
         if (e is NoAnswerException) scope.launch { session.close(CloseReason.OVERLOAD) }
         throw e.toLinkException()
     }
+}
+
+/** What the watch has to list in its Hello for [ability]. Without an `else`, so that a new one cannot be forgotten. */
+private fun PhoneSession.serves(ability: Ability): Boolean = when (ability) {
+    Ability.LOCATE -> serves(DeviceService.ID, DeviceService.LOCATES)
+    Ability.SETTINGS -> serves(SettingsService.ID)
+    Ability.HISTORY -> serves(ActivityService.ID)
+    Ability.MEDIA -> serves(MediaService.ID)
 }

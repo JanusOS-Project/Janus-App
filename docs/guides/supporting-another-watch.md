@@ -22,7 +22,8 @@ model.
    [`JanusDriver.kt`](../../core/watch/src/main/kotlin/io/github/troymitchell/janus/watch/JanusDriver.kt),
    [`JanusSession.kt`](../../core/watch/src/main/kotlin/io/github/troymitchell/janus/watch/JanusSession.kt) and
    [`Translation.kt`](../../core/watch/src/main/kotlin/io/github/troymitchell/janus/watch/Translation.kt).
-   - `abilities` says what the watch can do. A value it does not measure is null.
+   - `abilities` says what the watch can do. It is remembered, and the pages show nothing of the rest. A value
+     that the watch does not measure is null.
    - Every failure is a `LinkException` with the `Problem` that tells the user what to do. Those that no waiting
      repairs are `KEY_REFUSED`, `APP_TOO_OLD` and `WATCH_TOO_OLD`.
    - The history comes in pages with a `HistoryCursor`. If the watch has no number for its history, the driver

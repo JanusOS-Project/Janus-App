@@ -17,6 +17,10 @@ data class PlayScene(
     /** Days of history before today. Null: none, not even of today. */
     val days: Int? = 40,
     val ringing: Boolean = false,
+    /** False: known, but not connected since the app remembers what a watch can do. */
+    val heard: Boolean = true,
+    /** A watch with nothing but what every one has: no music, quiet hours, choice of vibration or reminder. */
+    val plain: Boolean = false,
 ) {
     enum class Link { OFF, SEARCHING, CONNECTING, CONNECTED, BLOCKED }
 
@@ -31,8 +35,11 @@ data class PlayScene(
             put("no-bluetooth", PlayScene(link = null, days = null, radio = RadioState.MISSING))
             put("off", PlayScene(link = Link.OFF))
             put("searching", PlayScene(link = Link.SEARCHING))
+            put("not-heard", PlayScene(link = Link.SEARCHING, heard = false))
             put("connecting", PlayScene(link = Link.CONNECTING))
             put(DEFAULT, PlayScene())
+            put("plain", PlayScene(plain = true))
+            put("plain-searching", PlayScene(link = Link.SEARCHING, plain = true))
             for (problem in Problem.entries) {
                 val name = problem.name.lowercase().replace('_', '-')
                 put("blocked-$name", PlayScene(link = Link.BLOCKED, problem = problem))

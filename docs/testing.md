@@ -79,7 +79,9 @@ and can be on a phone beside the release.
 The names of the states are in `PlayScene.named` in `testing:fakes`: `connected`, which is the
 one without `--es state`, `no-watch`, `bluetooth-off`, `not-allowed`, `no-bluetooth`, `off`,
 `searching`, `connecting`, `syncing`, `low-battery`, `empty-history`, `full-year`, `ringing`, and
-`blocked-` with a name of `Problem`, as in `blocked-key-refused`.
+`blocked-` with a name of `Problem`, as in `blocked-key-refused`. The played watch has everything that the app
+knows. `plain` and `plain-searching` have nothing of what only some watches have: no music, quiet hours, choice
+of vibration or reminder to get up. `not-heard` is known, but has not said yet what it has.
 
 `./gradlew :app:connectedDebugAndroidTest` opens the app this way on a device, and answers the
 system's questions for permissions and for Bluetooth. It installs the app afresh and

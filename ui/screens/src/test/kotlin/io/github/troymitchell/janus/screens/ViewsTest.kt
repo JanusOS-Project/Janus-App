@@ -92,15 +92,32 @@ class ViewsTest {
     }
 
     @Test
-    fun `the settings keep their place until the watch says it has none`() {
-        val none = Connected.copy(abilities = emptySet(), settings = null)
-        assertTrue("connected", mayHaveSettings(Connected, connected = true))
-        assertTrue("not read yet", mayHaveSettings(Connected.copy(settings = null), connected = true))
-        assertTrue("not heard since the start of the app", mayHaveSettings(none, connected = false))
-        assertFalse("it can do nothing more", mayHaveSettings(none, connected = true))
-        val other = none.copy(abilities = setOf(Ability.LOCATE))
-        assertFalse(mayHaveSettings(other, connected = true))
-        assertFalse("known from before it went", mayHaveSettings(other, connected = false))
+    fun `what a watch has is by its own word alone, and can be used while it is there`() {
+        val there = listOf(Condition.Connected, Condition.Syncing)
+        val away = listOf(
+            Condition.NotAllowed,
+            Condition.BluetoothOff,
+            Condition.Off,
+            Condition.Blocked(Problem.WATCH_TOO_OLD),
+            Condition.Searching(since),
+            Condition.Connecting,
+        )
+        for (condition in there + away) {
+            assertEquals("$condition", condition in there, condition.connected)
+            for (ability in Ability.entries) {
+                fun answer(abilities: Set<Ability>?) =
+                    feature(ability, Connected.copy(abilities = abilities), condition)
+
+                val it = "$ability, $condition"
+                val present = if (condition in there) Feature.READY else Feature.AWAY
+                assertEquals(it, Feature.UNKNOWN, answer(null))
+                assertEquals(it, Feature.NOT_SUPPORTED, answer(emptySet()))
+                assertEquals(it, Feature.NOT_SUPPORTED, answer(Ability.entries.toSet() - ability))
+                assertEquals(it, present, answer(setOf(ability)))
+                assertEquals(it, present, answer(Ability.entries.toSet()))
+            }
+        }
+        assertEquals(listOf(Feature.AWAY, Feature.READY), Feature.entries.filter(Feature::present))
     }
 
     @Test

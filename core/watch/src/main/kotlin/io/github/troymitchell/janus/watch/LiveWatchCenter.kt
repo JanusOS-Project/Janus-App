@@ -418,6 +418,7 @@ class LiveWatchCenter(
 private fun KnownWatch.toSnapshot(now: Instant) = WatchSnapshot(
     identity = identity,
     link = if (keepConnected) LinkState.Searching(now) else LinkState.Off,
+    abilities = abilities,
     battery = battery,
     today = today,
     syncedAt = syncedAt,
@@ -430,4 +431,5 @@ private fun WatchSnapshot.toKnown() = KnownWatch(
     syncedAt = syncedAt,
     battery = battery,
     today = today,
+    abilities = abilities,
 )

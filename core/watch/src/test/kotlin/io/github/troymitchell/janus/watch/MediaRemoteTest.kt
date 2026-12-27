@@ -98,12 +98,12 @@ class MediaRemoteTest {
         world.pass(1.minutes)
         assertEquals(0, world.media.listeners)
         assertEquals(emptyList<MediaState>(), world.heard)
-        assertFalse(Ability.MEDIA in world.snapshot.abilities)
+        assertEquals(Ability.entries.toSet() - Ability.MEDIA, world.snapshot.abilities)
         // It may still be a remote control that shows nothing
         world.watch.services += MediaService.ID
         world.watch.lose()
         world.pass(5.seconds)
-        assertTrue(Ability.MEDIA in world.snapshot.abilities)
+        assertEquals(Ability.entries.toSet(), world.snapshot.abilities)
         assertEquals(1, world.media.listeners)
     }
 

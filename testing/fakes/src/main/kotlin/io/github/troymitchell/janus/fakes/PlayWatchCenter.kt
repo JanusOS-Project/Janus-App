@@ -58,7 +58,7 @@ class PlayWatchCenter private constructor(
     private val connected = WatchSnapshot(
         identity = identity,
         link = LinkState.Connected(now.minusSeconds(2_400)),
-        abilities = Ability.entries.toSet(),
+        abilities = Ability.entries.toSet() - setOfNotNull(Ability.MEDIA.takeIf { scene.plain }),
         battery = Battery(scene.battery, Charge.NOT_CHARGING, externalPower = false),
         today = Today(
             day = now.atZone(zone).toLocalDate(),
@@ -67,24 +67,7 @@ class PlayWatchCenter private constructor(
             distanceMeters = stepsToday(scene, now, zone) * 7 / 10,
             activeKcal = stepsToday(scene, now, zone) / 25,
         ),
-        settings = WatchSettings(
-            name = "Janus",
-            brightness = 60,
-            raiseToWake = true,
-            screenTimeout = 10,
-            language = PHONE_LANGUAGE,
-            automaticLanguage = true,
-            hour12 = false,
-            automaticTime = true,
-            stepGoal = GOAL,
-            quietDaily = true,
-            quietHours = DayPeriod(LocalTime.of(22, 0), LocalTime.of(7, 0)),
-            vibration = true,
-            sitReminder = true,
-            sitInterval = 60,
-            sitHours = DayPeriod(LocalTime.of(9, 0), LocalTime.of(21, 0)),
-            languages = listOf(Language("en", "English"), Language("zh", "简体中文")),
-        ),
+        settings = if (scene.plain) PLAIN else FULL,
         sync = if (scene.syncing) SyncState.Running else SyncState.Idle,
         syncedAt = now.minusSeconds(if (scene.link == PlayScene.Link.CONNECTED) 90 else 7_500),
         heardAt = now.minusSeconds(if (scene.link == PlayScene.Link.CONNECTED) 5 else 7_300),
@@ -95,8 +78,12 @@ class PlayWatchCenter private constructor(
     override val watch = MutableStateFlow(
         when (scene.link) {
             null -> null
+
             PlayScene.Link.CONNECTED -> connected
-            else -> connected.copy(link = linkOf(scene), sync = SyncState.Idle)
+
+            else -> connected.copy(link = linkOf(scene), sync = SyncState.Idle).let {
+                if (scene.heard) it else it.copy(abilities = null, settings = null)
+            }
         },
     )
 
@@ -155,7 +142,16 @@ class PlayWatchCenter private constructor(
     }
 
     override fun keepConnected(on: Boolean) = watch.update {
-        it?.copy(link = if (on) connected.link else LinkState.Off, locating = false)
+        if (on) {
+            // Whatever it had not said yet it says now
+            it?.copy(
+                link = connected.link,
+                abilities = connected.abilities,
+                settings = it.settings ?: connected.settings,
+            )
+        } else {
+            it?.copy(link = LinkState.Off, locating = false)
+        }
     }
 
     override suspend fun sync(): Outcome = whenConnected {
@@ -199,6 +195,28 @@ class PlayWatchCenter private constructor(
 
         /** The played phone's. */
         private const val PHONE_LANGUAGE = "en"
+
+        /** What every watch lets one change. */
+        private val PLAIN = WatchSettings(
+            name = "Janus",
+            brightness = 60,
+            raiseToWake = true,
+            screenTimeout = 10,
+            language = PHONE_LANGUAGE,
+            automaticLanguage = true,
+            hour12 = false,
+            automaticTime = true,
+            stepGoal = GOAL,
+            languages = listOf(Language("en", "English"), Language("zh", "简体中文")),
+        )
+        private val FULL = PLAIN.copy(
+            quietDaily = true,
+            quietHours = DayPeriod(LocalTime.of(22, 0), LocalTime.of(7, 0)),
+            vibration = true,
+            sitReminder = true,
+            sitInterval = 60,
+            sitHours = DayPeriod(LocalTime.of(9, 0), LocalTime.of(21, 0)),
+        )
         private val NEARBY = listOf(
             FoundWatch(ID, "Janus", signal = -48, paired = false),
             FoundWatch(WatchId("play-2"), "Janus 4F2A", signal = -72, paired = false),
