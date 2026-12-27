@@ -10,12 +10,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
@@ -23,6 +29,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -36,6 +43,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.troymitchell.janus.glass.control.BarAction
 import io.github.troymitchell.janus.glass.control.Dial
+import io.github.troymitchell.janus.glass.control.FoldRow
 import io.github.troymitchell.janus.glass.control.GlassBar
 import io.github.troymitchell.janus.glass.control.GlassButton
 import io.github.troymitchell.janus.glass.control.LinkRow
@@ -45,6 +53,8 @@ import io.github.troymitchell.janus.glass.control.Segments
 import io.github.troymitchell.janus.glass.control.Slider
 import io.github.troymitchell.janus.glass.control.SwitchRow
 import io.github.troymitchell.janus.glass.control.Symbols
+import io.github.troymitchell.janus.glass.material.GlassQuality
+import io.github.troymitchell.janus.glass.theme.JanusTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -258,6 +268,53 @@ class ControlsTest : Bench() {
         }
         rule.waitForIdle()
         assertTrue("$goal", goal in 11_500..14_000 && goal % 500 == 0)
+    }
+
+    @Test
+    fun `a row opens in its place, by a tap, the keyboard and TalkBack`() {
+        lateinit var input: InputModeManager
+        show {
+            input = LocalInputModeManager.current
+            FoldRow("Why", "Because.", more = { LinkRow("There", {}) })
+        }
+        val row = rule.onNodeWithText("Why")
+        val closed = SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)
+        val open = SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse)
+
+        fun assertOpen(yes: Boolean) {
+            rule.waitForIdle()
+            row.assert(if (yes) open else closed).assert(if (yes) !closed else !open)
+            for (text in listOf("Because.", "There")) {
+                rule.onNodeWithText(text).run { if (yes) assertIsDisplayed() else assertDoesNotExist() }
+            }
+        }
+        row.assertRole(Role.Button).assertHeightIsAtLeast(56.dp)
+        assertOpen(false)
+        row.performClick()
+        assertOpen(true)
+        row.performClick()
+        assertOpen(false)
+        // Android gives a row the focus only once somebody uses a keyboard
+        rule.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        row.requestFocus()
+        row.performKeyInput { pressKey(Key.Enter) }
+        assertOpen(true)
+        row.performSemanticsAction(SemanticsActions.Collapse) { assertTrue(it()) }
+        assertOpen(false)
+        row.performSemanticsAction(SemanticsActions.Expand) { assertTrue(it()) }
+        assertOpen(true)
+    }
+
+    @Test
+    fun `a row is open for whoever has asked for it already, and stays as it was left`() {
+        val tester = StateRestorationTester(rule)
+        tester.setContent {
+            JanusTheme(false, GlassQuality.SOLID, motion = false) { FoldRow("Why", "Because.", opened = true) }
+        }
+        rule.onNodeWithText("Because.").assertIsDisplayed()
+        rule.onNodeWithText("Why").performClick()
+        tester.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("Because.").assertDoesNotExist()
     }
 
     @Test

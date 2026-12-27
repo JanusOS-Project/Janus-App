@@ -344,6 +344,7 @@ With *remove animations* a new state is simply there, and what goes on without a
 | The bar on a page below a place | Draws together into the way back | `travel` |
 | Between the places | The pages move sideways by an eighth of the width, as they lie in the bar | `travel`, the old one fades with `answer` |
 | To a page below and back | It comes from the side over a third of the width, and what it covers shrinks to 94 % | `travel` |
+| A row that opens in its place | What it says comes out from under it and pushes down what is below, while its symbol turns over | `travel`, closing the text fades with `answer` |
 | A sheet | Comes up from below the edge while the page behind it gets darker, by 22 % in light and 45 % in dark. It follows a pull, and the back gesture by getting up to 8 % smaller | `travel` |
 | The bar under a sheet | Goes down and fades as far as the sheet is open | That of the sheet |
 | The capsule | Comes from above and goes there. A new word fades in and the capsule takes its width | `travel`, the old word fades with `answer` |
@@ -412,6 +413,7 @@ Every one has a role, a state and a value for TalkBack, works with a keyboard, f
 | `Dial` | A number one knows roughly and wants to set exactly, such as a goal | Rest, held, at an end | 56 high, its buttons 48 | [Dial](#dial) |
 | `Segments` | Two or three short words of which one is chosen, for what is on the page | Rest, held | 48 high | [Segments](#segments) |
 | `LinkRow` | Leads to a page, or opens a sheet to choose from, and shows the value | Rest, with a value, asked for, not to be used | 56 high | [Rows](#rows) |
+| `FoldRow` | Has the rest of what a page says: the reason, the help, the promise in full. May lead on from there | Closed, open | 56 high | [Rows](#rows) |
 | `FactRow` | Only says something | One | 56 high | [Rows](#rows) |
 | `ChoiceRow` | One of a list in a sheet | Chosen, not chosen | 56 high | [Rows](#rows) |
 | `Field` | One line of text. What does not fit cannot be typed | Rest, with the cursor | 56 high | [Field](#field) |
@@ -475,7 +477,10 @@ A line for each step, 12 dp apart, and longer ones at round numbers.
 
 ### Rows
 
-![Rows that lead somewhere, have a value, wait, cannot be used or only say something, and a choice](../ui/glass/src/test/screenshots/control-rows.png)
+A `FoldRow` is closed, except for somebody who comes from a "learn more" about just that. Each opens by itself, and
+is closed again when one comes back to the page.
+
+![Rows that lead somewhere, have a value, wait, cannot be used or only say something, one closed and one open, and a choice](../ui/glass/src/test/screenshots/control-rows.png)
 
 ### Field
 
@@ -517,7 +522,7 @@ The small icons are in `Symbols`, drawn for this app.
 
 | Size | Where |
 | --- | --- |
-| 16 | At the end of a row or a card: it leads on, or it waits |
+| 16 | At the end of a row or a card: it leads on, it opens, or it waits |
 | 18 | In the capsule, in a tile, beside "goal reached" |
 | 22 | In a button, the mark of a choice, the drop of a pull |
 | 24 | In the bar, in a round button, in a card that needs the user |

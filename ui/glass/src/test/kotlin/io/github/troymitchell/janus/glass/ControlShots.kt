@@ -37,6 +37,7 @@ import io.github.troymitchell.janus.glass.control.Dial
 import io.github.troymitchell.janus.glass.control.EmptyState
 import io.github.troymitchell.janus.glass.control.FactRow
 import io.github.troymitchell.janus.glass.control.Field
+import io.github.troymitchell.janus.glass.control.FoldRow
 import io.github.troymitchell.janus.glass.control.GlassBar
 import io.github.troymitchell.janus.glass.control.GlassSheet
 import io.github.troymitchell.janus.glass.control.Group
@@ -205,7 +206,7 @@ class ControlShots {
     }
 
     @Test
-    fun rows() = both("control-rows", 520) {
+    fun rows() = both("control-rows", 700) {
         Rows {
             Group(title = "A group") {
                 LinkRow("Leads to a page", {})
@@ -213,6 +214,10 @@ class ControlShots {
                 LinkRow("The watch is asked", {}, value = "30 seconds", waiting = true)
                 LinkRow("Not to be used", {}, note = "Not connected", enabled = false)
                 FactRow("Only says something", "0.0.1")
+            }
+            Group {
+                FoldRow("Opens in its place", "What it says stays closed.")
+                FoldRow("Open", "It says the rest here, for those who want to know.", opened = true)
             }
             Group {
                 ChoiceRow("Chosen", true, {})

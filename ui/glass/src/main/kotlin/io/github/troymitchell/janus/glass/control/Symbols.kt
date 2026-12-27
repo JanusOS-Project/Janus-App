@@ -51,6 +51,7 @@ object Symbols {
                 "c0-2.3 1.2-3.8 2.4-5 .3 1.5 1 2.3 1.9 2.7-.1-3 .5-6 1.9-8.2z",
         )
     val Chevron = line("Chevron", "M9.5 5.8l6.2 6.2-6.2 6.2", mirror = true)
+    val Unfold = line("Unfold", "M5.8 9.5l6.2 6.2 6.2-6.2")
     val Back = line("Back", "M14.5 5.8L8.3 12l6.2 6.2", mirror = true)
     val Check = line("Check", "M5.2 12.7l4.4 4.4L18.8 7.6")
     val Plus = line("Plus", "M12 5.5v13M5.5 12h13")
