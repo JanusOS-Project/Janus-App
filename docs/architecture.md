@@ -213,6 +213,9 @@ and everything else works. The user decides on Android's page, which names all t
 page *Music on your watch* says why before that, leads there, and says how to get past the lock that Android
 13 and newer put on it for an app that did not come from a store.
 
+The listener is turned off in the manifest, and on once a watch says that it takes music. Android has a page
+with every app that asks for this access, and nobody shall find Janus there whose watch has no use for it.
+
 **Which player.** The one that plays. It stays the one until it stops, also if a second one begins. If none
 plays, the one that did last and still has its track, else the first that Android names. A player that has
 stopped or has no track does not count.

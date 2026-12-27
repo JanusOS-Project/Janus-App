@@ -87,6 +87,7 @@ class ManifestTest {
                 service.all("action").any { it.android("name") == LISTENER }
             }
             assertEquals("false", listener.android("exported"))
+            assertEquals("not before a watch takes music", "false", listener.android("enabled"))
             assertEquals("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE", listener.android("permission"))
             val said = listener.all("meta-data").associate { it.android("name") to it.android("value") }
             assertEquals("", said["$FILTERS.default_filter_types"])

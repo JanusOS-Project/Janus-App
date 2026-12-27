@@ -19,6 +19,8 @@ chosen, and why the app has access to notifications.
   no kind in the manifest, and it leaves once it is connected. The page *Music on your watch* and the privacy page
   promise that, and so does every text about it. A feature that needs notifications gets a component and a
   question of its own.
+- It is turned off in the manifest. `AndroidPhoneMedia.offer` turns it on when a watch says that it takes music, or
+  Android would name Janus to somebody whose watch does not.
 - Decisions live in `NowPlaying`, `Choice`, `Titles` and `Covers`, which a test can play. `AndroidPlayers` only
   passes on what the system says.
 - Nothing polls, and nothing listens unless somebody collects `playing`. The one timer is for a guess of `Titles`

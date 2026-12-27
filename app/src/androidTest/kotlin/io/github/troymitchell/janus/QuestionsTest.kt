@@ -17,6 +17,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.troymitchell.janus.bluetooth.AndroidRadio
+import io.github.troymitchell.janus.media.AndroidPhoneMedia
 import io.github.troymitchell.janus.screens.BluetoothAccess.Answer
 import java.util.regex.Pattern
 import kotlinx.coroutines.CompletableDeferred
@@ -95,6 +96,8 @@ class QuestionsTest {
             // For good, which Android does not say
             assertEquals(Answer.NOT_ASKED, activity.ask(null) { allow() })
 
+            // Only then does the last of the pages exist, and only then does the app lead there
+            AndroidPhoneMedia(context).offer(true)
             val pages = listOf<BluetoothQuestions.() -> Unit>(
                 { openSettings() },
                 { openNotifications() },

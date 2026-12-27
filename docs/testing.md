@@ -95,7 +95,8 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 A test of the questions is skipped where the app is installed and allowed already.
 
 `MediaTest` there gives the app the access to notifications and has another app play: `TestPlayer`, a media
-session without a sound in the package of the tests. By hand, with both packages installed:
+session without a sound in the package of the tests. By hand, with both packages installed and once the app has
+been connected to a watch that takes music, as [end to end](#end-to-end) has one:
 
 ```sh
 adb shell cmd notification allow_listener \

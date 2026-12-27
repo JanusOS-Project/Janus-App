@@ -4,6 +4,9 @@ package io.github.troymitchell.janus.media
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+import android.content.pm.PackageManager.DONT_KILL_APP
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.flowOf
 /** What this phone plays, by the media sessions of all apps. One for the process. */
 class AndroidPhoneMedia(context: Context) : PhoneMedia {
     private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val packages = context.packageManager
     private val component = componentOf(context)
     private val nowPlaying =
         NowPlaying(AndroidPlayers(context, component), Dispatchers.Default, SystemClock::elapsedRealtime)
@@ -43,6 +47,16 @@ class AndroidPhoneMedia(context: Context) : PhoneMedia {
                 override fun onChange(selfChange: Boolean) = refresh()
             },
         )
+    }
+
+    /**
+     * Whether Android has the app on its page for access to notifications. Only a watch that takes what plays is a
+     * reason to be there. Android remembers it, also over an update of the app. Taken back, the access goes with it.
+     */
+    fun offer(on: Boolean) {
+        val state = if (on) COMPONENT_ENABLED_STATE_ENABLED else COMPONENT_ENABLED_STATE_DEFAULT
+        if (packages.getComponentEnabledSetting(component) == state) return
+        packages.setComponentEnabledSetting(component, state, DONT_KILL_APP)
     }
 
     /** Look again whether the user allows it: they are back, perhaps from the settings. */
