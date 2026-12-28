@@ -29,6 +29,9 @@ internal sealed interface Condition {
 
     data object Syncing : Condition
 
+    /** The developer's page has the connection. */
+    data object Lent : Condition
+
     data class Blocked(val problem: Problem) : Condition
 
     /** It is waiting for the user, not for the watch. */
@@ -49,6 +52,7 @@ internal fun condition(radio: RadioState, watch: WatchSnapshot): Condition = whe
         is LinkState.Searching -> Condition.Searching(link.since)
         LinkState.Connecting -> Condition.Connecting
         is LinkState.Connected -> if (watch.sync == SyncState.Running) Condition.Syncing else Condition.Connected
+        LinkState.Lent -> Condition.Lent
         is LinkState.Blocked -> Condition.Blocked(link.reason)
     }
 }

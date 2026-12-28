@@ -61,6 +61,7 @@
     <string name="link_connecting">正在连接</string>
     <string name="link_searching">正在寻找手表</string>
     <string name="link_off">已断开</string>
+    <string name="link_lent">正在加载程序</string>
     <string name="link_blocked">需要处理</string>
     <string name="link_bluetooth_off">蓝牙已关闭</string>
     <string name="link_not_allowed">没有蓝牙权限</string>

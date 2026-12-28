@@ -36,6 +36,7 @@ internal data class Status(val watch: String?, @param:StringRes val text: Int, v
                 else -> when (watch?.link) {
                     is LinkState.Connected -> R.string.status_connected
                     LinkState.Connecting -> R.string.status_connecting
+                    LinkState.Lent -> R.string.status_lent
                     is LinkState.Blocked -> R.string.status_blocked
                     is LinkState.Searching, LinkState.Off, null -> R.string.status_searching
                 }

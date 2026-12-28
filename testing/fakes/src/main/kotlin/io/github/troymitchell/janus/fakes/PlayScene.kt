@@ -22,7 +22,7 @@ data class PlayScene(
     /** A watch with nothing but what every one has: no music, quiet hours, choice of vibration or reminder. */
     val plain: Boolean = false,
 ) {
-    enum class Link { OFF, SEARCHING, CONNECTING, CONNECTED, BLOCKED }
+    enum class Link { OFF, SEARCHING, CONNECTING, CONNECTED, LENT, BLOCKED }
 
     companion object {
         const val DEFAULT = "connected"
@@ -38,6 +38,7 @@ data class PlayScene(
             put("not-heard", PlayScene(link = Link.SEARCHING, heard = false))
             put("connecting", PlayScene(link = Link.CONNECTING))
             put(DEFAULT, PlayScene())
+            put("lent", PlayScene(link = Link.LENT))
             put("plain", PlayScene(plain = true))
             put("plain-searching", PlayScene(link = Link.SEARCHING, plain = true))
             for (problem in Problem.entries) {

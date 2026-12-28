@@ -67,6 +67,7 @@
     <string name="link_connecting">Connecting</string>
     <string name="link_searching">Looking for the watch</string>
     <string name="link_off">Disconnected</string>
+    <string name="link_lent">Loading a program</string>
     <string name="link_blocked">Needs you</string>
     <string name="link_bluetooth_off">Bluetooth is off</string>
     <string name="link_not_allowed">Bluetooth not allowed</string>

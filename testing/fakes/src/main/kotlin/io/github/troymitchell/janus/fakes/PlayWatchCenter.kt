@@ -93,6 +93,7 @@ class PlayWatchCenter private constructor(
         PlayScene.Link.SEARCHING -> LinkState.Searching(now.minusSeconds(7_200))
         PlayScene.Link.CONNECTING -> LinkState.Connecting
         PlayScene.Link.CONNECTED -> connected.link
+        PlayScene.Link.LENT -> LinkState.Lent
         PlayScene.Link.BLOCKED -> LinkState.Blocked(scene.problem)
         PlayScene.Link.OFF, null -> LinkState.Off
     }

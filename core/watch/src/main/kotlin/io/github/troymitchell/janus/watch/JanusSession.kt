@@ -9,6 +9,7 @@ import io.github.troymitchell.janus.model.HistoryPage
 import io.github.troymitchell.janus.model.Language
 import io.github.troymitchell.janus.model.LinkException
 import io.github.troymitchell.janus.model.Problem
+import io.github.troymitchell.janus.model.SerialKey
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.Today
 import io.github.troymitchell.janus.model.WatchEvent
@@ -29,6 +30,7 @@ import io.github.troymitchell.janus.protocol.SessionEnd
 import io.github.troymitchell.janus.protocol.SessionException
 import io.github.troymitchell.janus.protocol.SettingsService
 import io.github.troymitchell.janus.protocol.TimeService
+import io.github.troymitchell.janus.protocol.UpdateService
 import janus.companion.v1.LocateRequest
 import janus.companion.v1.ReadHistoryRequest
 import janus.companion.v1.SetTimeRequest
@@ -171,6 +173,21 @@ internal class JanusSession(
         val wanted = gaps.filterKeys { session.serves(it) }
             .map { (service, gap) -> Subscription(service, gap.inWholeMilliseconds.toInt()) }
         ask(CoreService.SUBSCRIBE, SubscribeRequest(wanted))
+    }
+
+    override suspend fun serialKey(): SerialKey? {
+        if (!session.serves(UpdateService.ID)) return null
+        val given = ask(UpdateService.BEGIN, Unit)
+        if (given.key.size !=
+            UpdateService.KEY_SIZE
+        ) {
+            throw LinkException(Problem.FAILED, "a key of ${given.key.size} bytes")
+        }
+        return SerialKey(
+            bytes = given.key.toByteArray(),
+            bootAddress = given.boot_address.toByteArray().takeIf { it.size == UpdateService.ADDRESS_SIZE },
+            validSeconds = given.valid_s,
+        )
     }
 
     override suspend fun forget() {
