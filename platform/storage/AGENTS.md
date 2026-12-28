@@ -1,13 +1,14 @@
 # Storage
 
-What outlives the process: the steps of every watch this phone ever had (Room), and
-the one watch it knows now (DataStore).
+What outlives the process: the steps of every watch this phone ever had (Room), the one watch it knows now, and
+what the user has chosen for the app itself (DataStore).
 
 | File | Owns |
 | --- | --- |
-| `Storage.kt` | Opens both, and hands them out as the stores of `core:model` |
+| `Storage.kt` | Opens them, and hands them out as the stores of `core:model` |
 | `HistoryDatabase.kt`, `RoomHistoryStore.kt` | The steps of all watches, and where the copy of each one stands |
 | `PreferencesKnownWatchStore.kt` | The known watch, and what it said last |
+| `PreferencesAppSettings.kt` | The settings of the app, which stay with every watch |
 
 - Everything is `internal` but `Storage`, which `app` opens once.
 - A page of steps and the cursor behind it are one transaction. A cursor that goes back
@@ -19,7 +20,7 @@ the one watch it knows now (DataStore).
 - What the watch can do is kept by the names of `Ability`: do not rename one. A file without it, as 0.0.1 wrote it, is
   a watch that has not said it yet, which is not the same as one that can do nothing.
 - A file that cannot be read is a watch that is not known, and no crash.
-- Both files stay out of backups: `app/src/main/res/xml/data_extraction.xml`.
+- All files stay out of backups: `app/src/main/res/xml/data_extraction.xml`.
 
 ## Change the schema
 
