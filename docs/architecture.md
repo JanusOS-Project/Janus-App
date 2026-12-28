@@ -277,7 +277,9 @@ starts with the app, after a restart of the phone and after an update. In the
 background the app asks the watch for rare events (`Attention.RESTING`).
 
 The service does nothing but keep the process alive. The connection belongs to the
-process and goes on when the service starts again.
+process and goes on when the service starts again. It runs for the same reason while
+[a program is sent](#a-program-in-ram), also without a known watch. The notification then says that, and its button
+stops it.
 
 When the watch looks for the phone, it rings as an alarm does. The open app shows a page for it with one
 large button to stop, and the back gesture does the same. Otherwise the button is in a notification. A phone
@@ -310,8 +312,8 @@ flowchart LR
 | `platform:bluetooth` | `SerialRadio`: which programs are near by, and a `PacketPipe` over the serial service, without a key | What is in a frame |
 | `core:watch` | `WatchLoan`: gives the radio away, and takes it back | What it was needed for |
 | `platform:storage` | `AppSettings`: whether the developer options are on | |
-| `ui:screens` | The pages, and the words for each reason | The library |
-| `app` | Android's page to pick a file, the service while a program is sent | |
+| `ui:screens` | The pages, Android's page to pick a file, and the words for each reason | The library |
+| `app` | The service while a program is sent, with a button to stop | |
 | `testing:fakes` | A watch with JBM and JanusOS on the serial service, with a script of what goes wrong | |
 
 The new interfaces are in `core:model`. `core:firmware` is plain Kotlin like the rest of `core`: the engine exists

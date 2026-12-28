@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.troymitchell.janus.fakes.PlayFirmware
 import io.github.troymitchell.janus.fakes.PlayWatchCenter
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.RadioState
@@ -127,6 +128,41 @@ class ServiceTest {
         idle()
         assertEquals(LinkState.Off, app.play.watch.value?.link)
         assertTrue(service.stopped)
+    }
+
+    /** The watch may be one that this phone does not know, and nothing else would keep the process then. */
+    @Test
+    fun `it runs while a program is sent, and its button stops that and nothing else`() {
+        app.ready.complete(Unit)
+        app.firmware.start(PlayFirmware.PROGRAM, PlayFirmware.NEAR)
+        assertNotNull(started())
+        val service = run()
+        val notification = shadowOf(service.get()).lastForegroundNotification
+        assertEquals(
+            app.getString(R.string.app_name) to "Loading a program on the watch",
+            notification.title to notification.text,
+        )
+        assertFalse(service.stopped)
+        assertEquals("Stop", notification.actions.single().title)
+        notification.actions.single().actionIntent.send()
+        idle()
+        assertEquals(1, app.firmware.stops)
+        assertTrue(service.stopped)
+    }
+
+    @Test
+    fun `after a program was sent it goes on for the known watch`() {
+        app.show("connected")
+        app.ready.complete(Unit)
+        val service = run()
+        app.firmware.start(PlayFirmware.PROGRAM, PlayFirmware.KNOWN)
+        idle()
+        assertEquals("Loading a program on the watch", shown.text)
+        shown.actions.single().actionIntent.send()
+        idle()
+        assertFalse(service.stopped)
+        assertEquals("Connected, battery 76%", shown.text)
+        assertEquals("Disconnect", shown.actions.single().title)
     }
 
     @Test

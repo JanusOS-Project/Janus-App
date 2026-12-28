@@ -7,7 +7,7 @@ and what there is has its own small class.
 | --- | --- |
 | `Graph.kt` | Builds every object by hand, once |
 | `JanusApplication.kt` | The process: its scope, and the parts that live as long |
-| `Background.kt`, `WatchService.kt` | The foreground service, which runs while a connection is wanted |
+| `Background.kt`, `WatchService.kt` | The foreground service, which runs while a connection is wanted or a program is sent |
 | `Notifications.kt` | The state of the connection, and the phone that rings |
 | `Ringer.kt`, `AndroidAlarm.kt` | Find my phone: may it make a sound, and the sound |
 | `Receivers.kt` | After a restart of the phone or an update; the buttons in notifications |

@@ -33,6 +33,7 @@ internal class ButtonReceiver : BroadcastReceiver() {
         when (intent.action) {
             disconnect(context) -> center.keepConnected(false)
             stopRinging(context) -> center.stopRinging()
+            stopSending(context) -> context.janus.graph.firmware.stop()
         }
     }
 
@@ -41,5 +42,7 @@ internal class ButtonReceiver : BroadcastReceiver() {
         fun disconnect(context: Context) = "${context.packageName}.DISCONNECT"
 
         fun stopRinging(context: Context) = "${context.packageName}.STOP_RINGING"
+
+        fun stopSending(context: Context) = "${context.packageName}.STOP_SENDING"
     }
 }
