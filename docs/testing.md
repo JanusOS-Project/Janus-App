@@ -2,10 +2,11 @@
 
 | Level | Where | Needs |
 | --- | --- | --- |
-| Links between documents, an `AGENTS.md` for each module, the copy of the specification | `tools/docs.py`, `tools/spec.py` | Python |
+| Links between documents, an `AGENTS.md` for each module, the copies of the specification and of the web page's library | `tools/docs.py`, `tools/spec.py`, `tools/webota.py` | Python |
 | What signs, reads and publishes a release | `tools/release/test_release.py` | Python, a JDK, the SDK's build tools |
 | Protocol against the conformance vectors | `core:protocol` | JVM |
 | Connection, sync and adapter against a watch in memory, with virtual time | `core:watch` | JVM |
+| A program in RAM: the web page's library byte by byte in the app's engine, and a watch in memory that is lost at every frame | `core:firmware` | JVM |
 | Bluetooth against a system and a watch that are played | `platform:bluetooth` | JVM with Robolectric |
 | Database and preferences | `platform:storage` | JVM with Robolectric |
 | Controls and pages used by a finger, a keyboard and TalkBack | `ui:glass`, `ui:screens` | JVM with Robolectric |
@@ -18,7 +19,7 @@
 | The app against a watch, over Bluetooth | [End to end](#end-to-end) | Emulator, Bumble or QEMU |
 | The release, signed and shrunk, used by its screens | [`trial.py`](../tools/release/trial.py) | Emulator, Bumble |
 
-`./gradlew check` runs all but the last three, lint, the style, the copy of the specification, the links in the
+`./gradlew check` runs all but the last three, lint, the style, the two copies, the links in the
 documents, the tests of the release scripts, and whether the licences page has every library of the
 release. It needs no device. While you work, run only what you need: a module (`./gradlew :core:watch:test`,
 `:ui:glass:check`), or a class with `--tests '*DesignTest*'` after `test` or `testDebugUnitTest`.
@@ -79,7 +80,7 @@ and can be on a phone beside the release.
 
 The names of the states are in `PlayScene.named` in `testing:fakes`: `connected`, which is the
 one without `--es state`, `no-watch`, `bluetooth-off`, `not-allowed`, `no-bluetooth`, `off`,
-`searching`, `connecting`, `syncing`, `low-battery`, `empty-history`, `full-year`, `ringing`, and
+`searching`, `connecting`, `lent`, `syncing`, `low-battery`, `empty-history`, `full-year`, `ringing`, and
 `blocked-` with a name of `Problem`, as in `blocked-key-refused`. The played watch has everything that the app
 knows. `plain` and `plain-searching` have nothing of what only some watches have: no music, quiet hours, choice
 of vibration or reminder to get up. `not-heard` is known, but has not said yet what it has.

@@ -335,8 +335,18 @@ compares each byte.
   whatever thread calls it, not on the one it was made with. Its stack is limited to 256 KB and its memory to 64 MB.
   A script that never ends is ended from outside. Its own time limit stays off, as it counts the waiting for the radio.
 - **One engine for one task.** Reading a file is one, running it another. Nothing is left over.
-- **What runs is ours to say.** `start.js` hands the library what it asks for, and is the only script that knows the
-  app. To the screens the library's reasons are a `FirmwareProblem`, with its own words behind it as the detail.
+- **What runs is ours to say.** The library's `host.js` goes from the first connection to the end, and `start.js` hands
+  it the phone. To the screens the library's reasons are a `FirmwareProblem`, with its own words behind it as the detail.
+- **Which model.** The library refuses a package for another model than the watch says it is. If either does not say,
+  as with a new one, somebody has to know: the question before the start says that it has to be made for this watch.
+  The page shows the model by the library's name for it, and one that it does not know as the package has it. The app
+  has no list of its own.
+- **What it does to the flash.** JBM writes nothing there, but a program can. The library reads it from the version: a
+  JanusOS with `+ram` or `+record` leaves the flash alone, any other one saves settings and may confirm a slot, and of
+  every other program nothing is known. It comes with the rest of the file, as `leavesFlash`, and the page warns if it
+  is false.
+- **Which flash.** The library writes nothing to a watch whose boot loader goes by a table of before 0.0.1. The RAM is
+  open on any watch, whatever its table says.
 
 ### One owner of the radio
 
@@ -420,7 +430,8 @@ the serial service that has the key, and asks it what it is.
 | Stopped, refused by JBM, or a bad package | In JBM's menu. Nothing has begun | Has JanusOS started again if it had been running, and says so |
 | The connection lost while sending | In JBM's menu, the half program thrown away | Connects once more to say how the watch is, and starts JanusOS as above |
 | All of it sent, then stopped | Starts the program. That cannot be stopped any more | Says so, and gives the radio back |
-| Sent, and nothing that has the key answers within a minute | Not known. A restart brings back what is installed | Says just that, and that the watch itself shows it |
+| Sent, and nothing that has the key answers within 90 s | Not known. A restart brings back what is installed | Says just that, and that the watch itself shows it |
+| It takes no program into its RAM, or the package is for another model | As before, or JanusOS again | Says so |
 | Not allowed on the watch | As before | Says so, and does not ask again by itself |
 | The phone has a key that the watch does not know | As before, or after the restart in JBM's menu | Says so, with the way out |
 

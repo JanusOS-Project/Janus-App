@@ -13,6 +13,7 @@ the tests and the history before you change either.
 | [`core:model`](core/model/) | What a watch is and does, and the interfaces between all others. No behavior | Nothing |
 | [`core:protocol`](core/protocol/) | The Janus Companion Protocol: packets, messages, session, schemas | Nothing |
 | [`core:watch`](core/watch/) | The life of a connection, the sync, the adapter from the protocol to the model | `model`, `protocol` |
+| [`core:firmware`](core/firmware/) | A program into the RAM of a watch: the file, the script engine, the way from the watch chosen to the end | `model` |
 | [`platform:bluetooth`](platform/bluetooth/) | Everything Android knows of Bluetooth | `model` |
 | [`platform:media`](platform/media/) | What the phone plays: the media sessions of Android, covers, lyrics in titles | `model` |
 | [`platform:storage`](platform/storage/) | The database and the preferences | `model` |
@@ -22,8 +23,8 @@ the tests and the history before you change either.
 | [`app`](app/) | Puts it together: the process, the background service, permissions | All. `testing` only in a debug build |
 
 Some directories have rules of their own as well: the four packages of [`ui:glass`](ui/glass/AGENTS.md),
-[`spec`](spec/AGENTS.md), [`tools`](tools/AGENTS.md), [`tools/e2e`](tools/e2e/AGENTS.md) and
-[`.github`](.github/AGENTS.md).
+[`spec`](spec/AGENTS.md), [`webota`](webota/AGENTS.md), [`tools`](tools/AGENTS.md),
+[`tools/e2e`](tools/e2e/AGENTS.md) and [`.github`](.github/AGENTS.md).
 
 - `core` is plain Kotlin. An Android import there is a mistake in the design.
 - Only `core:watch` sees both the protocol and the model. A screen never knows a
@@ -38,6 +39,10 @@ Some directories have rules of their own as well: the four packages of [`ui:glas
 vectors. The original is in the JanusOS repository, and a change starts there.
 `tools/spec.py pull <JanusOS>` copies it and records its checksums, and
 `tools/spec.py check` is part of `./gradlew check`. Never edit the copy: [`spec`](spec/AGENTS.md).
+
+[`webota/`](webota/) is a copy too: the library with which the web page for updates talks to a watch's serial
+service. It belongs to janus-webota, and `tools/webota.py` holds it as `spec.py` does the specification. Never write a
+part of it in Kotlin: [`webota`](webota/AGENTS.md).
 
 ## Make the change
 
@@ -73,7 +78,7 @@ vectors. The original is in the JanusOS repository, and a change starts there.
 Run what [testing](docs/testing.md) says for the modules you changed:
 
 ```sh
-./gradlew check            # unit tests, screenshots, style, lint, documents, the copy of the specification
+./gradlew check            # unit tests, screenshots, style, lint, documents, both copies
 ./gradlew assembleDebug
 ```
 

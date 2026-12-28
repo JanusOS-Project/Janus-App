@@ -29,6 +29,7 @@ RULES = [
     f'{GLASS}/figure',
     f'{GLASS}/material',
     f'{GLASS}/theme',
+    'webota',
 ]
 INDEX = 'docs/README.md'
 # A reader of docs/ finds what these lead to. What only an AGENTS.md leads to is not found
