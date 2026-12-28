@@ -37,7 +37,7 @@
     <string name="pair_compare_where">Confirm in the pop-up here and on the watch.</string>
     <string name="pair_compare_long">No pop-up here? Look in the notifications.</string>
     <string name="pair_setting_up">Getting to know each other</string>
-    <string name="pair_setting_up_text">Setting the clock and reading your steps.</string>
+    <string name="pair_setting_up_text">Almost there.</string>
     <string name="pair_done">Ready</string>
     <string name="pair_cancel">Cancel</string>
     <string name="pair_again">Try again</string>
@@ -213,8 +213,8 @@
     <string name="music_locked_open">Page of this app</string>
 
     <!-- Privacy. Each sentence is a promise: change the app and the text together -->
-    <string name="privacy_here">Only on this phone</string>
-    <string name="privacy_here_text">Everything stays on this phone. Janus has no access to the network, and your data goes into no backup.</string>
+    <string name="privacy_here">Only on your phone and watch</string>
+    <string name="privacy_here_text">Everything stays on your phone and your watch. Janus has no access to the network, and your data goes into no backup.</string>
     <string name="privacy_kept">What is kept</string>
     <string name="privacy_kept_text">Your steps, the last values from the watch, and what identifies it: name, model, serial number, Bluetooth address.</string>
     <string name="privacy_music">What plays</string>

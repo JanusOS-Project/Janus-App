@@ -4,7 +4,7 @@
 
 The Android companion of watches that run JanusOS. It pairs with the watch, keeps its
 clock right, copies the steps to the phone and changes the watch's settings. All data
-stays on the phone: the app has no network permission.
+stays on your phone and your watch: the app has no network permission.
 
 | Today | At night | A week |
 | --- | --- | --- |

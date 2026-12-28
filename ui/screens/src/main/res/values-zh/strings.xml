@@ -33,7 +33,7 @@
     <string name="pair_compare_where">请在手机弹窗和手表上分别确认。</string>
     <string name="pair_compare_long">没看到弹窗？请查看通知栏。</string>
     <string name="pair_setting_up">正在互相认识</string>
-    <string name="pair_setting_up_text">对好时间，读取步数。</string>
+    <string name="pair_setting_up_text">马上就好。</string>
     <string name="pair_done">好了</string>
     <string name="pair_cancel">取消</string>
     <string name="pair_again">再试一次</string>
@@ -186,8 +186,8 @@
     <string name="music_locked_text">对于不是从应用商店安装的 App，Android 会锁住这个开关。先试着打开一次，再进入这个 App 的信息页，点右上角的 ⋮，选择“允许受限制的设置”，然后就能打开了。</string>
     <string name="music_locked_open">这个 App 的信息页</string>
 
-    <string name="privacy_here">只在这部手机上</string>
-    <string name="privacy_here_text">所有数据只留在这部手机上。Janus 没有网络权限，数据也不会进入备份。</string>
+    <string name="privacy_here">只在手机和手表里</string>
+    <string name="privacy_here_text">所有数据只留在手机和手表里。Janus 没有网络权限，数据也不会进入备份。</string>
     <string name="privacy_kept">保存了什么</string>
     <string name="privacy_kept_text">你的步数、手表最近一次传来的数据，以及用来认出它的信息：名称、型号、序列号和蓝牙地址。</string>
     <string name="privacy_music">正在播放</string>
