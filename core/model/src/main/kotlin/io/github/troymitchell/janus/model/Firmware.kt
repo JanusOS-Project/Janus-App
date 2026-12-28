@@ -153,6 +153,12 @@ enum class FirmwareProblem {
     /** The boot manager on the watch takes no program into the RAM. */
     NOT_OFFERED,
 
+    /**
+     * The boot manager on the watch is from before 0.0.1, and JanusOS is not installed through it. The web page brings
+     * a new one, once. The app does not. A program for the RAM goes through the old one too.
+     */
+    OLD_BOOT_MANAGER,
+
     /** The watch does not take this program. */
     NOT_TAKEN,
 

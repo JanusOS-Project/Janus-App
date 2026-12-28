@@ -253,6 +253,7 @@
     <string name="firmware_lost">连接断开了。</string>
     <string name="firmware_other_model">这个程序是给另一款手表的。</string>
     <string name="firmware_not_offered">这块手表上的安装助手不能加载程序。</string>
+    <string name="firmware_old_helper">手表上的安装助手太旧，没有写入任何内容。请用安装网页更新一次手表。</string>
     <string name="firmware_not_taken">手表没有收下这个程序。</string>
     <string name="firmware_not_trusted">连上的可能不是你的手表。</string>
     <string name="firmware_after_before">手表没有任何变化。</string>

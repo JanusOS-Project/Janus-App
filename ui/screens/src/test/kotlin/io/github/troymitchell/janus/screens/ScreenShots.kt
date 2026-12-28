@@ -891,6 +891,16 @@ class ScreenShots {
 
     @Test fun firmwareBusyChinese() = firmwareStep(Chinese, "busy")
 
+    @Test fun firmwareOldHelperLight() = firmwareStep(Light, "old-helper")
+
+    @Test fun firmwareOldHelperDark() = firmwareStep(Dark, "old-helper")
+
+    @Test fun firmwareOldHelperChinese() = firmwareStep(Chinese, "old-helper")
+
+    @Test fun firmwareOldHelperLarge() = firmwareStep(Large, "old-helper")
+
+    @Test fun firmwareOldHelperSmall() = firmwareStep(Small, "old-helper")
+
     @Test fun firmwareOldKeyLight() = firmwareStep(Light, "old-key")
 
     @Test fun firmwareOldKeyChinese() = firmwareStep(Chinese, "old-key")

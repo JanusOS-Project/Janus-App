@@ -466,6 +466,7 @@ private val FirmwareProblem.text
         FirmwareProblem.LOST -> R.string.firmware_lost
         FirmwareProblem.OTHER_MODEL -> R.string.firmware_other_model
         FirmwareProblem.NOT_OFFERED -> R.string.firmware_not_offered
+        FirmwareProblem.OLD_BOOT_MANAGER -> R.string.firmware_old_helper
         FirmwareProblem.NOT_TAKEN -> R.string.firmware_not_taken
         FirmwareProblem.NOT_TRUSTED -> R.string.firmware_not_trusted
     }

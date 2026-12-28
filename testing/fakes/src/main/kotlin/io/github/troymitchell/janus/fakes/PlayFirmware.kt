@@ -84,6 +84,9 @@ class PlayFirmware(
             "not-taken" to FirmwareStep.Ended(
                 FirmwareEnd.Failed(FirmwareProblem.NOT_TAKEN, "package-not-taken (9)", WatchAfter.IN_MENU),
             ),
+            "old-helper" to FirmwareStep.Ended(
+                FirmwareEnd.Failed(FirmwareProblem.OLD_BOOT_MANAGER, "jbm-behind", WatchAfter.JANUS_OS_AGAIN),
+            ),
             "old-key" to FirmwareStep.Ended(
                 FirmwareEnd.Failed(FirmwareProblem.OLD_KEY, "disconnected, status 5", WatchAfter.AS_BEFORE),
             ),

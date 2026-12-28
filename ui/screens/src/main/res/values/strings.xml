@@ -299,6 +299,8 @@
     <string name="firmware_lost">The connection was lost.</string>
     <string name="firmware_other_model">This program is for another model.</string>
     <string name="firmware_not_offered">The setup helper on this watch cannot load programs.</string>
+    <!-- The web page updates the setup helper by itself, and then JanusOS -->
+    <string name="firmware_old_helper">The setup helper on this watch is too old, and nothing was written. Update the watch on the setup web page once.</string>
     <string name="firmware_not_taken">The watch did not take this program.</string>
     <string name="firmware_not_trusted">That may not have been your watch.</string>
     <!-- How the watch is after it did not work -->
