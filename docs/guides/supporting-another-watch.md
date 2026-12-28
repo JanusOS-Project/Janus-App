@@ -46,12 +46,12 @@ These places are made for one driver. Decide them in [architecture](../architect
 
 5. **Finding it.**
    [`AndroidRadio`](../../platform/bluetooth/src/main/kotlin/io/github/troymitchell/janus/bluetooth/AndroidRadio.kt)
-   shows and connects to nothing that does not advertise the service in
-   [`CompanionService.kt`](../../platform/bluetooth/src/main/kotlin/io/github/troymitchell/janus/bluetooth/CompanionService.kt),
+   shows and connects to nothing that does not advertise `COMPANION` in
+   [`PipeService.kt`](../../platform/bluetooth/src/main/kotlin/io/github/troymitchell/janus/bluetooth/PipeService.kt),
    and
    [`GattLink.kt`](../../platform/bluetooth/src/main/kotlin/io/github/troymitchell/janus/bluetooth/GattLink.kt)
-   makes the pipe from its characteristics and reads its `Info`. Another watch has another service, so these
-   become a parameter. The rules around them stay: one operation at a time, versions before a dialog, nothing by
+   makes the pipe from its characteristics and reads its `Info`. Another watch has another service: one more
+   `PipeService`, and which one is wanted becomes a parameter of the radio. The rules around them stay: one operation at a time, versions before a dialog, nothing by
    address alone.
 6. **Choosing the driver.** [`Graph.kt`](../../app/src/main/kotlin/io/github/troymitchell/janus/Graph.kt) gives
    `LiveWatchCenter` one `Radio` and one `WatchDriver`. With two kinds, something has to know which one a

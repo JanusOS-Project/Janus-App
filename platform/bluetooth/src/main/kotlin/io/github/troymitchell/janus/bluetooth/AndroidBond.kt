@@ -100,7 +100,7 @@ internal class AndroidBond(
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private suspend fun associate(manager: CompanionDeviceManager): AssociationInfo? {
-        val service = ScanFilter.Builder().setServiceUuid(ParcelUuid(CompanionService.SERVICE)).build()
+        val service = ScanFilter.Builder().setServiceUuid(ParcelUuid(COMPANION.service)).build()
         val request = AssociationRequest.Builder()
             .addDeviceFilter(BluetoothLeDeviceFilter.Builder().setScanFilter(service).build())
             .build()

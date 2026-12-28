@@ -5,6 +5,7 @@ import android.app.Application
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanRecord
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Intent
@@ -82,7 +83,7 @@ class AndroidRadioTest {
         val waiting = launch { radio.awaitNearby(WatchId("00:11:22:33:44:55")) }
         runCurrent()
         val scan = shadowOf(adapter.bluetoothLeScanner).activeScans.single()
-        assertEquals(CompanionService.SERVICE, scan.scanFilters().single().serviceUuid?.uuid)
+        assertEquals(COMPANION.service, scan.scanFilters().single().serviceUuid?.uuid)
         assertEquals(null, scan.scanFilters().single().deviceName)
         assertEquals(ScanSettings.SCAN_MODE_LOW_POWER, scan.scanSettings()?.scanMode)
         waiting.cancel()
@@ -242,7 +243,7 @@ class AndroidRadioTest {
 }
 
 /** The system's scanner, which may refuse without a word. */
-private class PlayScanner(private val adapter: BluetoothAdapter) : Scanner {
+internal class PlayScanner(private val adapter: BluetoothAdapter) : Scanner {
     /** Refuse the next this many times. */
     var silent = 0
 
@@ -268,9 +269,19 @@ private class PlayScanner(private val adapter: BluetoothAdapter) : Scanner {
         if (this.callback === callback) this.callback = null
     }
 
-    fun see(id: WatchId) {
-        val result = ScanResult(adapter.getRemoteDevice(id.value), 0, 1, 0, 0, 127, -60, 0, null, 0)
+    fun see(id: WatchId, name: String? = null, signal: Int = -60) {
+        val record = name?.let(::advertisement)
+        val result = ScanResult(adapter.getRemoteDevice(id.value), 0, 1, 0, 0, 127, signal, 0, record, 0)
         checkNotNull(callback).onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, result)
+    }
+
+    /** The system makes such a record of bytes, and has no other way for others. */
+    private fun advertisement(name: String): ScanRecord {
+        val bytes = byteArrayOf((name.length + 1).toByte(), 0x09) + name.encodeToByteArray()
+        return ScanRecord::class.java.getMethod(
+            "parseFromBytes",
+            ByteArray::class.java,
+        ).invoke(null, bytes) as ScanRecord
     }
 
     /** The scan ends by itself. */

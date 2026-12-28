@@ -1,9 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.bluetooth
 
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.le.ScanResult
+import android.os.SystemClock
 import io.github.troymitchell.janus.model.FoundWatch
+import io.github.troymitchell.janus.model.LinkException
 import io.github.troymitchell.janus.model.WatchId
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.launch
 
 /** One advertisement of a watch, as the scanner has it. */
 internal data class Sighting(
@@ -55,3 +67,35 @@ internal class Nearby {
         const val GONE_MS = 8_000L
     }
 }
+
+/** The watches that [scan] finds, for as long as it is collected. A scan that fails is begun anew. */
+internal fun pictures(scan: () -> Flow<ScanResult>): Flow<List<FoundWatch>> = channelFlow {
+    val nearby = Nearby()
+    val sightings = Channel<Sighting>(Channel.UNLIMITED)
+    launch {
+        scan()
+            .retryWhen { cause, _ -> (cause is LinkException).also { if (it) delay(AGAIN) } }
+            .collect { sightings.send(it.toSighting()) }
+    }
+    send(emptyList())
+    while (true) {
+        // One picture a second is calm to look at, and the first watch comes at once
+        if (nearby.list(SystemClock.elapsedRealtime()).isEmpty()) {
+            nearby.see(sightings.receive(), SystemClock.elapsedRealtime())
+        } else {
+            delay(PICTURE)
+        }
+        while (true) nearby.see(sightings.tryReceive().getOrNull() ?: break, SystemClock.elapsedRealtime())
+        send(nearby.list(SystemClock.elapsedRealtime()))
+    }
+}
+
+@SuppressLint("MissingPermission")
+private fun ScanResult.toSighting() = Sighting(
+    address = device.address,
+    name = scanRecord?.deviceName,
+    signal = rssi,
+    paired = device.bondState == BluetoothDevice.BOND_BONDED,
+)
+
+private val PICTURE = 1.seconds

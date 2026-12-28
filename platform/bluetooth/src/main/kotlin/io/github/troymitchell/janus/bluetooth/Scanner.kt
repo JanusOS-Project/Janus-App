@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The system's scanner, set to look for the companion service. */
+/** The system's scanner, set to look for one service. */
 internal interface Scanner {
     /** Asked with a [callback] that has a scan already, the system fails with "already started". */
     fun start(settings: ScanSettings, callback: ScanCallback)
@@ -29,8 +29,8 @@ internal interface Scanner {
 }
 
 @SuppressLint("MissingPermission")
-internal class AndroidScanner(private val adapter: BluetoothAdapter?) : Scanner {
-    private val service = ScanFilter.Builder().setServiceUuid(ParcelUuid(CompanionService.SERVICE)).build()
+internal class AndroidScanner(private val adapter: BluetoothAdapter?, wanted: PipeService) : Scanner {
+    private val service = ScanFilter.Builder().setServiceUuid(ParcelUuid(wanted.service)).build()
 
     override fun start(settings: ScanSettings, callback: ScanCallback) {
         val scanner = adapter?.bluetoothLeScanner ?: throw LinkException(Problem.NOT_REACHED, "Bluetooth is off")
@@ -49,7 +49,7 @@ internal class AndroidScanner(private val adapter: BluetoothAdapter?) : Scanner 
 }
 
 /**
- * What advertises the companion service, for as long as it is collected. Fails with a [LinkException].
+ * What advertises the service, for as long as it is collected. Fails with a [LinkException].
  *
  * The system refuses an app that has begun five scans in half a minute, and does not tell it. So this
  * asks again until something proves that the scan runs: a result, or the answer that it was started

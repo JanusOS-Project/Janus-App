@@ -29,8 +29,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A system and a watch as [GattLink] sees them. Every answer takes [pace]. */
-private class PlayGatt(private val scope: CoroutineScope) : Bond {
+/** A system and a watch as [GattLink] and [SerialLink] see them. Every answer takes [pace]. */
+internal class PlayGatt(private val scope: CoroutineScope) : Bond {
     private val time = checkNotNull(scope.coroutineContext[TestCoroutineScheduler]).timeSource
     var signal: (GattSignal) -> Unit = {}
     val calls = CopyOnWriteArrayList<String>()
@@ -38,7 +38,9 @@ private class PlayGatt(private val scope: CoroutineScope) : Bond {
 
     var pace: Duration = 5.milliseconds
     var mtu = 247
-    var companion = true
+
+    /** The watch has the service that is wanted. */
+    var service = true
     var info = byteArrayOf(1, 0, 1, 0)
 
     /** The watch has the key of this phone. */
@@ -100,7 +102,7 @@ private class PlayGatt(private val scope: CoroutineScope) : Bond {
     }
 
     private fun GattSignal.failed(status: Int = 133) = when (this) {
-        is GattSignal.Services -> GattSignal.Services(companion = false, status)
+        is GattSignal.Services -> GattSignal.Services(found = false, status)
         is GattSignal.Info -> GattSignal.Info(byteArrayOf(), status)
         is GattSignal.Subscribed -> GattSignal.Subscribed(status)
         is GattSignal.Written -> GattSignal.Written(status)
@@ -118,7 +120,7 @@ private class PlayGatt(private val scope: CoroutineScope) : Bond {
             override fun requestMtu(size: Int) = answer("mtu $size", GattSignal.Mtu(mtu, 0))
 
             override fun discoverServices() =
-                answer("services", GattSignal.Services(companion && !within(2.seconds), 0))
+                answer("services", GattSignal.Services(service && !within(2.seconds), 0))
 
             override fun readInfo() = answer("info", GattSignal.Info(info, 0))
 
@@ -149,6 +151,10 @@ private class PlayGatt(private val scope: CoroutineScope) : Bond {
                 written += packet
                 answer("write", GattSignal.Written(0))
                 return WriteStart.STARTED
+            }
+
+            override fun hurry() {
+                calls += "hurry"
             }
 
             override fun disconnect() {
@@ -299,7 +305,7 @@ class GattLinkTest {
         val lost = PlayGatt(backgroundScope).apply { agreed = null }
         launch {
             delay(1.seconds)
-            lost.signal(GattSignal.Disconnected(GattLink.HCI_TIMEOUT))
+            lost.signal(GattSignal.Disconnected(GattPipe.HCI_TIMEOUT))
         }
         assertEquals(Problem.NOT_REACHED, failure { open(lost) }.problem)
     }
@@ -327,7 +333,7 @@ class GattLinkTest {
                 val opening = async { failure { open(gatt, rest = rest) } }
                 delay(5.seconds)
                 gatt.endPairing()
-                gatt.signal(GattSignal.Disconnected(GattLink.HCI_TIMEOUT))
+                gatt.signal(GattSignal.Disconnected(GattPipe.HCI_TIMEOUT))
                 opening.await()
             },
         )
@@ -350,7 +356,7 @@ class GattLinkTest {
 
     @Test
     fun `a watch without the companion service is never paired with`() = runTest {
-        val gatt = PlayGatt(backgroundScope).apply { companion = false }
+        val gatt = PlayGatt(backgroundScope).apply { service = false }
         assertEquals(Problem.NOT_REACHED, failure { open(gatt) }.problem)
         assertFalse("bond" in gatt.calls)
     }
@@ -374,6 +380,24 @@ class GattLinkTest {
             }
             assertEquals(Problem.KEY_REFUSED, failure { open(gatt, mayPair = false) }.problem)
             assertFalse("$newSystem", "bond" in gatt.calls || "remove" in gatt.calls)
+        }
+    }
+
+    @Test
+    fun `a watch that knows no phone is not shown the key, which may be good again later`() = runTest {
+        for (newSystem in listOf(true, false)) {
+            val gatt = known(backgroundScope).also {
+                it.known = false
+                it.info = byteArrayOf(1, 0, 0, 0)
+                it.newSystem = newSystem
+            }
+            assertEquals(Problem.KEY_REFUSED, failure { open(gatt, mayPair = false) }.problem)
+            assertFalse("subscribe" in gatt.calls)
+            assertEquals(BondState.BONDED, gatt.state.value)
+            runCurrent()
+            // The user may still pair with it, and that replaces the key
+            open(gatt)
+            assertTrue(gatt.known)
         }
     }
 
@@ -528,7 +552,7 @@ class GattLinkTest {
         repeat(100_000) { gatt.signal(GattSignal.Notified(ByteArray(512))) }
         var got = 0
         assertEquals(Problem.FAILED, failure { link.incoming.collect { got++ } }.problem)
-        assertEquals(GattLink.MOST_UNREAD, got)
+        assertEquals(GattPipe.MOST_UNREAD, got)
     }
 
     @Test

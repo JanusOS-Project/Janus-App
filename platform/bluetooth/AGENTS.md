@@ -6,14 +6,17 @@ Everything Android knows of Bluetooth LE: looking for watches, pairing, and a
 | File | Owns |
 | --- | --- |
 | `AndroidRadio.kt` | The state of the adapter, the scans, the way from an address to a link |
-| `GattLink.kt` | The order from contact to pipe, one GATT operation at a time, refused keys |
-| `Gatt.kt` | What `GattLink` needs of the system, as interfaces without its types |
+| `AndroidSerialRadio.kt` | The same for the serial service, by which JanusOS and the boot manager take programs |
+| `GattPipe.kt` | A connection and its pipe: one GATT operation at a time, and why it ended |
+| `GattLink.kt` | The order from contact to pipe for the companion, and refused keys |
+| `SerialLink.kt` | The same for the serial service, which has no key |
+| `Gatt.kt` | What a pipe needs of the system, as interfaces without its types |
 | `AndroidGatt.kt`, `AndroidBond.kt` | The system's calls and broadcasts behind them, without decisions |
-| `CompanionService.kt` | The identifiers of the service, and what `Info` says |
+| `PipeService.kt` | The identifiers of the two services, and what `Info` says |
 | `Scanner.kt` | One scan, from its start until it is no longer wanted |
 | `Nearby.kt` | The list for the pairing screen: names, order, who has gone |
 
-- Decisions live in `GattLink` and `Nearby`, behind interfaces that a test can play.
+- Decisions live in `GattLink`, `SerialLink` and `Nearby`, behind interfaces that a test can play.
   `AndroidGatt` and `AndroidBond` only pass on what the system says: they run
   on a device alone.
 - Android forgets a second GATT operation without a word. All of them go through
@@ -22,8 +25,11 @@ Everything Android knows of Bluetooth LE: looking for watches, pairing, and a
   end knows the reason. Give up with `fail()`, which waits a moment for it.
 - The system refuses a scan in silence when an app has begun too many. `Scanner.results()`
   asks again until it knows that the scan runs: start none without it.
-- Connect to nothing that has not advertised the companion service since the
-  start of the process. The boot manager of the watch has the same address.
+- Connect to nothing that has not advertised the wanted service since the
+  start of the process. The boot manager of the watch has the same address and no companion
+  service, and the serial service only counts with one of our two names: the firmware of the maker has it too.
+- The two radios know nothing of each other. Who may use which is decided by the loan in
+  [`core:watch`](../../core/watch/AGENTS.md).
 - Read what the watch is before a dialog appears on two screens.
 - Ask for permissions in `app`. A permission that is taken back is a state here, not
   a crash.
@@ -40,6 +46,13 @@ The watch may have lost its key, and the systems differ in what they do then:
   manager. That is one more dialog, so `AndroidBond` asks for it when there is
   a key to replace, and not at the first pairing. The association stays until the
   user unpairs.
+
+A system with a key for an address encrypts by itself a moment after it has connected, for the serial service too, and
+Android 16 hangs up if that is refused. It cannot be kept from it.
+
+A watch that says in `Info` that it knows no phone may run somebody else's program from its RAM, at the address of
+the installed one, and know this phone again after its next restart. `GattLink` does not try the key on it unless the
+user pairs.
 
 The watch refuses a new pairing for a while after the last one, and the system keeps the
 connection of one that failed for a moment, without its services. `PairingRest` waits for both
