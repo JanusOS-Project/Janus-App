@@ -649,6 +649,30 @@ user's language, and has every licence in full, word for word and in English, th
 counts. The texts were broken into lines for a terminal. Here they are paragraphs of the body size, so
 that they can be read at 200 % too. The way back leads to the list.
 
+**Developer options.** *The design. The code follows it, and this line then goes.* A row at the end of
+the app's group, for whoever makes the watch's software. Its page has one switch, off at first, with one sentence that
+says who it is for and nothing of what is behind it. While it is off there is no other trace, on no page. On, a
+row *Load a program into RAM* stands below it. Whoever has no watch yet finds the same group behind *About this app*
+on the first page: language, version, privacy, licences and this.
+
+**Load a program into RAM.** One page that goes from step to step, with one button at the thumb:
+
+| Step | Largest | Below | Button |
+| --- | --- | --- | --- |
+| No file | What this does, in one sentence | | *Choose a file*, Android's own page for it |
+| A file | What it is: JanusOS or JBM, with its version | The watch it is made for, if it says so. The watch it goes to, a row that can be changed if there is more than one | *Load* |
+| Not such a file | That it cannot run from RAM, and why | | *Choose another file* |
+| The question | A sheet: what happens to the watch, in three short sentences | | *Load*, *Cancel* |
+| The number | Six digits, with a gap after the third | To be compared with the watch, and the seconds left | *Stop* |
+| Under way | The percent, in a ring | What is done now: restart, send, start | *Stop* |
+| The end | What runs now, or that it did not work | How the watch is now. If it failed, why, with the watch's own words if it has any | *Done*, or *Try again* |
+
+- A JanusOS that is made to be installed does from RAM what it always does. It is warned of and not refused, and it is
+  no step more. Of a program that nobody can tell this of nothing is said: only load files you trust.
+- The screen stays on while a program is sent. That needs no permission.
+- A reason that has no words of its own is shown by its name: here a developer reads it.
+- The capsule says meanwhile that the watch is in use for this, and leads back to the page.
+
 **Ringing.** While the watch looks for the phone, one page covers all others: which watch it is, and one
 large button, "Found it", for a hand that reaches under a cushion. The way back stops it as well. A tap
 beside the button does nothing.

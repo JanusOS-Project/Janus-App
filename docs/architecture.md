@@ -278,6 +278,132 @@ that is set to let no alarms through makes no sound, and the watch is told so.
 Disconnecting matters to more than the battery: the watch talks to one client at a
 time, and its web tools cannot reach it while the app does.
 
+## A program in RAM
+
+*This section is the design. The code follows it, and this line then goes.*
+
+For people who develop the watch's system. With the developer options on, the app loads a program into the RAM
+of a watch, and the watch runs it until its next restart. The Janus Boot Manager, JBM, takes it, over the serial
+service that the web page for updates uses as well. What is said there belongs to JanusOS and to the page's
+library. None of it is written a second time in Kotlin.
+
+```mermaid
+flowchart LR
+    screens["ui:screens: developer pages"] -->|FirmwareRunner| firmware
+    subgraph firmware["core:firmware, new"]
+        host["Host: events, clock, crypto"] <--> engine["QuickJS: the page's library"]
+    end
+    firmware -->|WatchLoan| watch["core:watch"]
+    firmware -->|SerialRadio| ble["platform:bluetooth"]
+    screens -->|AppSettings| store["platform:storage"]
+```
+
+| Part | Does | Knows nothing of |
+| --- | --- | --- |
+| `core:firmware` | Reads the file, runs the library in its engine, goes from the watch chosen to the end. Implements `FirmwareRunner` | Android, screens, the companion protocol |
+| `platform:bluetooth` | `SerialRadio`: which programs are near by, and a `PacketPipe` over the serial service, without a key | What is in a frame |
+| `core:watch` | `WatchLoan`: gives the radio away, and takes it back | What it was needed for |
+| `platform:storage` | `AppSettings`: whether the developer options are on | |
+| `ui:screens` | The pages, and the words for each reason | The library |
+| `app` | Android's page to pick a file, the service while a program is sent | |
+| `testing:fakes` | A watch with JBM and JanusOS on the serial service, with a script of what goes wrong | |
+
+The new interfaces are in `core:model`. `core:firmware` is plain Kotlin like the rest of `core`: the engine exists
+for a computer and for Android under one name, and Gradle takes the right one. So the library itself runs in
+`./gradlew check`. The module is called after all of its subject, as an update of the watch would need the same parts.
+
+### The library
+
+`webota/` holds a copy of the library, file by file as it is there, with the commit it came from and a checksum of
+each. `tools/webota.py` pulls and checks it as `spec.py` does the specification. What goes over the radio
+is recorded beside the library, and the recordings are copied too: a test plays all of them in the app's engine and
+compares each byte.
+
+- **Everything comes from outside.** The library uses the language and nothing else. The host gives it the time,
+  timers, inflating, random bytes and the cryptography. A key is a number to the script and stays in Kotlin, but for
+  what the library itself makes for one connection.
+- **One queue.** The script asks for the next event: connected, bytes, gone, a timer, stop, end. The order is certain,
+  and a test runs in virtual time. The engine does not return before each call it has made to Kotlin has, so the
+  last event has to be `end`.
+- **One thread.** The engine has a thread of its own, and every call into it begins there: it runs a script on
+  whatever thread calls it, not on the one it was made with. Its stack is limited to 256 KB and its memory to 64 MB.
+  A script that never ends is ended from outside. Its own time limit stays off, as it counts the waiting for the radio.
+- **One engine for one task.** Reading a file is one, running it another. Nothing is left over.
+
+### One owner of the radio
+
+A watch has one connection. `LiveWatchCenter` owns it, and nobody opens a second one behind its back. Whoever needs the
+radio borrows it: a loan is one more kind of work for the coroutine that owns the life of a connection.
+
+```mermaid
+sequenceDiagram
+    participant F as core:firmware
+    participant C as LiveWatchCenter
+    participant W as Watch
+    F->>C: borrow
+    C->>W: update.Begin, if connected and there
+    W->>C: key, address of JBM
+    C->>W: end of the session, disconnect
+    C->>F: the radio, and the key
+    F->>W: serial service, known by the key
+    F->>W: restart into JBM
+    F->>W: found again, known by the key: the program
+    W->>F: what runs now
+    F->>C: given back
+    C->>W: looks for the watch again
+```
+
+- While it is lent the link is `LinkState.Lent`. Nobody looks for the watch, waits for it or connects to it, so
+  the companion never meets JBM. The foreground service goes on.
+- Any wish of the user to `WatchCenter` meanwhile, such as to disconnect, ends the loan first as *Stop* does, and
+  is done then.
+- The loan ends however the task ends, also if it is cancelled. Without a known watch there is nothing to end or to look
+  for, and the loan is only the promise that nobody else begins.
+- The task belongs to the process and not to a page. To leave the page changes nothing.
+
+### Which watch, and who may
+
+The known watch, if it is connected. Else those that advertise the serial service under the name of JanusOS or of
+the Janus Boot Manager, to choose from. A watch without JanusOS is the case this is made for: it has no
+companion service, no key and perhaps a model that nobody knows yet, and none of that stands in the way.
+
+| The watch | Is allowed by |
+| --- | --- |
+| The known one, which gives the app a key | The number that was compared as it was paired. It asks nothing |
+| Any other, or if there is no key to be had | The number on both screens. After a refusal only the user begins again |
+
+JBM is looked for at the address that came with the key, else at the watch's own, else by its name alone. The
+library's proof says whether it is the watch it was. The key is in memory only, for one task, and in no log.
+
+While JanusOS was never installed, JBM answers at the watch's own address. The phone may have a key for that, from a
+JanusOS that ran from RAM before. What Android does with such a key when it connects to JBM without asking for
+encryption has to be seen on a device first. If it loses the key, nothing is lost: that one was good until the
+restart only.
+
+### How it ends
+
+The app says what runs and not what it has asked for: once the program is in, it waits until something answers on
+the serial service and asks it who it is.
+
+| End | The watch | The app then |
+| --- | --- | --- |
+| It runs | Runs the program from the file until its next restart | Says name and version, and gives the radio back |
+| Stopped, refused by JBM, or a bad package | In JBM's menu. Nothing has begun | Has JanusOS started again if it had been running, and says so |
+| The connection lost while sending | In JBM's menu, the half program thrown away | Connects once more to say how the watch is, and starts JanusOS as above |
+| Sent, and nothing answers within a minute | Not known. A restart brings back what is installed | Says just that |
+| Not allowed on the watch | As before | Says so, and does not ask again by itself |
+
+**The key of the companion.** Whether the phone is still known depends on the program, and the app does not guess:
+
+- JanusOS from RAM uses the storage of a watch on which JanusOS is installed, with its keys. The phone comes back
+  by itself.
+- On a watch where JanusOS never was installed it has no storage. It knows no phone, and forgets one that pairs with
+  it at the next restart.
+- `Info` says before any encryption whether the watch knows a phone. If it knows none and this phone has a key,
+  the app stops there. Otherwise Android up to 15 would throw away a key that is good again after the next
+  restart. The user is offered to pair again, as with any key that is refused. Until then the app looks again
+  every few minutes, and after the restart the old key works.
+
 ## Privacy
 
 The app has no network permission. The history stays on the phone, out of cloud
@@ -301,4 +427,8 @@ not in the history, not in a file, not in the log. It never reads a notification
 | Telling lyrics by how a title behaves | A list of players, or lyrics from the network | Players change, and the app has no network |
 | A number of a cover from its bytes | Counting | A watch never takes one for another after the app was started again |
 | A release that is shrunk, not obfuscated | Both | The source is public, and a stack trace stays readable |
+| The web page's library in a script engine | A second sender in Kotlin, or a hidden web view | One protocol, one place for its faults. A web view cannot be tested without a device, and dies when the system updates it |
+| `quickjs-kt` as the engine | Other wrappers, or our own around QuickJS | Modules and calls that wait work as the library needs them, and the same version runs on a computer. Our own would need a compiler for C in every build |
+| Cryptography, SHA-256 and inflating in Kotlin | In the script | The library takes them from outside anyway, and the system's are many times faster |
+| A loan of the radio | A second connection beside the companion's | The watch has one, and somebody has to know who begins |
 | No injection framework | Hilt, Koin | Ten objects |
