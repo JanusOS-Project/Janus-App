@@ -415,7 +415,13 @@ left with JanusOS from before 0.0.1 and with programs of others, which may run a
 with a JBM that answers where the phone was once paired. After three such refusals the app says so, `OLD_KEY`, and that
 the user has to remove the watch in Android's Bluetooth settings.
 
-This was seen in the emulator, with Android 16 and JBM and JanusOS in QEMU. Only a phone and a watch can show
+**A known risk: what Android remembers of an address.** If JBM ever answers at the address of the
+paired JanusOS, as it does when its record does not tell of a paired phone, Android keeps JBM's services for that
+address, and after the restart the app finds no companion service there. Nothing in the app clears what Android keeps,
+and no text of the app explains it.
+
+This was seen in the emulator, with Android 16 and JBM and JanusOS in QEMU. Only
+[a phone and a watch](testing.md#with-a-phone-and-a-watch) can show
 
 - whether Android 12 to 15 encrypts by itself as well. It drops a key that is refused. The next attempt then goes well,
   and a key that would be good again after the restart is lost,

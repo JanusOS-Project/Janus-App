@@ -8,6 +8,8 @@
 #   tools/e2e/run.py --serial emulator-5554 --apk app/build/outputs/apk/debug/app-debug.apk
 #   tools/e2e/run.py ... --player app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 #   tools/e2e/run.py ... --janusos ../JanusOS/build/phone
+#   tools/e2e/run.py ... --janusos ../JanusOS/build/phone --jbm ../JanusOS/build/jbm \
+#       --program ../JanusOS/build/ram program.zip
 #
 # Needs adb, and Bumble with grpcio-tools in the Python that runs it (requirements.txt).
 import argparse
@@ -133,9 +135,10 @@ class Phone:
         return name in bonds
 
     def lose_keys(self):
-        """All of them. The app may only drop a key after asking the user, so this goes behind its back."""
+        """All of them, and which services Android remembers of each watch, as when it is unpaired. The app may only drop
+        a key after asking the user, so this goes behind its back."""
         self.shell('cmd bluetooth_manager disable; cmd bluetooth_manager wait-for-state:STATE_OFF')
-        said = self.shell('su 0 sh -c "rm -f /data/misc/bluedroid/bt_config.*" && echo gone')
+        said = self.shell('su 0 sh -c "rm -f /data/misc/bluedroid/bt_config.* /data/misc/bluetooth/gatt_*" && echo gone')
         self.shell('cmd bluetooth_manager enable; cmd bluetooth_manager wait-for-state:STATE_ON')
         check('gone' in said, f'the old keys: {said}')
 
@@ -184,6 +187,14 @@ class Phone:
                          self.shell('cmd media_session volume --stream 3 --get'))
         return {'playing': playing, 'title': found[4], 'position': round(position),
                 'volume': round(100 * int(loud[1]) / int(loud[2]))}
+
+    def give(self, file, name):
+        """A file into the app's own directory, which only the debug build lets a shell do."""
+        there = f'/data/local/tmp/{name}'
+        self.run('push', str(file), there, timeout=120)
+        said = self.shell(f'chmod 644 {there}; run-as {self.app} sh -c "mkdir -p files; cp {there} files/ && echo done"; '
+                          f'rm {there}')
+        check('done' in said, f'the file: {said}')
 
     def open_app(self):
         self.shell(f'am start -W -n {self.app}/{CODE}.MainActivity')
@@ -256,8 +267,10 @@ class FakeWatch(Watch):
 class Test:
     """The steps, in the order they are written in. Each begins where the one before has ended."""
 
-    def __init__(self, phone, watch, apk, player=None):
-        self.phone, self.watch, self.apk, self.player = phone, watch, apk, player
+    def __init__(self, phone, watch, apk, player=None, package=None):
+        self.phone, self.watch, self.apk, self.player, self.package = phone, watch, apk, player, package
+        # Where a program out of the RAM has been
+        self.places = set()
 
     def pair(self):
         self.watch.quiet()
@@ -878,6 +891,143 @@ class Test:
         steps = f'{self.phone.call("state")["watch"]["steps"]:,} steps'
         self.phone.find(steps, lambda node: node.get('content-desc', '').startswith(steps))
 
+    def send_program(self, target):
+        """To the one near by that runs `target`, or to the paired one."""
+        def there(state):
+            return next((one for one in state['programs'] if (one.get('program') == target if target else one['known'])),
+                        None)
+        self.phone.give(self.package, 'program.zip')
+        self.phone.call('programs')
+        found = there(self.phone.until('a watch for the program', there, 40))
+        self.watch.quiet()
+        self.phone.call('firmware', f'{found["id"]} program.zip')
+        self.phone.call('programs', 'off')
+        return found
+
+    def run_ends(self, seconds=240):
+        state = self.phone.until('the end', lambda state: state['run']['step'] == 'Ended', seconds)
+        return state['run']
+
+    def under_way(self, percent, seconds=120):
+        return self.phone.until(f'{percent} % are sent', lambda state: state['run'].get('percent', 0) >= percent, seconds)
+
+    def runs_from_ram(self):
+        """The program that was sent, at an address that nobody has seen before."""
+        end = self.run_ends()
+        check(end.get('sent') and re.fullmatch(r'JANUS_OS \S+\+ram(trace)?', end['runs']), f'it runs: {end}')
+        check(self.watch.runs == 'PROGRAM', 'on the watch too')
+        place = self.watch.at['PROGRAM']
+        others = {self.watch.address, self.watch.at['BOOT_MANAGER'], *self.places}
+        check(place not in others, f'it is at {place}, and those are taken: {others}')
+        self.places.add(place)
+
+    def not_ours(self):
+        """Neither the boot manager nor the program out of the RAM knows a phone. Both keep off the address that this one
+        has a key for, and the app does not take them for its watch."""
+        check(self.watch.at['BOOT_MANAGER'] != self.watch.address, 'the boot manager is at an address of its own')
+        self.phone.link('Searching')
+        check(self.phone.bonded(self.watch.name), 'the key of the installed one is still there')
+
+    def installed_again(self, seconds=40):
+        """The app has found it by itself, with the key that both had, and has asked nobody."""
+        self.phone.link('Connected', seconds)
+        check((self.watch.runs, self.watch.at['JANUS_OS']) == ('JANUS_OS', self.watch.address), 'at its own address')
+        check(self.phone.bonded(self.watch.name) and not self.phone.dialog_is_open(), 'nobody pairs again')
+        self.same_history()
+
+    def the_same_number(self, asked):
+        """On the phone as on the watch."""
+        run = self.phone.until('a number', lambda state: 'number' in state['run'])['run']
+        check(run['number'] == asked, f'both show the same number: {run}, {asked}')
+
+    def step_a_program_from_the_menu_of_the_boot_manager(self):
+        """The app knows that watch as JanusOS alone, so its user compares a number. This is the first load of all: the
+        watch keeps the key of one for ten minutes, and after a restart it waits two for who has it, and asks nobody."""
+        if not self.watch.memory:
+            return
+        self.watch.do('menu')
+        self.send_program('BOOT_MANAGER')
+        self.the_same_number(self.watch.expect('asked', 40)['number'])
+        self.watch.do('allow')
+        self.runs_from_ram()
+        self.not_ours()
+
+    def over_a_program(self):
+        """Send another one while one runs, which gives way to the boot manager like an installed one."""
+        found = self.send_program('JANUS_OS')
+        check(found['id'] == self.watch.at['PROGRAM'] and not found['known'], f'it is another watch to the app: {found}')
+        self.the_same_number(self.watch.expect('number', 40)['number'])
+        self.watch.do('answer', yes=True)
+        self.watch.expect('starts', 40, program='BOOT_MANAGER')
+
+    def step_another_program_while_one_runs(self):
+        if not self.watch.memory:
+            return
+        self.over_a_program()
+        self.runs_from_ram()
+        self.not_ours()
+
+    def step_the_user_stops_another_program_while_one_runs(self):
+        """What was in the RAM is gone with the restart, so it is the installed one that comes back."""
+        if not self.watch.memory:
+            return
+        self.over_a_program()
+        self.under_way(20)
+        self.phone.call('firmware-stop')
+        end = self.run_ends(60)
+        check((end['problem'], end['watch']) == ('STOPPED', 'JANUS_OS_AGAIN'), f'JanusOS runs again: {end}')
+        self.installed_again()
+
+    def step_a_program_runs_from_ram(self):
+        """The phone is paired: JanusOS gives it the key of the serial service, and nobody is asked."""
+        if not self.watch.memory:
+            return
+        self.send_program(None)
+        self.watch.expect('starts', 40, program='BOOT_MANAGER')
+        self.under_way(5)
+        self.phone.link('Lent')
+        self.runs_from_ram()
+        self.not_ours()
+
+    def step_a_restart_brings_the_installed_one_back(self):
+        if not self.watch.memory:
+            return
+        self.watch.do('restart')
+        self.installed_again(60)
+
+    def step_the_user_stops_a_program(self):
+        if not self.watch.memory:
+            return
+        self.send_program(None)
+        self.under_way(20)
+        self.phone.call('firmware-stop')
+        end = self.run_ends(60)
+        check((end['problem'], end['watch']) == ('STOPPED', 'JANUS_OS_AGAIN'), f'JanusOS runs again: {end}')
+        self.installed_again()
+
+    def step_the_connection_goes_while_a_program_is_sent(self):
+        if not self.watch.memory:
+            return
+        self.send_program(None)
+        self.under_way(20)
+        self.watch.do('hide')
+        time.sleep(3)
+        self.watch.do('show')
+        end = self.run_ends(90)
+        check(end['problem'] == 'LOST' and end['watch'] == 'JANUS_OS_AGAIN', f'the app says what became of it: {end}')
+        self.installed_again()
+
+    def step_a_watch_with_the_boot_manager_alone(self):
+        """A new model, say. The phone does not know it, so its user compares a number."""
+        if not self.watch.memory:
+            return
+        self.phone.told('forget', seconds=20)
+        self.watch.do('remove')
+        self.send_program('BOOT_MANAGER')
+        self.the_same_number(self.watch.expect('asked', 40)['number'])
+        self.watch.do('allow')
+        self.runs_from_ram()
+
 
 def steps_of(test):
     """The methods step_* with their names, in the order they are written in."""
@@ -922,16 +1072,26 @@ def main():
     parser.add_argument('--hci', default='tcp-client:127.0.0.1:6402', help="netsim's port for a controller")
     parser.add_argument('--janusos', type=pathlib.Path, metavar='BUILD',
                         help='a build of JanusOS for QEMU with a radio, in place of the made-up watch')
+    parser.add_argument('--jbm', type=pathlib.Path, metavar='BUILD',
+                        help='a build of Janus Boot Manager for QEMU with a radio, for a watch with both')
+    parser.add_argument('--program', type=pathlib.Path, nargs=2, metavar=('BUILD', 'ZIP'),
+                        help='with --jbm: a build of JanusOS that runs from RAM, and the package of it')
     parser.add_argument('--reboot', action='store_true', help='restart the phone at the end, which takes minutes')
     options = parser.parse_args()
+    if (options.jbm is None) != (options.program is None) or (options.jbm and not options.janusos):
+        parser.error('--jbm and --program go together, and with --janusos')
     if options.janusos:
-        # Only this one needs QEMU
-        from qemuwatch import QemuWatch
-        watch = QemuWatch(options.janusos, options.hci.removeprefix('tcp-client:'))
+        # Only these need QEMU
+        from qemuwatch import QemuChain, QemuWatch
+        hci = options.hci.removeprefix('tcp-client:')
+        if options.jbm:
+            watch = QemuChain(options.janusos, options.jbm, options.program[0], hci)
+        else:
+            watch = QemuWatch(options.janusos, hci)
     else:
         watch = FakeWatch(options.hci)
     phone = Phone(options.serial)
-    test = Test(phone, watch, options.apk, options.player)
+    test = Test(phone, watch, options.apk, options.player, options.program and options.program[1])
     steps = steps_of(test)
     if options.reboot:
         steps.append(('the phone restarts', lambda: reboot(test)))

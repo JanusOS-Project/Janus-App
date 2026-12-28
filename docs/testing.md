@@ -177,6 +177,42 @@ nine minutes. This watch has a screen, so a finger and the crown also go over it
 Between the firmware and its controller sits a small relay, which can take the watch
 out of range: the emulator's radio has no way to do that from outside.
 
+### A program in RAM
+
+For [a program in RAM](architecture.md#a-program-in-ram) the watch also needs its boot manager. `--jbm` and
+`--program` give it one: after each reset the boot manager runs first, starts the JanusOS that is installed or
+shows its menu, and gives way to what it takes into the RAM. QEMU cannot run a program out of its own memory,
+so the test compares what came in with the build it is of, and starts that. It runs on the flash of the watch, and
+has to leave that as it was, to the last byte.
+
+The steps at the end then load the program from the installed JanusOS of the paired watch, from the menu of the
+boot manager, while another one runs, and on a watch that has the boot manager alone. They also restart the watch,
+stop a program on its way, and lose the connection. Each time the program has to be at an address that nobody has
+seen before, and the boot manager at one of its own while a phone is paired. Whenever the installed JanusOS runs
+again, the phone has to find it by itself, with the key it had. All that takes another eleven minutes.
+
+Build the three in the firmware's repository. The program is a RAM image, `docs/development/ram-image.md` there,
+whose version ends in `+ram`. [`log_ram.overlay`](../tools/e2e/log_ram.overlay) is for the key that passes from one
+program to the next, and the log level for the checksum of what came in. `keys.py` fetches SiFli's public example
+keys, without which there is no package:
+
+```sh
+radio=main/boards/mps2_radio
+kept="$PWD/$radio.overlay;$PWD/jbm/boards/mps2_chain.overlay;$HOME/janus-app/tools/e2e/log_ram.overlay"
+janusos=(-DEXTRA_CONF_FILE="$PWD/$radio.conf;$PWD/main/companion.conf" -DCONFIG_JANUS_LOGRAM=y)
+manager=(-DEXTRA_CONF_FILE="$PWD/jbm/boards/mps2_radio.conf" -DCONFIG_JANUS_LOGRAM=y -DCONFIG_JBM_RAM_LOG_LEVEL=4
+         -DCONFIG_JANUS_LINK_TEST_ANSWER=y -DCONFIG_BT_PERIPHERAL_PREFER_L2CAP_CPUP=y)
+board=mps2/an521/cpu0/janus
+west build -b $board -d build/phone main -- "${janusos[@]}" -DEXTRA_DTC_OVERLAY_FILE="$kept"
+west build -b $board -d build/jbm jbm -- "${manager[@]}" -DEXTRA_DTC_OVERLAY_FILE="$kept"
+west build -b $board -d build/ram main -- "${janusos[@]}" -DEXTRA_DTC_OVERLAY_FILE="$kept" \
+    -DJANUS_RAM_IMAGE=ON -DCONFIG_JANUS_VERSION='"0.9.0"'
+python3 -I tools/release/keys.py build/keys
+node tools/webota/mkpkg.mjs --ram build/ram/zephyr/zephyr.bin --keys build/keys -o program.zip
+```
+
+Then add `--jbm ~/janus/build/jbm --program ~/janus/build/ram ~/janus/program.zip` to the line above.
+
 ### Good to know
 
 netsim is one process for all emulators of a user, with one port (6402) where each
@@ -201,6 +237,27 @@ adb shell content call --uri content://io.github.troymitchell.janus.debug --meth
 What this cannot show: range, interference, battery life, the pairing dialogs of phone makers, what the
 players that people use write into a title, and how the glass feels in the hand. The emulator runs Android 16.
 What older versions do with a refused key is only played in the unit tests.
+
+## With a phone and a watch
+
+What no emulator shows of [a program in RAM](architecture.md#a-program-in-ram), in the order to do it. Nothing here
+writes to the flash of the watch. It takes a watch with JanusOS and the Janus Boot Manager of a release, and from the
+same release `janus-<model>-<version>-ram.zip`, or a RAM image of your own: `docs/development/ram-image.md` in the
+firmware's repository. Its version ends in `+ram`. Best is a phone with Android 16 and one with 12 to 15, each through
+all of it.
+
+| | Do | Look for |
+| --- | --- | --- |
+| 1 | Pair the watch. Turn on the developer options, open *Load a program into RAM* and choose the package, once from the downloads and once out of another app for files | Its version, the model by its name, and your watch as the one it goes to |
+| 2 | *Load*, and keep the phone in the hand | No number on either side. The percent goes on evenly, and the phone's screen stays on. Write down how long it takes. At the end the app and the watch say the same version |
+| 3 | Open Android's page for Bluetooth, then the app's first page | The watch is there once, and still paired. The app looks for it, and does not ask to pair again |
+| 4 | Restart the watch by its own menu | The installed JanusOS is back. The phone connects by itself, without a question, also with Android 12 to 15: that is where a good key may be lost |
+| 5 | Load it again. In the middle lock the phone for a while, then press *Stop* in the notification | It goes on behind the lock. After the stop JanusOS runs again on the watch, and the app says so |
+| 6 | Load it again. In the middle carry the watch out of range, and come back after half a minute | The app says that the connection was lost, and how the watch is. The watch shows the same |
+| 7 | Have the watch forget the phone, in its own settings, and leave the pairing in Android. Load the package | Android 16: the app says that Android still has a pairing, and what to do. Android 12 to 15: the next attempt gets through, with a number that is the same on both sides |
+| 8 | Pair again, and have the watch forget the phone again. Put the watch into its boot manager with the web page on a computer, then load to *Janus Boot Manager* in the list | Android asks a program for a key that has no code for keys. Either the connection holds and there is a number, or the app says the same as in 7. Nothing hangs |
+| 9 | Unpair the watch on both sides, and load the package by *About this app*. Refuse the number on the watch, then try again and allow it. Once it runs, load it again to that *JanusOS* and stop in the middle, then a third time to the end. Pair the phone with what runs, and restart the watch | After the refusal the app does not ask again by itself. After the stop it finds the installed JanusOS and says that it runs. What runs from RAM pairs as a new watch, and is gone with the restart. Once it is unpaired, the installed JanusOS pairs as ever |
+| 10 | Take a watch of a model that nobody knows, with the boot manager alone, and load a program made for it | The model as the package has it. A number, and the program runs. After a restart the watch is in its boot manager again |
 
 ## In continuous integration
 

@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/*
+ * For the builds of JanusOS and Janus Boot Manager that QemuChain in qemuwatch.py runs one after the other: the
+ * watch's log RAM, where the key of a client waits for the next program, in the part of the machine's memory that
+ * the bridge keeps in a file (--ram). docs/testing.md, "A program in RAM".
+ */
+
+/ {
+	log_ram: memory@80810000 {
+		reg = <0x80810000 DT_SIZE_K(68)>;
+	};
+};

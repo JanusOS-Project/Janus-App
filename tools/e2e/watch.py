@@ -23,6 +23,12 @@ class Watch(abc.ABC):
     # Whether it has a screen to look at and touch: look_at_player, texts, press, turn and
     # leave in qemuwatch.py
     screen = False
+    # Whether it takes a program into its RAM. It can then also be told `allow`, `menu` and `remove`, says `asked` and
+    # `starts`, and `runs` is what runs on it: JANUS_OS, which is installed, BOOT_MANAGER, or PROGRAM, out of the RAM.
+    # `at` has the address of each, as it was when it last ran
+    memory = False
+    runs = None
+    at = {}
     # What it has said, for whoever looks for a mistake
     log = ()
 
