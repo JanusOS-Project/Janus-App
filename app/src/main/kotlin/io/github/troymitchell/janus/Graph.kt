@@ -6,10 +6,14 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import io.github.troymitchell.janus.bluetooth.AndroidRadio
+import io.github.troymitchell.janus.bluetooth.AndroidSerialRadio
 import io.github.troymitchell.janus.bluetooth.SystemDialogs
+import io.github.troymitchell.janus.firmware.RamRunner
 import io.github.troymitchell.janus.media.AndroidPhoneMedia
 import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.ActivityHistory
+import io.github.troymitchell.janus.model.AppSettings
+import io.github.troymitchell.janus.model.FirmwareRunner
 import io.github.troymitchell.janus.model.WatchCenter
 import io.github.troymitchell.janus.model.WatchSnapshot
 import io.github.troymitchell.janus.storage.Storage
@@ -28,6 +32,8 @@ import kotlinx.coroutines.launch
 internal interface Graph {
     val center: WatchCenter
     val history: ActivityHistory
+    val settings: AppSettings
+    val firmware: FirmwareRunner
 
     /** The user lets the app see what this phone plays. */
     val musicAllowed: StateFlow<Boolean>
@@ -61,6 +67,16 @@ internal class LiveGraph(
         clock = AndroidPhoneClock(context),
         language = AndroidPhoneLanguage(context),
         visible = visible,
+        log = { Log.i(TAG, it) },
+    )
+
+    override val settings = storage.settings
+    override val firmware = RamRunner(
+        scope = scope,
+        center = center,
+        loan = center,
+        radio = AndroidSerialRadio(context, scope, radio),
+        clock = AndroidPhoneClock(context),
         log = { Log.i(TAG, it) },
     )
 

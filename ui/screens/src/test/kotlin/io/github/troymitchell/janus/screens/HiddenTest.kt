@@ -20,6 +20,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import io.github.troymitchell.janus.fakes.InMemoryAppSettings
+import io.github.troymitchell.janus.fakes.PlayFirmware
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.theme.JanusTheme
 import io.github.troymitchell.janus.model.Battery
@@ -53,6 +55,12 @@ private val Lacking = mapOf(
     "zh-rCN" to listOf("支持", "固件", "更新", "升级", "新版", "旧", "功能"),
 )
 
+/** What is behind the switch of the developer options. Off, nothing may tell it. */
+private val Behind = mapOf(
+    "en" to listOf("RAM", "program", "setup helper", "Boot Manager", "package"),
+    "zh-rCN" to listOf("RAM", "程序", "安装助手", "Boot Manager", "安装包"),
+)
+
 /** A major version that one of the two does not speak. Nothing works then, and the page for it says why. */
 private val Strangers = setOf(Problem.APP_TOO_OLD, Problem.WATCH_TOO_OLD)
 
@@ -68,6 +76,8 @@ class HiddenTest {
 
     private val back = DirectNavigationEventInput()
     private val access = PlayAccess()
+    private val settings = InMemoryAppSettings()
+    private val firmware = PlayFirmware()
     private val said = mutableMapOf<Route, Set<String>>()
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
@@ -81,7 +91,7 @@ class HiddenTest {
                 onDispose { dispatcher.removeInput(back) }
             }
             JanusTheme(false, GlassQuality.SOLID, motion = true) {
-                JanusContent(center, PlayHistory(), access) { Now }
+                JanusContent(center, PlayHistory(), settings, firmware, access) { Now }
             }
         }
         rule.waitForIdle()
@@ -163,6 +173,7 @@ class HiddenTest {
             Route.MUSIC to R.string.music,
             Route.PRIVACY to R.string.this_app_privacy,
             Route.LICENCES to R.string.this_app_licences,
+            Route.DEVELOPER to R.string.developer,
         )
         for ((route, title) in pages) {
             if (!open(text(title))) continue
@@ -176,6 +187,25 @@ class HiddenTest {
             goBack()
         }
         place(R.string.place_today)
+    }
+
+    /** The pages of the app itself, for who has no watch yet. */
+    private fun walkApp() {
+        rule.onAllNodesWithText(text(R.string.about_app)).onFirst().performClick()
+        rule.waitForIdle()
+        read(Route.APP)
+        val pages = mapOf(
+            Route.PRIVACY to R.string.this_app_privacy,
+            Route.LICENCES to R.string.this_app_licences,
+            Route.DEVELOPER to R.string.developer,
+        )
+        for ((route, title) in pages) {
+            assertTrue(open(text(title)))
+            unfold()
+            read(route)
+            goBack()
+        }
+        goBack()
     }
 
     /** All that can be with a known watch that is not under way: it would never come to rest. */
@@ -197,7 +227,9 @@ class HiddenTest {
         // The watch buzzes to be found, which every one can and somebody has just asked for
         val known = setOf(text(R.string.watch_finding), text(R.string.welcome_missing))
         for ((route, words) in said) {
-            for (word in Others.getValue(language) + Lacking.getValue(language)) {
+            // A licence speaks of programs
+            val behind = Behind.getValue(language).takeIf { route != Route.LICENCE }.orEmpty()
+            for (word in Others.getValue(language) + Lacking.getValue(language) + behind) {
                 val found = words.filter { it !in known && it.contains(word, ignoreCase = true) }
                 assertEquals("\"$word\" on $route", emptyList<String>(), found)
             }
@@ -217,8 +249,8 @@ class HiddenTest {
             rule.waitForIdle()
             walk()
         }
-        val before = setOf(Route.WELCOME, Route.FIND, Route.PAIRING)
-        assertEquals(Route.entries.toSet() - before - Route.MUSIC, said.keys)
+        val before = setOf(Route.WELCOME, Route.FIND, Route.PAIRING, Route.APP)
+        assertEquals(Route.entries.toSet() - before - Route.MUSIC - Route.FIRMWARE, said.keys)
         assertNothing(language)
     }
 
@@ -245,6 +277,19 @@ class HiddenTest {
     @Test
     fun `with a watch that has more the same way finds all of it, in Chinese`() = allWithTheOther("zh-rCN")
 
+    /** And a word that the page behind the switch does not have would prove nothing by not being elsewhere. */
+    private fun allBehind(language: String) {
+        RuntimeEnvironment.setQualifiers("+$language")
+        val page = R.string::class.java.fields.filter { it.name.startsWith("firmware") }.map { text(it.getInt(null)) }
+        for (word in Behind.getValue(language)) assertTrue(word, page.any { word in it })
+    }
+
+    @Test
+    fun `what is looked for is what the page of the options says`() = allBehind("en")
+
+    @Test
+    fun `what is looked for is what the page of the options says, in Chinese`() = allBehind("zh-rCN")
+
     /** Before there is a watch nobody knows what it will have. */
     private fun nothingBefore(language: String) {
         val center = PlayCenter()
@@ -259,6 +304,7 @@ class HiddenTest {
         }
         rule.runOnIdle { center.radio.value = RadioState.READY }
         rule.waitForIdle()
+        walkApp()
         rule.mainClock.autoAdvance = false
 
         // None of these comes to rest. The longest wait for a word is that for the place of Android's dialog

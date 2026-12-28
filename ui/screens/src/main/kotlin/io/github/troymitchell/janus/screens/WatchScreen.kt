@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -22,7 +21,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.troymitchell.janus.glass.control.BarAction
 import io.github.troymitchell.janus.glass.control.ConfirmSheet
-import io.github.troymitchell.janus.glass.control.FactRow
 import io.github.troymitchell.janus.glass.control.Group
 import io.github.troymitchell.janus.glass.control.LinkRow
 import io.github.troymitchell.janus.glass.control.SwitchRow
@@ -94,15 +92,22 @@ internal fun WatchScreen(
                 }
                 LinkRow(stringResource(R.string.watch_about), { onDetail(Route.ABOUT) })
             }
-            ThisApp(
-                condition != Condition.Off,
-                actions.connect,
-                feature(Ability.MEDIA, watch, condition),
-                music,
-                onNotifications,
-                onLanguage,
-                onDetail,
-            )
+            ThisApp(onNotifications, onLanguage, onDetail, title = stringResource(R.string.this_app)) {
+                SwitchRow(
+                    stringResource(R.string.watch_keep),
+                    condition != Condition.Off,
+                    actions.connect,
+                    note = stringResource(R.string.watch_keep_note),
+                )
+                val playing = feature(Ability.MEDIA, watch, condition)
+                if (playing.present) {
+                    FeatureRow(
+                        stringResource(R.string.music),
+                        playing,
+                        stringResource(if (music) R.string.music_on else R.string.music_off),
+                    ) { onDetail(Route.MUSIC) }
+                }
+            }
             Group {
                 LinkRow(stringResource(R.string.watch_unpair), { asking = true })
             }
@@ -133,34 +138,6 @@ private fun FeatureRow(title: String, feature: Feature, value: String? = null, o
         note = if (ready) null else stringResource(R.string.watch_away),
         enabled = ready,
     )
-}
-
-/** What belongs to the app. */
-@Composable
-private fun ThisApp(
-    keep: Boolean,
-    onKeep: (Boolean) -> Unit,
-    music: Feature,
-    musicAllowed: Boolean,
-    onNotifications: () -> Unit,
-    onLanguage: (() -> Unit)?,
-    onDetail: (Route) -> Unit,
-) = Group(title = stringResource(R.string.this_app)) {
-    val context = LocalContext.current
-    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-    SwitchRow(stringResource(R.string.watch_keep), keep, onKeep, note = stringResource(R.string.watch_keep_note))
-    if (music.present) {
-        FeatureRow(
-            stringResource(R.string.music),
-            music,
-            stringResource(if (musicAllowed) R.string.music_on else R.string.music_off),
-        ) { onDetail(Route.MUSIC) }
-    }
-    LinkRow(stringResource(R.string.this_app_notifications), onNotifications)
-    if (onLanguage != null) LinkRow(stringResource(R.string.this_app_language), onLanguage)
-    if (version != null) FactRow(stringResource(R.string.this_app_version), version)
-    LinkRow(stringResource(R.string.this_app_privacy), { onDetail(Route.PRIVACY) })
-    LinkRow(stringResource(R.string.this_app_licences), { onDetail(Route.LICENCES) })
 }
 
 /** The main action of this place. Only a connected watch can be asked to make itself heard. */

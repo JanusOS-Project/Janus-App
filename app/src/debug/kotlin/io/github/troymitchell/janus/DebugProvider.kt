@@ -7,6 +7,11 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import io.github.troymitchell.janus.model.DayPeriod
+import io.github.troymitchell.janus.model.FirmwareEnd
+import io.github.troymitchell.janus.model.FirmwareFile
+import io.github.troymitchell.janus.model.FirmwareRun
+import io.github.troymitchell.janus.model.FirmwareStep
+import io.github.troymitchell.janus.model.FirmwareTarget
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Outcome
@@ -14,6 +19,7 @@ import io.github.troymitchell.janus.model.PairingStep
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchSnapshot
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +44,14 @@ internal class DebugProvider : ContentProvider() {
 
     @Volatile
     private var found: List<FoundWatch> = emptyList()
+
+    private var seeking: Job? = null
+
+    @Volatile
+    private var around: List<FirmwareTarget> = emptyList()
+
+    @Volatile
+    private var file: FirmwareFile? = null
 
     @Volatile
     private var step: PairingStep? = null
@@ -107,6 +121,24 @@ internal class DebugProvider : ContentProvider() {
 
             "stop-ringing" -> center.stopRinging()
 
+            // What the page of the developer options does. The file is one in the app's own directory
+            "programs" -> {
+                seeking?.cancel()
+                around = emptyList()
+                seeking = if (arg == "off") null else scope.launch { graph.firmware.targets().collect { around = it } }
+            }
+
+            "firmware" -> {
+                val (target, name) = requireNotNull(arg).split(' ')
+                val from = around.first { it.id.value == target }
+                scope.launch {
+                    file = graph.firmware.read(File(requireNotNull(context).filesDir, name).readBytes())
+                    (file as? FirmwareFile.Program)?.let { graph.firmware.start(it, from) }
+                }
+            }
+
+            "firmware-stop" -> graph.firmware.stop()
+
             "history" -> scope.launch { days = read() }
 
             else -> throw IllegalArgumentException("no method $method")
@@ -143,6 +175,16 @@ internal class DebugProvider : ContentProvider() {
         .put("pairing", step?.let { (it as? PairingStep.Failed)?.problem?.name ?: it.title })
         .put("outcome", outcome)
         .put("days", days)
+        .put("file", (file as? FirmwareFile.Refused)?.why?.name)
+        .put("run", graph.firmware.run.value?.let(::json))
+        .put(
+            "programs",
+            JSONArray().apply {
+                around.forEach {
+                    put(JSONObject().put("id", it.id.value).put("program", it.program?.name).put("known", it.known))
+                }
+            },
+        )
         .put(
             "nearby",
             JSONArray().apply {
@@ -152,6 +194,27 @@ internal class DebugProvider : ContentProvider() {
 
     /** simpleName is another one in an optimised build. */
     private val Any.title get() = javaClass.name.substringAfterLast('$')
+
+    private fun json(run: FirmwareRun) = JSONObject().put("step", run.step.title).apply {
+        when (val step = run.step) {
+            is FirmwareStep.Comparing -> put("number", step.number)
+
+            is FirmwareStep.Sending -> put("percent", step.percent)
+
+            is FirmwareStep.Ended -> when (val end = step.end) {
+                is FirmwareEnd.Runs -> put("runs", "${end.program} ${end.version}").put("sent", end.sent)
+
+                is FirmwareEnd.Failed -> put(
+                    "problem",
+                    end.problem.name,
+                ).put("detail", end.detail).put("watch", end.watch.name)
+
+                FirmwareEnd.Silent -> put("problem", "SILENT")
+            }
+
+            else -> Unit
+        }
+    }
 
     private fun json(watch: WatchSnapshot) = JSONObject()
         .put("id", watch.identity.id.value)

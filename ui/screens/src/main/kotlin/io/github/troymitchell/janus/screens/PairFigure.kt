@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
@@ -96,7 +97,9 @@ internal fun PairFigure(
     val group = rememberGlassGroup()
     val colors = Janus.colors
     val screen = colors.solidGlass.copy(alpha = .62f * digits.coerceIn(0f, 1f))
-    Box(modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
+    // On a small phone the room around it goes to the words
+    val missing = (700.dp - LocalWindowInfo.current.containerDpSize.height).coerceIn(0.dp, 68.dp)
+    Box(modifier.fillMaxWidth().height(300.dp - missing), contentAlignment = Alignment.Center) {
         Spacer(
             Modifier.fillMaxSize().glassSource(source).drawBehind {
                 for (ring in 1..4) {

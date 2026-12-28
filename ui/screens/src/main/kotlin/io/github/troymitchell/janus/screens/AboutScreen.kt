@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +35,34 @@ import io.github.troymitchell.janus.glass.theme.Space
 import io.github.troymitchell.janus.glass.theme.continuousPath
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.LocalDate
+
+/** What belongs to the app. [watch] has the rows that go with a watch, and come first. */
+@Composable
+internal fun ThisApp(
+    onNotifications: () -> Unit,
+    onLanguage: (() -> Unit)?,
+    onDetail: (Route) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    watch: @Composable () -> Unit = {},
+) = Group(modifier, title) {
+    val context = LocalContext.current
+    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    watch()
+    LinkRow(stringResource(R.string.this_app_notifications), onNotifications)
+    if (onLanguage != null) LinkRow(stringResource(R.string.this_app_language), onLanguage)
+    if (version != null) FactRow(stringResource(R.string.this_app_version), version)
+    LinkRow(stringResource(R.string.this_app_privacy), { onDetail(Route.PRIVACY) })
+    LinkRow(stringResource(R.string.this_app_licences), { onDetail(Route.LICENCES) })
+    LinkRow(stringResource(R.string.developer), { onDetail(Route.DEVELOPER) })
+}
+
+/** The same rows for who has no watch yet. */
+@Composable
+internal fun AppScreen(onNotifications: () -> Unit, onLanguage: (() -> Unit)?, onDetail: (Route) -> Unit) =
+    Page(stringResource(R.string.about_app)) {
+        ThisApp(onNotifications, onLanguage, onDetail, Modifier.padding(top = Space.small))
+    }
 
 /** What the watch says of itself. */
 @Composable

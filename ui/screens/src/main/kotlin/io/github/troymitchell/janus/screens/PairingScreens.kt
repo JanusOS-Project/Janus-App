@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -87,6 +88,7 @@ import io.github.troymitchell.janus.glass.material.glassSource
 import io.github.troymitchell.janus.glass.material.rememberGlassGroup
 import io.github.troymitchell.janus.glass.material.rememberGlassSource
 import io.github.troymitchell.janus.glass.material.rememberGlassTouch
+import io.github.troymitchell.janus.glass.theme.Capsule
 import io.github.troymitchell.janus.glass.theme.Janus
 import io.github.troymitchell.janus.glass.theme.Space
 import io.github.troymitchell.janus.glass.theme.Springs
@@ -153,7 +155,13 @@ private fun Stage(
 }
 
 @Composable
-internal fun WelcomeScreen(view: PairingView.Welcome, radio: RadioState, onBegin: () -> Unit, onSettings: () -> Unit) {
+internal fun WelcomeScreen(
+    view: PairingView.Welcome,
+    radio: RadioState,
+    onBegin: () -> Unit,
+    onSettings: () -> Unit,
+    onApp: () -> Unit,
+) {
     val title = stringResource(R.string.welcome_title)
     Stage(
         title,
@@ -205,6 +213,14 @@ internal fun WelcomeScreen(view: PairingView.Welcome, radio: RadioState, onBegin
                     kind = ButtonKind.BEGIN,
                 )
             }
+            // Quiet: whoever has just come wants the button above
+            Box(
+                Modifier.align(
+                    Alignment.CenterHorizontally,
+                ).clip(Capsule).clickable(role = Role.Button, onClick = onApp)
+                    .heightIn(min = Space.target).padding(horizontal = Space.margin),
+                contentAlignment = Alignment.Center,
+            ) { Text(stringResource(R.string.about_app), Modifier.inSky(), Janus.type.label, Janus.colors.quiet) }
         },
     )
 }

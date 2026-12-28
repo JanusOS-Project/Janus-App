@@ -20,6 +20,9 @@ and what there is has its own small class.
 | `src/debug/` | The demo mode, and for scripts over adb `DebugProvider` and `SystemLanguage` |
 
 - No logic of the watch here. If a class needs a watch to be tested, it belongs elsewhere.
+- The release has the engine for scripts for the processors of phones and of the emulator alone (`abiFilters`). It is
+  native code that belongs to a library, and Gradle packs it for all it was built for otherwise. `WithoutSymbols`
+  takes out what only a debugger reads: to read a crash inside the engine, take the library's own file.
 - The service holds no connection. It keeps the process alive for the one in `core:watch`.
 - A permission is a decision for the user: `permissions.txt` has the whole list of both variants, and
   `ManifestTest` compares it. The app has no `INTERNET`, and no full-screen intent. The access to

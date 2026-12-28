@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.round
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.test.core.app.ApplicationProvider
+import io.github.troymitchell.janus.fakes.InMemoryAppSettings
+import io.github.troymitchell.janus.fakes.PlayFirmware
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.theme.JanusTheme
 import io.github.troymitchell.janus.model.Ability
@@ -92,6 +94,8 @@ class ScreensTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var access = PlayAccess()
+    private val settings = InMemoryAppSettings()
+    private val firmware = PlayFirmware()
     private val back = DirectNavigationEventInput()
     private lateinit var view: View
 
@@ -108,7 +112,9 @@ class ScreensTest {
             onDispose { dispatcher.removeInput(back) }
         }
         view = LocalView.current
-        JanusTheme(dark, GlassQuality.LENS, motion = true) { JanusContent(center, history, access) { now } }
+        JanusTheme(dark, GlassQuality.LENS, motion = true) {
+            JanusContent(center, history, settings, firmware, access) { now }
+        }
     }
 
     private fun tap(text: String) {
@@ -240,6 +246,7 @@ class ScreensTest {
             hasText("Version") and hasText("1.2.3"),
             hasText("Privacy"),
             hasText("Licences"),
+            hasText("Developer options"),
             hasText("Unpair"),
         )
         val tops = rows.map(::top)

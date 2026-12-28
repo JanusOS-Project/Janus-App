@@ -11,8 +11,9 @@ For tests, for previews and for the demo mode of a debug build. No release conta
 | `FakePhoneClock` | A clock that goes with virtual time, and a phone that sleeps |
 | `FakePhoneLanguage` | What the phone speaks, and a change of it that nobody tells of |
 | `FakePhoneMedia` | A player on the phone, and whether the app may see it |
-| `InMemoryHistoryStore`, `InMemoryKnownWatchStore` | Stores, and the rule the real ones are compared with |
+| `InMemoryHistoryStore`, `InMemoryKnownWatchStore`, `InMemoryAppSettings` | Stores, and the rule the real ones are compared with |
 | `PlayWatchCenter` | A `WatchCenter` that plays a scene for screens, without any protocol |
+| `PlayFirmware` | A `FirmwareRunner` whose steps are set by whoever shows them, with those worth a picture by name |
 | `PlayScene` | The scenes by name: `PlayScene.named` |
 
 - `FakeWatch` does what the [specification](../../spec/protocol.md) says, also where that is a

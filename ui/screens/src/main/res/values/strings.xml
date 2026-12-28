@@ -230,6 +230,83 @@
     <!-- Above the text of a licence -->
     <string name="licence_words">Licence, word for word</string>
 
+    <!-- The app's own page for who has no watch yet, a quiet link on the first page -->
+    <string name="about_app">About this app</string>
+
+    <!-- Developer options. Everybody sees the row and the switch: neither says what is behind it -->
+    <string name="developer">Developer options</string>
+    <string name="developer_use">Use developer options</string>
+    <string name="developer_note">For people who work on the watch\'s system</string>
+
+    <!-- Load a program into RAM. Only with the developer options on. The words are those of the web page: page/texts in
+         janus-webota, "start.ram" and "ram-". Janus Boot Manager is its setup helper -->
+    <string name="firmware">Load a program into RAM</string>
+    <string name="firmware_what">It runs until the watch restarts. What is installed on the watch is not changed.</string>
+    <string name="firmware_pick">Choose a file</string>
+    <string name="firmware_pick_other">Choose another file</string>
+    <string name="firmware_reading">Reading the file</string>
+    <!-- In place of the name of a program that has none -->
+    <string name="firmware_unknown">Unknown program</string>
+    <!-- Before the model of a watch -->
+    <string name="firmware_made_for">Made for</string>
+    <string name="firmware_on">Which watch</string>
+    <string name="firmware_none">It has to run JanusOS or its setup helper, Janus Boot Manager, and be free of other devices.</string>
+    <string name="firmware_run">Load</string>
+    <!-- "Load JanusOS 0.0.1?" -->
+    <string name="firmware_ask">Load %1$s?</string>
+    <string name="firmware_ask_text">It is not installed, and gone after a restart. Only load files you trust.\n\nIt has to be made for this watch. The watch restarts now and loses what is in its RAM.</string>
+    <!-- Beside such a JanusOS, and before the question about it -->
+    <string name="firmware_changes">This JanusOS is made to be installed, not to run from RAM. It can change the settings and the system on the watch.</string>
+    <!-- Why a file cannot be run -->
+    <string name="firmware_no">This file can\'t run from RAM</string>
+    <string name="firmware_no_unreadable">The file could not be read.</string>
+    <string name="firmware_no_package">There is no program for RAM in it.</string>
+    <string name="firmware_no_broken">The file is incomplete or damaged. Get it again.</string>
+    <string name="firmware_no_install">This is a package to be installed. The setup web page does that.</string>
+    <string name="firmware_no_large">It is larger than the RAM of any watch.</string>
+    <!-- What is under way -->
+    <string name="firmware_compare_text">Then allow it on the watch.</string>
+    <plurals name="firmware_seconds">
+        <item quantity="one">%1$s second left</item>
+        <item quantity="other">%1$s seconds left</item>
+    </plurals>
+    <string name="firmware_restarting">The watch restarts into its setup helper</string>
+    <string name="firmware_sending">Sending</string>
+    <string name="firmware_starting">The watch starts the program</string>
+    <!-- While all is there and nothing answers yet: the button that ends the waiting, not the program -->
+    <string name="firmware_stop_waiting">Stop waiting</string>
+    <string name="firmware_returning">Bringing the watch back</string>
+    <!-- The end. "JanusOS 0.0.1 is running" -->
+    <string name="firmware_runs">%1$s is running</string>
+    <string name="firmware_runs_text">Until the watch restarts.</string>
+    <!-- Only if this phone has a paired watch -->
+    <string name="firmware_runs_known">After that this phone finds its paired watch again. If you unpair it to pair with what runs now, the installed JanusOS has to be paired again too.</string>
+    <string name="firmware_other_text">That is not what was in the file. It may have crashed as it started.</string>
+    <string name="firmware_silent">Sent, but without an answer</string>
+    <string name="firmware_silent_text">What the watch runs now is not known. Have a look at it. A restart brings back what is installed.</string>
+    <string name="firmware_stopped">Stopped</string>
+    <string name="firmware_done">Done</string>
+    <!-- Why it did not work. How the watch is follows as another sentence -->
+    <string name="firmware_refused">It was not allowed on the watch.</string>
+    <string name="firmware_nobody">Nobody answered on the watch.</string>
+    <string name="firmware_waiting">Waiting for the watch</string>
+    <!-- While the app waits by itself, for half a minute at most -->
+    <string name="firmware_waiting_text">The watch is busy. Close what is open on it, or wait a moment.</string>
+    <!-- After that. Two minutes is how long a watch that was just used for this may take nobody else -->
+    <string name="firmware_busy">The watch is busy. Close what is open on it, or try again in two minutes.</string>
+    <string name="firmware_not_reached">The watch was not found.</string>
+    <string name="firmware_old_key">What runs on the watch does not know this phone, but Android still has a pairing for it. Restart the watch. If that does not help, remove it in Android\'s Bluetooth settings.</string>
+    <string name="firmware_lost">The connection was lost.</string>
+    <string name="firmware_other_model">This program is for another model.</string>
+    <string name="firmware_not_offered">The setup helper on this watch cannot load programs.</string>
+    <string name="firmware_not_taken">The watch did not take this program.</string>
+    <string name="firmware_not_trusted">That may not have been your watch.</string>
+    <!-- How the watch is after it did not work -->
+    <string name="firmware_after_before">Nothing was done to the watch.</string>
+    <string name="firmware_after_janus">The watch runs JanusOS again.</string>
+    <string name="firmware_after_menu">The watch waits in its setup helper.</string>
+    <string name="firmware_after_unknown">How the watch is now is not known. A restart brings back what is installed.</string>
+
     <!-- The watch looks for the phone -->
     <string name="ring_title">Here I am</string>
     <string name="ring_text">%1$s is looking for this phone.</string>

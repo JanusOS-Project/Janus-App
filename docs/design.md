@@ -539,6 +539,7 @@ The small icons are in `Symbols`, drawn for this app.
 ```mermaid
 flowchart LR
     Welcome --> Find --> Compare --> Today
+    Welcome --> App["About this app"]
     Today <--> Activity
     Today <--> Watch
     Watch --> Settings
@@ -546,6 +547,10 @@ flowchart LR
     Watch --> Music["Music on your watch"]
     Watch --> Privacy
     Watch --> Licences
+    Watch --> Developer["Developer options"]
+    App --> Privacy
+    App --> Licences
+    App --> Developer
 ```
 
 **The two and the sun.** Phone and watch are two pieces of glass in front of a rising
@@ -583,7 +588,7 @@ it. Below are two groups, and their headings say whose the thing is that one cha
 | Group | Rows |
 | --- | --- |
 | Watch | Settings, About this watch |
-| This app | Stay connected, Music on your watch, Notifications, Language, Version, Privacy, Licences |
+| This app | Stay connected, Music on your watch, Notifications, Language, Version, Privacy, Licences, Developer options |
 
 Last and apart, without a heading: unpair.
 
@@ -649,29 +654,39 @@ user's language, and has every licence in full, word for word and in English, th
 counts. The texts were broken into lines for a terminal. Here they are paragraphs of the body size, so
 that they can be read at 200 % too. The way back leads to the list.
 
-**Developer options.** *The design. The code follows it, and this line then goes.* A row at the end of
-the app's group, for whoever makes the watch's software. Its page has one switch, off at first, with one sentence that
-says who it is for and nothing of what is behind it. While it is off there is no other trace, on no page. On, a
-row *Load a program into RAM* stands below it. It is one page with two ways in: the first page has *About this app*
-for everyone, a quiet link below everything else, with the same group behind it. Whoever has no watch yet gets there.
+**About this app.** What of the app's group does not need a watch, on a page of its own: notifications, language,
+version, privacy, licences, developer options. The way there is a quiet link on the first page, below everything
+else. On a small phone the two figures of that page stand lower, so that all of its text has room above the link.
 
-**Load a program into RAM.** One page that goes from step to step, with one button at the thumb:
+**Developer options.** The last row of the app's group, for whoever makes the watch's software. Its page has one
+switch, off at first, with one sentence that says who it is for and nothing of what is behind it. While it is off
+there is no other trace, on no page. On, a row *Load a program into RAM* stands below it. Whoever turns it off
+while a program is loaded stops that too. It is one page with two ways in, by *About this app* and by the watch:
+who has no watch yet, or one that knows no JanusOS, needs it most.
+
+**Load a program into RAM.** One page that goes from step to step, with its buttons at the thumb. The web page does the
+same, and the words are the same: a program is *loaded*, and what takes it is the watch's *setup helper*. *Janus Boot
+Manager* is the name of a program or of a watch that is looked for, and is said there alone.
 
 | Step | Largest | Below | Button |
 | --- | --- | --- | --- |
-| No file | What this does, in one sentence | | *Choose a file*, Android's own page for it |
-| A file | What it is: JanusOS or JBM, with its version | The watch it is made for, if it says so. The watch it goes to, a row that can be changed if there is more than one | *Load* |
-| Not such a file | That it cannot run from RAM, and why | | *Choose another file* |
-| The question | A sheet: the watch restarts and loses what is in its RAM, and the phone may have to pair again | *It is not installed, and gone after a restart. Only load files you trust.* | *Load*, *Cancel* |
-| The number | Six digits, with a gap after the third | To be compared with the watch, and the seconds left | *Stop* |
-| Under way | The percent, in a ring | What is done now: restart, send, start | *Stop* |
-| The end | What runs now, or that it did not work | How the watch is now. If it failed, why, with the watch's own words if it has any | *Done*, or *Try again* |
+| No file | How long the program runs, and that what is installed stays | | *Choose a file*, Android's own page for it |
+| Not such a file | That it cannot run from RAM | Why, in one sentence | *Choose another file* |
+| A file | What it is: JanusOS or Janus Boot Manager, with its version | The model it is made for by its name, if the file says so. The watch it goes to, a row that opens if there is more than one. With a sign, that a JanusOS which is made to be installed can change the settings and the system | *Load* |
+| The question, a sheet | *Load JanusOS 0.0.1?* | *It is not installed, and gone after a restart. Only load files you trust.* Then that it has to be made for this watch, and that the watch restarts now and loses what is in its RAM. Before all that, once more, what a JanusOS that is made to be installed can change | *Load*, *Cancel* |
+| The number | Six digits in the ring, with a gap after the third, and the ring is the time left | That it has to be the same on the watch, and to be allowed there | *Stop* |
+| Under way | The percent, in the ring | What is done now. If the watch is busy, what its user can do about it | *Stop*. Once all is sent nothing can be taken back, and it is *Stop waiting* |
+| It runs | The full ring, in green | What runs, and until when. With a paired watch: that the phone finds it again after that, and what pairing with this one would cost. Not with a JanusOS that is made to be installed: it has the address and the keys of the installed one, and is the paired watch to the phone | *Done* |
+| It did not work | The ring, empty, with a sign | What happened, then why, with the watch's own words if it has any, then how the watch is now | *Try again*, *Done* |
 
 - A JanusOS that is made to be installed does from RAM what it always does. It is warned of and not refused, and it is
   no step more. Of a program that nobody can tell this of nothing is said: only load files you trust.
 - The screen stays on while a program is sent. That needs no permission.
+- Each end says how the watch is. If the app does not know, it says so, and that a restart brings back what is
+  installed: that is always true.
 - A reason that has no words of its own is shown by its name: here a developer reads it.
-- The capsule says meanwhile that the watch is in use for this, and leads back to the page.
+- The capsule says meanwhile that the watch is in use for this, and leads back to the page. In another app the
+  notification does, with a button to stop.
 
 **Ringing.** While the watch looks for the phone, one page covers all others: which watch it is, and one
 large button, "Found it", for a hand that reaches under a cushion. The way back stops it as well. A tap

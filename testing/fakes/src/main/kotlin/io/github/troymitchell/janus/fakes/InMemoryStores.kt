@@ -2,6 +2,7 @@
 package io.github.troymitchell.janus.fakes
 
 import io.github.troymitchell.janus.model.ActivityHistory
+import io.github.troymitchell.janus.model.AppSettings
 import io.github.troymitchell.janus.model.DaySteps
 import io.github.troymitchell.janus.model.HistoryCursor
 import io.github.troymitchell.janus.model.HistoryStore
@@ -16,6 +17,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+
+/** The settings of the app, gone with the process. */
+class InMemoryAppSettings(developer: Boolean = false) : AppSettings {
+    override val developer = MutableStateFlow(developer)
+
+    override suspend fun setDeveloper(on: Boolean) {
+        developer.value = on
+    }
+}
 
 /** The rule for days and hours in a few lines, to compare a real store with. */
 class InMemoryHistoryStore : HistoryStore {

@@ -49,7 +49,7 @@ internal class MainActivity : ComponentActivity() {
                 graph.awaitReady()
                 value = true
             }
-            if (ready) JanusApp(graph.center, graph.history, questions)
+            if (ready) JanusApp(graph.center, graph.history, graph.settings, graph.firmware, questions)
         }
     }
 }

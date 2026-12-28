@@ -231,5 +231,41 @@
     "libraries": [
       "org.jspecify:jspecify"
     ]
+  },
+  {
+    "name": "quickjs-kt",
+    "licence": "Apache License 2.0",
+    "notices": [
+      "Copyright 2015 Anton Lopyrev"
+    ],
+    "texts": [
+      "Apache-2.0"
+    ],
+    "libraries": [
+      "io.github.dokar3:quickjs-kt-android"
+    ]
+  },
+  {
+    "name": "QuickJS",
+    "licence": "MIT License",
+    "notices": [
+      "Copyright (c) 2017-2025 Fabrice Bellard",
+      "Copyright (c) 2017-2025 Charlie Gordon"
+    ],
+    "texts": [
+      "MIT-QuickJS"
+    ],
+    "within": "io.github.dokar3:quickjs-kt-android"
+  },
+  {
+    "name": "c-vector",
+    "licence": "MIT License",
+    "notices": [
+      "Copyright (c) 2015 Evan Teran"
+    ],
+    "texts": [
+      "MIT-c-vector"
+    ],
+    "within": "io.github.dokar3:quickjs-kt-android"
   }
 ]

@@ -85,6 +85,10 @@ one without `--es state`, `no-watch`, `bluetooth-off`, `not-allowed`, `no-blueto
 knows. `plain` and `plain-searching` have nothing of what only some watches have: no music, quiet hours, choice
 of vibration or reminder to get up. `not-heard` is known, but has not said yet what it has.
 
+`--es firmware sending` adds the developer options, with a [program for the watch's
+RAM](architecture.md#a-program-in-ram) in that step of its way. The names of the steps are in
+`PlayFirmware.named`.
+
 `./gradlew :app:connectedDebugAndroidTest` opens the app this way on a device, and answers the
 system's questions for permissions and for Bluetooth. It installs the app afresh and
 removes it at the end. With more than one device online it runs on all of them, also those that

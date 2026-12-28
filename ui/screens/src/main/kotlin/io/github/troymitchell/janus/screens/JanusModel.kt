@@ -4,9 +4,11 @@ package io.github.troymitchell.janus.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.troymitchell.janus.model.ActivityHistory
+import io.github.troymitchell.janus.model.AppSettings
+import io.github.troymitchell.janus.model.FirmwareRunner
 import io.github.troymitchell.janus.model.HourSteps
 import io.github.troymitchell.janus.model.WatchCenter
-import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,12 +22,19 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Owns the state holders for as long as the activity is there, also while it is made anew. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class JanusModel(val center: WatchCenter, history: ActivityHistory, day: LocalDate) : ViewModel() {
+internal class JanusModel(
+    val center: WatchCenter,
+    history: ActivityHistory,
+    settings: AppSettings,
+    runner: FirmwareRunner,
+    now: () -> ZonedDateTime,
+) : ViewModel() {
     /** The day on the phone. The interface moves it on at midnight. */
-    val today = MutableStateFlow(day)
+    val today = MutableStateFlow(now().toLocalDate())
 
     val pairing = PairingModel(center, viewModelScope)
     val watch = WatchModel(center, viewModelScope)
+    val firmware = FirmwareModel(settings, runner, viewModelScope) { now().toInstant() }
     val activity = ActivityModel(history, today, { WeekFields.of(Locale.getDefault()).firstDayOfWeek }, viewModelScope)
 
     /** The hours of the day the watch shows. */

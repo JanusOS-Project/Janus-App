@@ -395,7 +395,8 @@ companion service, no key and perhaps a model that nobody knows yet, and none of
 
 After each restart the watch is another device to Android, or may be. JBM is looked for at the address that came with
 the key, else at the watch's own, and after 12 s by its name alone, but never at a place where another watch was before
-the restart. The key is in memory only, for one task, and in no log.
+the restart. The key is in memory only, for one task, and in no log. So a second load right after a first may find the
+watch busy: for two minutes after a restart it lets in only whoever has the key it kept, and the app no longer does.
 
 **What was sent has an address of its own.** JanusOS built for RAM answers at one that is new at each of its starts,
 and JBM after it at its second. So from the moment all of the program is there, no address says anything. The app

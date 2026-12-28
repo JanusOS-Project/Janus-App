@@ -18,6 +18,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import io.github.troymitchell.janus.fakes.InMemoryAppSettings
+import io.github.troymitchell.janus.fakes.PlayFirmware
 import io.github.troymitchell.janus.glass.figure.LocalSkyWords
 import io.github.troymitchell.janus.glass.figure.SkyWords
 import io.github.troymitchell.janus.glass.material.GlassQuality
@@ -51,10 +53,10 @@ class BeginTest {
 
     private val pages: Map<String, @Composable () -> Unit> = buildMap {
         RadioState.entries.forEach { radio ->
-            put("welcome, $radio", { WelcomeScreen(PairingView.Welcome(), radio, {}, {}) })
+            put("welcome, $radio", { WelcomeScreen(PairingView.Welcome(), radio, {}, {}, {}) })
         }
         put("welcome, refused", {
-            WelcomeScreen(PairingView.Welcome(refused = true, blocked = true), RadioState.NOT_ALLOWED, {}, {})
+            WelcomeScreen(PairingView.Welcome(refused = true, blocked = true), RadioState.NOT_ALLOWED, {}, {}, {})
         })
         put("find, nothing", { FindScreen(emptyList(), RadioState.READY, {}, {}, {}) })
         put("find", { FindScreen(watches, RadioState.READY, {}, {}, {}) })
@@ -141,7 +143,7 @@ class BeginTest {
         rule.setContent {
             view = LocalView.current
             JanusTheme(dark = true, GlassQuality.LENS, motion = true) {
-                JanusContent(PlayCenter(), PlayHistory(), PlayAccess()) { Now }
+                JanusContent(PlayCenter(), PlayHistory(), InMemoryAppSettings(), PlayFirmware(), PlayAccess()) { Now }
             }
         }
         rule.waitForIdle()

@@ -201,6 +201,65 @@
     <string name="licence_libraries">开源库</string>
     <string name="licence_words">许可证原文（英文）</string>
 
+    <string name="about_app">关于 App</string>
+
+    <string name="developer">开发者选项</string>
+    <string name="developer_use">使用开发者选项</string>
+    <string name="developer_note">给开发手表系统的人用</string>
+
+    <string name="firmware">从 RAM 加载程序</string>
+    <string name="firmware_what">它一直运行到手表重启，手表上装好的系统不变。</string>
+    <string name="firmware_pick">选择文件</string>
+    <string name="firmware_pick_other">换一个文件</string>
+    <string name="firmware_reading">正在读取文件</string>
+    <string name="firmware_unknown">未知程序</string>
+    <string name="firmware_made_for">适用型号</string>
+    <string name="firmware_on">哪块手表</string>
+    <string name="firmware_none">手表需要运行着 JanusOS 或安装助手（Janus Boot Manager），并且没有连接其他设备。</string>
+    <string name="firmware_run">加载</string>
+    <string name="firmware_ask">加载 %1$s？</string>
+    <string name="firmware_ask_text">程序不会装进手表，重启后就没有了。只加载来源可信的文件。\n\n程序必须是给这块手表做的。手表会马上重启，RAM 里现有的内容会丢失。</string>
+    <string name="firmware_changes">这个 JanusOS 是安装用的版本，不是 RAM 版。它运行时可能改动手表上的设置和系统。</string>
+    <string name="firmware_no">这个文件不能从 RAM 运行</string>
+    <string name="firmware_no_unreadable">无法读取这个文件。</string>
+    <string name="firmware_no_package">文件里没有能从 RAM 运行的程序。</string>
+    <string name="firmware_no_broken">文件不完整或已损坏，请重新获取。</string>
+    <string name="firmware_no_install">这是安装包，请在安装网页上使用。</string>
+    <string name="firmware_no_large">它比任何手表的 RAM 都大。</string>
+    <string name="firmware_compare_text">一致的话，在手表上允许。</string>
+    <plurals name="firmware_seconds">
+        <item quantity="other">还剩 %1$s 秒</item>
+    </plurals>
+    <string name="firmware_restarting">手表正在重启到安装助手</string>
+    <string name="firmware_sending">正在发送</string>
+    <string name="firmware_starting">手表正在启动程序</string>
+    <string name="firmware_stop_waiting">不再等待</string>
+    <string name="firmware_returning">正在让手表恢复原样</string>
+    <string name="firmware_runs">%1$s 正在运行</string>
+    <string name="firmware_runs_text">直到手表重启。</string>
+    <string name="firmware_runs_known">重启后，手机会自动找到已配对的手表。如果现在取消配对，改和这个程序配对，重启后还要和装好的 JanusOS 重新配对。</string>
+    <string name="firmware_other_text">这不是文件里的程序，那个程序可能一启动就崩溃了。</string>
+    <string name="firmware_silent">已发送，但没有收到回应</string>
+    <string name="firmware_silent_text">不知道手表现在运行的是什么，请看一下手表。重启后会回到手表上装好的系统。</string>
+    <string name="firmware_stopped">已停止</string>
+    <string name="firmware_done">完成</string>
+    <string name="firmware_refused">手表上没有允许。</string>
+    <string name="firmware_nobody">手表上没有人回应。</string>
+    <string name="firmware_waiting">等待手表</string>
+    <string name="firmware_waiting_text">手表正忙。请关闭手表上打开的内容，或稍等片刻。</string>
+    <string name="firmware_busy">手表正忙。请关闭手表上打开的内容，或过两分钟再试。</string>
+    <string name="firmware_not_reached">没有找到手表。</string>
+    <string name="firmware_old_key">手表上运行的程序不认识这部手机，但 Android 还留着配对记录。先重启手表。如果还不行，请在 Android 的蓝牙设置里移除这块手表。</string>
+    <string name="firmware_lost">连接断开了。</string>
+    <string name="firmware_other_model">这个程序是给另一款手表的。</string>
+    <string name="firmware_not_offered">这块手表上的安装助手不能加载程序。</string>
+    <string name="firmware_not_taken">手表没有收下这个程序。</string>
+    <string name="firmware_not_trusted">连上的可能不是你的手表。</string>
+    <string name="firmware_after_before">手表没有任何变化。</string>
+    <string name="firmware_after_janus">手表已经重新运行 JanusOS。</string>
+    <string name="firmware_after_menu">手表停在安装助手里。</string>
+    <string name="firmware_after_unknown">不知道手表现在的状态。重启后会回到手表上装好的系统。</string>
+
     <string name="ring_title">我在这里</string>
     <string name="ring_text">%1$s 正在找这部手机。</string>
     <string name="ring_stop">找到了</string>
