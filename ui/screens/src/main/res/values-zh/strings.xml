@@ -11,7 +11,7 @@
     <string name="action_pair">配对</string>
 
     <string name="welcome_title">手表和手机，从此同行。</string>
-    <string name="welcome_text">Janus 帮手表对时，步数只留在这部手机上。</string>
+    <string name="welcome_text">数据只留在手机和手表里，不用注册，也不上传。</string>
     <string name="welcome_find">查找我的手表</string>
     <string name="welcome_permission">系统会询问“附近的设备”，Janus 只用它来找你的手表。</string>
     <string name="welcome_refused">没有这项权限，Janus 找不到手表。</string>

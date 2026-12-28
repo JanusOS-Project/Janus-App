@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -159,7 +160,13 @@ internal fun WelcomeScreen(view: PairingView.Welcome, radio: RadioState, onBegin
         figure = { PairFigure(Together.TOUCHING) },
         words = {
             Text(title, Modifier.semantics { heading() }.inSky(), Janus.type.title)
-            Text(stringResource(R.string.welcome_text), Modifier.inSky(), color = Janus.colors.quiet)
+            // Lines of like length: as a paragraph the Chinese text ends with one character alone
+            Text(
+                stringResource(R.string.welcome_text),
+                Modifier.inSky(),
+                Janus.type.body.copy(lineBreak = LineBreak.Heading),
+                Janus.colors.quiet,
+            )
         },
         buttons = {
             // Why the system is about to ask, or what is missing: right above the button that leads there

@@ -13,7 +13,8 @@
 
     <!-- Welcome and find -->
     <string name="welcome_title">Your watch and your phone, side by side.</string>
-    <string name="welcome_text">Janus keeps the clock right, and your steps only on this phone.</string>
+    <!-- What holds for all of the app, not a list of what it does. A promise, like those on the privacy page -->
+    <string name="welcome_text">Your data stays on your phone and your watch. No account, no uploads.</string>
     <string name="welcome_find">Find my watch</string>
     <string name="welcome_permission">Android will ask about nearby devices, which Janus only needs to find your watch.</string>
     <string name="welcome_refused">Without that permission Janus cannot find a watch.</string>
