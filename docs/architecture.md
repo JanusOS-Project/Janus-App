@@ -21,13 +21,15 @@ flowchart TB
     glass["ui:glass"]
     model["core:model: types and interfaces"]
     watch["core:watch: connection, sync, adapter"]
+    firmware["core:firmware: programs for the RAM"]
     protocol["core:protocol: wire format"]
     ble["platform:bluetooth"]
     store["platform:storage"]
     media["platform:media"]
-    app --> screens & watch & ble & store & media
+    app --> screens & watch & firmware & ble & store & media
     screens --> glass & model
     watch --> model & protocol
+    firmware --> model
     ble --> model
     store --> model
     media --> model
@@ -44,9 +46,12 @@ All are in [`core:model`](../core/model/src/main/kotlin/io/github/troymitchell/j
 | Interface | Says | Implemented by |
 | --- | --- | --- |
 | `WatchCenter` | What the interface may see and want | `core:watch`; a play watch in `testing:fakes` |
+| `WatchLoan` | The watch's one connection, for somebody else for a while | `core:watch` |
 | `WatchDriver`, `WatchSession` | What a protocol can do with an open pipe | `JanusDriver` in `core:watch` |
 | `Radio`, `PacketPipe` | Find a watch, get an encrypted pipe to it | `platform:bluetooth`; a pipe in memory |
-| `HistoryStore`, `KnownWatchStore` | What outlives the process | `platform:storage`; maps in memory |
+| `FirmwareRunner` | A program into the RAM of a watch | `core:firmware`; a played one in `testing:fakes` |
+| `SerialRadio` | Which programs answer near by, and a pipe over their serial service | `platform:bluetooth`; one in memory |
+| `HistoryStore`, `KnownWatchStore`, `AppSettings` | What outlives the process | `platform:storage`; maps in memory |
 | `PhoneClock` | The time and the zone the watch is set by, and when they were changed | `app`; a clock in virtual time |
 | `PhoneLanguage` | The first language of the phone, and when it was changed | `app`; one that a test changes |
 | `PhoneMedia` | What the phone plays, and its buttons | `platform:media`; a player in memory |
@@ -86,13 +91,16 @@ stateDiagram-v2
     Connecting --> Connected: Hello answered
     Connecting --> Searching: failed, wait longer
     Connected --> Searching: lost
+    Connected --> Lent: somebody borrows it
+    Lent --> Searching: given back
     Connecting --> Blocked: key refused, versions
     Connected --> Blocked: forgotten by the watch
     Blocked --> Connecting: the user pairs again
     Blocked --> Searching: the user tries again
 ```
 
-*Stay connected* off leads from everywhere to *Off*.
+*Stay connected* off leads from everywhere to *Off*. *Lent* can begin anywhere: [one owner of the
+radio](#one-owner-of-the-radio).
 
 - One coroutine owns this machine. Nothing else opens or closes a pipe.
 - *Searching* waits for an advertisement that has the companion service. It never
@@ -100,7 +108,7 @@ stateDiagram-v2
 - A failure waits 1 s, then twice as long each time up to 5 min, and starts over
   after a session of a minute, when Bluetooth comes back, and when the user asks.
 - *Blocked* waits for the user alone. A refused key and a version that does not fit do
-  not get better by trying.
+  not get better by trying. After [a program in RAM](#how-it-ends) a key does, with the next restart.
 - After Hello the order is: time, battery, today, settings, events, history.
   What a user looks at comes before what takes long, and the watch gives no
   history before it knows the time. [Messages](protocol.md#messages) has them all.
@@ -280,8 +288,6 @@ time, and its web tools cannot reach it while the app does.
 
 ## A program in RAM
 
-*This section is the design. The code follows it, and this line then goes.*
-
 For people who develop the watch's system. With the developer options on, the app loads a program into the RAM
 of a watch, and the watch runs it until its next restart. The Janus Boot Manager, JBM, takes it, over the serial
 service that the web page for updates uses as well. What is said there belongs to JanusOS and to the page's
@@ -290,7 +296,7 @@ library. None of it is written a second time in Kotlin.
 ```mermaid
 flowchart LR
     screens["ui:screens: developer pages"] -->|FirmwareRunner| firmware
-    subgraph firmware["core:firmware, new"]
+    subgraph firmware["core:firmware"]
         host["Host: events, clock, crypto"] <--> engine["QuickJS: the page's library"]
     end
     firmware -->|WatchLoan| watch["core:watch"]
@@ -329,6 +335,8 @@ compares each byte.
   whatever thread calls it, not on the one it was made with. Its stack is limited to 256 KB and its memory to 64 MB.
   A script that never ends is ended from outside. Its own time limit stays off, as it counts the waiting for the radio.
 - **One engine for one task.** Reading a file is one, running it another. Nothing is left over.
+- **What runs is ours to say.** `start.js` hands the library what it asks for, and is the only script that knows the
+  app. To the screens the library's reasons are a `FirmwareProblem`, with its own words behind it as the detail.
 
 ### One owner of the radio
 
@@ -353,12 +361,15 @@ sequenceDiagram
     C->>W: looks for the watch again
 ```
 
-- While it is lent the link is `LinkState.Lent`. Nobody looks for the watch, waits for it or connects to it, so
-  the companion never meets JBM. The foreground service goes on.
-- Any wish of the user to `WatchCenter` meanwhile, such as to disconnect, ends the loan first as *Stop* does, and
-  is done then.
-- The loan ends however the task ends, also if it is cancelled. Without a known watch there is nothing to end or to look
-  for, and the loan is only the promise that nobody else begins.
+- While it is lent the link is `LinkState.Lent`. Nobody looks for the known watch, waits for it or connects to it,
+  whichever watch the program is for: the companion never meets JBM, and the phone's radio has one thing to do. The
+  foreground service goes on. If the user had disconnected, the link stays *Off*, and is so afterwards.
+- The watch is asked for the key while it is still connected, for 5 s at most. Whatever comes of that, the loan is
+  given. Without a key the watch asks its user.
+- Any wish of the user to `WatchCenter` meanwhile, such as to disconnect, to unpair or to pair, ends the loan first as
+  *Stop* does, and is done then. A borrower that has not come to an end after 45 s is cut off.
+- The loan ends however the task ends, also if it fails or is cancelled. Without a known watch there is nothing to end or
+  to look for, and the loan is only the promise that nobody else begins.
 - The task belongs to the process and not to a page. To leave the page changes nothing.
 
 ### Which watch, and who may
@@ -372,37 +383,62 @@ companion service, no key and perhaps a model that nobody knows yet, and none of
 | The known one, which gives the app a key | The number that was compared as it was paired. It asks nothing |
 | Any other, or if there is no key to be had | The number on both screens. After a refusal only the user begins again |
 
-JBM is looked for at the address that came with the key, else at the watch's own, else by its name alone. The
-library's proof says whether it is the watch it was. The key is in memory only, for one task, and in no log.
+After each restart the watch is another device to Android, or may be. JBM is looked for at the address that came with
+the key, else at the watch's own, and after 12 s by its name alone, but never at a place where another watch was before
+the restart. The key is in memory only, for one task, and in no log.
 
-While JanusOS was never installed, JBM answers at the watch's own address. The phone may have a key for that, from a
-JanusOS that ran from RAM before. What Android does with such a key when it connects to JBM without asking for
-encryption has to be seen on a device first. If it loses the key, nothing is lost: that one was good until the
-restart only.
+**What was sent has an address of its own.** JanusOS built for RAM answers at one that is new at each of its starts,
+and JBM after it at its second. So from the moment all of the program is there, no address says anything. The app
+looks for the serial service and the two names, leaves out what was there before, and asks each one it finds for the
+key. The watch hands the key on over this restart, and nobody else has it: who does not know it is another watch, and
+the next one is asked. No number is shown for this. Who has proven to be the watch then says what it runs. On the way
+back from RAM it is the same: the installed JanusOS is not where that one was, and is found by its name and the key.
+
+**A key that the watch does not know.** If the phone has a key for an address, Android encrypts by itself about a tenth
+of a second after it has connected, whatever the connection is for, and hangs up when the watch refuses the key. An app
+cannot keep it from that, and may not remove the key without its user. So what does not know the phone cannot be
+reached at an address that the phone has a key for. This is why a program in RAM has a new one each time. It is
+left with JanusOS from before 0.0.1 and with programs of others, which may run at the address of the installed one, and
+with a JBM that answers where the phone was once paired. After three such refusals the app says so, `OLD_KEY`, and that
+the user has to remove the watch in Android's Bluetooth settings.
+
+This was seen in the emulator, with Android 16 and JBM and JanusOS in QEMU. Only a phone and a watch can show
+
+- whether Android 12 to 15 encrypts by itself as well. It drops a key that is refused. The next attempt then goes well,
+  and a key that would be good again after the restart is lost,
+- what the watch's own radio does when JBM is asked for a key: JBM has no code for keys, so its radio has to refuse by
+  itself. The emulator's asks on, gets no answer, and the connection just goes on.
 
 ### How it ends
 
 The app says what runs and not what it has asked for: once the program is in, it waits until something answers on
-the serial service and asks it who it is.
+the serial service that has the key, and asks it what it is.
 
 | End | The watch | The app then |
 | --- | --- | --- |
 | It runs | Runs the program from the file until its next restart | Says name and version, and gives the radio back |
 | Stopped, refused by JBM, or a bad package | In JBM's menu. Nothing has begun | Has JanusOS started again if it had been running, and says so |
 | The connection lost while sending | In JBM's menu, the half program thrown away | Connects once more to say how the watch is, and starts JanusOS as above |
-| Sent, and nothing answers within a minute | Not known. A restart brings back what is installed | Says just that |
+| All of it sent, then stopped | Starts the program. That cannot be stopped any more | Says so, and gives the radio back |
+| Sent, and nothing that has the key answers within a minute | Not known. A restart brings back what is installed | Says just that, and that the watch itself shows it |
 | Not allowed on the watch | As before | Says so, and does not ask again by itself |
+| The phone has a key that the watch does not know | As before, or after the restart in JBM's menu | Says so, with the way out |
 
-**The key of the companion.** Whether the phone is still known depends on the program, and the app does not guess:
+**The key of the companion.** The loan never touches the bond with the installed JanusOS:
 
-- JanusOS from RAM uses the storage of a watch on which JanusOS is installed, with its keys. The phone comes back
-  by itself.
-- On a watch where JanusOS never was installed it has no storage. It knows no phone, and forgets one that pairs with
-  it at the next restart.
-- `Info` says before any encryption whether the watch knows a phone. If it knows none and this phone has a key,
-  the app stops there. Otherwise Android up to 15 would throw away a key that is good again after the next
-  restart. The user is offered to pair again, as with any key that is refused. Until then the app looks again
-  every few minutes, and after the restart the old key works.
+- JanusOS built for RAM keeps its settings and its keys in a storage of its own that ends with the restart. It
+  knows no phone, also on a watch with JanusOS installed, and forgets one that pairs with it. At its new address it is
+  another watch to the phone. The known one is just away, is looked for as ever, and is there again after the restart.
+- One that is made to be installed uses the storage on the flash, and with it the address and the keys of the installed
+  JanusOS. To this phone it is the known watch, and the connection comes back by itself.
+- An older one, or a program of somebody else, may answer at the address of the installed JanusOS and know no phone.
+  `Info` says that without a key. If this phone has a key then, the app does not try it: Android up to 15 throws away
+  one that is refused, and this one is good again after the next restart. Android 16 keeps it, and hangs up. Until the
+  restart the app looks again every 5 minutes and whenever it is opened, without a word on the screen, and after it
+  the old key works. It does so only after a loan. A key that is refused without one is for the user to replace.
+- The app knows one watch. Who wants to pair it with the program in RAM has to unpair the known one first. So the
+  page says at the end that the installed JanusOS has to be paired again then. It does not say so of one that is made to
+  be installed: that is the known watch.
 
 ## Privacy
 

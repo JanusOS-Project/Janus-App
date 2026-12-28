@@ -652,8 +652,8 @@ that they can be read at 200 % too. The way back leads to the list.
 **Developer options.** *The design. The code follows it, and this line then goes.* A row at the end of
 the app's group, for whoever makes the watch's software. Its page has one switch, off at first, with one sentence that
 says who it is for and nothing of what is behind it. While it is off there is no other trace, on no page. On, a
-row *Load a program into RAM* stands below it. Whoever has no watch yet finds the same group behind *About this app*
-on the first page: language, version, privacy, licences and this.
+row *Load a program into RAM* stands below it. It is one page with two ways in: the first page has *About this app*
+for everyone, a quiet link below everything else, with the same group behind it. Whoever has no watch yet gets there.
 
 **Load a program into RAM.** One page that goes from step to step, with one button at the thumb:
 
@@ -662,7 +662,7 @@ on the first page: language, version, privacy, licences and this.
 | No file | What this does, in one sentence | | *Choose a file*, Android's own page for it |
 | A file | What it is: JanusOS or JBM, with its version | The watch it is made for, if it says so. The watch it goes to, a row that can be changed if there is more than one | *Load* |
 | Not such a file | That it cannot run from RAM, and why | | *Choose another file* |
-| The question | A sheet: what happens to the watch, in three short sentences | | *Load*, *Cancel* |
+| The question | A sheet: the watch restarts and loses what is in its RAM, and the phone may have to pair again | *It is not installed, and gone after a restart. Only load files you trust.* | *Load*, *Cancel* |
 | The number | Six digits, with a gap after the third | To be compared with the watch, and the seconds left | *Stop* |
 | Under way | The percent, in a ring | What is done now: restart, send, start | *Stop* |
 | The end | What runs now, or that it did not work | How the watch is now. If it failed, why, with the watch's own words if it has any | *Done*, or *Try again* |
