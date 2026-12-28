@@ -228,14 +228,16 @@ class RunnerTest {
         assertEquals("package-refused (8)", (end() as FirmwareEnd.Failed).detail)
     }
 
-    /** The library writes nothing to a watch with its programs at the old places. The RAM is open on any. */
+    /** The library writes nothing to a watch with a table that no watch can have. The RAM is open on any. */
     @Test
     fun `whatever table the watch has, it takes a program into its RAM`() {
         val today = FakeSerialWatch.tableOf(0x2c0000, 0x4c0000)
         val old = FakeSerialWatch.tableOf(0xa40000, 0xc40000)
+        val mixed = FakeSerialWatch.tableOf(0x2c0000, 0xc40000)
         val tables = mapOf(
             "today's places" to today,
             "the old places" to old,
+            "one place of each" to mixed,
             "places that nobody knows" to FakeSerialWatch.tableOf(0x700000, 0x900000),
             "no table that can be read" to ByteArray(old.size) { 0x5a },
             "nothing to say" to ByteArray(0),
@@ -247,10 +249,11 @@ class RunnerTest {
                     js.function("table") { table.asUByteArray() }
                     js.function("say") { (yes) -> said += yes as Boolean }
                     js.run(
-                        "import { oldPlaces, takenOver } from 'webota/lib/watches.js';" +
-                            "say(takenOver(table())); say(oldPlaces(table()));",
+                        "import { strangeTable, takenOver } from 'webota/lib/watches.js';" +
+                            "say(takenOver(table())); say(strangeTable(table()));",
                     )
-                    assertEquals("$what, to the library", listOf(table === today, table === old), said)
+                    val ours = table === today || table === old
+                    assertEquals("$what, to the library", listOf(ours, table === mixed), said)
                 }
             }
             for (from in WatchProgram.entries) {

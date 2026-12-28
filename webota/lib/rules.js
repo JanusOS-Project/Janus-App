@@ -15,7 +15,7 @@
  *   bad        what of the watch is not the model picked, for sure (watches.js checkWatch)
  *   trust      'sealed', by the session (session.js); 'plain' with a program from before it
  *   takenOver  the table the boot loader goes by runs JBM's slots (watches.js takenOver)
- *   oldPlaces  it runs them where a JBM from before 0.0.1 had them (watches.js oldPlaces)
+ *   strangeTable  it is none that a watch the program knows can have (watches.js strangeTable)
  *   view       JBM's screen (remote.js parseView)
  *   ramLoad    JBM is built to load a program into RAM (watches.js askDevice)
  *   task       what is being done, its name
@@ -161,15 +161,23 @@ export function powerWhy(v) {
 }
 
 /*
+ * Whether the JBM that answers is one from before the session on a watch it has taken over. JanusOS does not go through
+ * it: it is updated first, by itself (self-update), and the new one takes JanusOS then. On a watch not taken over yet
+ * it takes no update of its own
+ */
+export function behind(f) { return f.program === 'jbm' && f.trust === 'plain' && !!f.takenOver; }
+
+/*
  * What is missing for a write to begin, or null if nothing is. All of it has to be known: that
  * nothing speaks against the write is not enough.
  *
- *   - a JBM on the watch is not one from before 0.0.1, with its slots at other places. To a watch with one
- *     nothing is written, not its own firmware either;
+ *   - the partition table is one there can be: the watch's own firmware's, or JBM's. Where it is another, nobody can
+ *     say what a write goes over, not even that of its own firmware put back;
  *   - the watch says itself which it is, and it is the one picked: by its own firmware's name, or
  *     by what JBM or JanusOS says of it. One picked as unknown has its own firmware, with a name that
  *     is none of the known ones';
  *   - who is at the other end is known, by the session, unless the program has none;
+ *   - JBM is no older than the session where it installs JanusOS, as far as it can be updated first (behind());
  *   - the package says which watch it is for, it is this one, or any for an unknown one, its programs are linked for the
  *     watch, and its bytes were checked: against the release's SHA-256, or the user took it from
  *     a file of their own (file.checked, set by who read it);
@@ -188,7 +196,7 @@ export function powerWhy(v) {
 export function missing(action, f, file, agreed) {
   const { view: v, program: p } = f, other = f.watch === OTHER.key;
   const trusted = p === 'stock' || f.trust === 'sealed' || f.trust === 'plain';
-  if (f.oldPlaces && (action === 'restore' || WRITES.includes(action))) return { reason: 'old-places', version: f.version };
+  if (f.strangeTable && (action === 'restore' || WRITES.includes(action))) return { reason: 'table-unknown', version: f.version };
   if (action === 'restore') return trusted ? null : { reason: 'not-trusted' };
   if (action === 'load-ram') {
     if (!trusted) return { reason: 'not-trusted' };
@@ -200,6 +208,7 @@ export function missing(action, f, file, agreed) {
   const is = p === 'stock' ? watchByName(f.name ?? '')?.key : f.model;
   if (other ? p !== 'stock' || !ownFirmware(f.name) || is : !f.watch || is !== f.watch) return { reason: 'model-missing' };
   if (!trusted) return { reason: 'not-trusted' };
+  if (action === 'install' && behind(f)) return { reason: 'jbm-behind', version: f.version };
   if (other ? !watchByKey(file.model) : file.model !== f.watch) return { reason: 'package-model-missing' };
   if (!file.checked) return { reason: 'package-unchecked' };
   if (!file.pkg.images.every((i) => i.id !== IMG.HCPU || checkHcpu(i.body).ok)) return { reason: 'package-not-linked' };

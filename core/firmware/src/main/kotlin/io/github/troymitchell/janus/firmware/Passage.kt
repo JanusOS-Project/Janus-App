@@ -243,6 +243,9 @@ internal fun problem(reason: String): FirmwareProblem? = when (reason) {
 
     "no-ram-load" -> FirmwareProblem.NOT_OFFERED
 
+    // Of a JanusOS to be installed, which the app does not ask for yet. It has words because the user can help it
+    "jbm-behind" -> FirmwareProblem.OLD_BOOT_MANAGER
+
     "package-refused", "start-refused", "image-refused", "image-bad", "packet-refused", "end-refused",
     "package-not-taken",
     -> FirmwareProblem.NOT_TAKEN
@@ -261,12 +264,12 @@ internal fun problem(reason: String): FirmwareProblem? = when (reason) {
     -> FirmwareProblem.FAILED
 
     // Never said of a program for the RAM, but of what is written to a watch or read from it, and by a browser
-    "old-places", "not-stock", "at-menu", "not-taken-over", "taken-over", "flash-unknown", "flash-unreadable",
+    "table-unknown", "not-stock", "at-menu", "not-taken-over", "taken-over", "flash-unknown", "flash-unreadable",
     "jbm-too-old", "needs-sys", "other-watch", "model-missing", "package-model-missing", "package-not-linked",
     "not-agreed", "charger", "battery-unknown", "battery-low", "original-bad", "tables-bad", "tables-broken",
     "backup-refused", "page-bad", "read-failed", "pages-missing", "file-not-written", "not-a-backup", "manifest-bad",
     "download-failed", "package-altered", "named-other", "named-unknown", "model-other", "model-unknown",
-    "connect-taken", "pick-again",
+    "connect-taken", "pick-again", "jbm-stayed",
     -> FirmwareProblem.FAILED
 
     else -> null

@@ -347,8 +347,10 @@ compares each byte.
   JanusOS with `+ram` or `+record` leaves the flash alone, any other one saves settings and may confirm a slot, and of
   every other program nothing is known. It comes with the rest of the file, as `leavesFlash`, and the page warns if it
   is false.
-- **Which flash.** The library writes nothing to a watch whose boot loader goes by a table of before 0.0.1. The RAM is
-  open on any watch, whatever its table says.
+- **Which flash.** The library writes nothing to a watch whose boot loader goes by a table that no watch can have, and
+  installs no JanusOS through a boot manager from before 0.0.1 (`jbm-behind`). That one is updated first, once, on the
+  setup web page. The app does not do it, and says so. The RAM is open on any watch, whatever its table and its boot
+  manager: none of this comes in the way of what the app does today.
 
 ### One owner of the radio
 
