@@ -361,7 +361,8 @@ class DeveloperTest {
                 see("Try again")
                 see("Done")
                 if (problem != FirmwareProblem.STOPPED) see("its-name ($after)")
-                val words = rule.onAllNodes(hasText(".", substring = true)).fetchSemanticsNodes().map { it.config }
+                val words = rule.onAllNodes(hasText(".", substring = true)).fetchSemanticsNodes()
+                    .map { it.config[SemanticsProperties.Text] }
                 said += "${problem == FirmwareProblem.STOPPED} $words"
             }
         }
