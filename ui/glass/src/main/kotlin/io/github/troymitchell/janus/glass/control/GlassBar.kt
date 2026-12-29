@@ -379,7 +379,7 @@ private fun Action(action: BarAction?, out: Float, style: TextStyle, modifier: M
 
 /** Turn while something is under way, and come to rest upright. */
 @Composable
-internal fun Modifier.turning(on: Boolean): Modifier {
+fun Modifier.turning(on: Boolean): Modifier {
     val angle = remember { Animatable(0f) }
     val allowed = Janus.motion
     LaunchedEffect(on, allowed) {

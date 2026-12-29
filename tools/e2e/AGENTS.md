@@ -14,9 +14,11 @@ it: [testing](../../docs/testing.md#end-to-end).
   `Watch` there, and then each of its kinds:
   - `FakeWatch` in `run.py` runs `fakewatch.py`: Bumble with the specification's rules.
   - `QemuWatch` in `qemuwatch.py` runs JanusOS in QEMU, and reads its console.
+  - `QemuChain` there runs Janus Boot Manager and JanusOS one after the other, on one flash, as a watch does.
 - A step does not ask which watch it has. The one exception is what a watch cannot do at
   all, which is a property of `Watch`, like `restarts`, or `screen`: JanusOS has one, and a finger and the crown
   that go by the names in the markup of its pages and by its English texts.
+- A step with a program for the RAM does nothing with a watch that takes none (`memory`).
 - `--player` is the package of `app/src/androidTest` with `TestPlayer`, another app that plays music. Steps
   with music go by `has_music`: without the player, or with a watch that takes no music, they do nothing.
 - The radio is shared by everyone on the machine. Know your watch by its address, and

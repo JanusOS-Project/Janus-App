@@ -3,6 +3,7 @@ package io.github.troymitchell.janus.protocol
 
 import com.squareup.wire.ProtoAdapter
 import janus.companion.v1.Battery
+import janus.companion.v1.BeginUpdateResponse
 import janus.companion.v1.FollowRequest
 import janus.companion.v1.GetSettingsResponse
 import janus.companion.v1.HelloRequest
@@ -176,6 +177,19 @@ object MediaService {
     val READ_COVER = Method(ID, 4, ReadCoverRequest.ADAPTER, ReadCoverResponse.ADAPTER, channel = 1) {
         it.size != 0
     }
+}
+
+/** The way from this session to the watch's serial service. */
+object UpdateService {
+    const val ID = 0x0021
+
+    /** Of the key that [BEGIN] gives, in bytes. */
+    const val KEY_SIZE = 32
+
+    /** Of an address, which may also be missing. */
+    const val ADDRESS_SIZE = 6
+
+    val BEGIN = Method(ID, 1, ProtoAdapter.EMPTY, BeginUpdateResponse.ADAPTER)
 }
 
 private fun String.fits(bytes: Int) = encodeToByteArray().size <= bytes

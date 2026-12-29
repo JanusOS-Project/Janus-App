@@ -15,11 +15,15 @@ internal interface GattCalls {
 
     fun discoverServices(): Boolean
 
+    /** Not every service has it. */
     fun readInfo(): Boolean
 
     fun subscribe(): Boolean
 
     fun write(packet: ByteArray): WriteStart
+
+    /** Have the two meet as often as they can, for as long as the connection lasts. Nothing answers. */
+    fun hurry()
 
     /** Answers with [GattSignal.Disconnected]. */
     fun disconnect()
@@ -45,7 +49,8 @@ internal sealed interface GattSignal {
 
     data class Mtu(val size: Int, val status: Int) : GattSignal
 
-    data class Services(val companion: Boolean, val status: Int) : GattSignal
+    /** [found]: the service that is wanted is there, with all it should have. */
+    data class Services(val found: Boolean, val status: Int) : GattSignal
 
     class Info(val value: ByteArray, val status: Int) : GattSignal
 

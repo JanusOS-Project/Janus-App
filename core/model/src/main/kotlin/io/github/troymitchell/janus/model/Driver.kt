@@ -51,6 +51,12 @@ interface WatchSession {
     /** How eagerly the watch should tell of changes. */
     suspend fun listen(attention: Attention)
 
+    /**
+     * What the watch knows this phone by on its serial service, a new key each time. Null: it has no such thing. The
+     * session goes on.
+     */
+    suspend fun serialKey(): SerialKey?
+
     /** Have the watch forget this phone. The session ends with it. */
     suspend fun forget()
 

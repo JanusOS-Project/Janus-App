@@ -18,7 +18,9 @@ import io.github.troymitchell.janus.protocol.SettingsService
 import io.github.troymitchell.janus.protocol.Status
 import io.github.troymitchell.janus.protocol.TimeService
 import io.github.troymitchell.janus.protocol.Transport
+import io.github.troymitchell.janus.protocol.UpdateService
 import janus.companion.v1.Battery
+import janus.companion.v1.BeginUpdateResponse
 import janus.companion.v1.Bucket
 import janus.companion.v1.ChargeState
 import janus.companion.v1.DeviceInfo
@@ -120,6 +122,16 @@ class FakeWatch(
     /** Which services it lists and answers. */
     var services = setOf(DeviceService.ID, TimeService.ID, ActivityService.ID, SettingsService.ID, MediaService.ID)
 
+    /** The features it lists with the device service: that it can be found, unless a test takes it away. */
+    var deviceFeatures = DeviceService.LOCATES
+
+    /** What it gives for its serial service: [FakeSerialWatch]. It lists the service only if a test adds it to [services]. */
+    var serialKey: () -> BeginUpdateResponse = { throw RefusedException(Status.FAILED, "no serial service") }
+
+    /** What the phone said at the start of the last session. A watch knows from it what it can ask of that phone. */
+    var phoneHello: HelloRequest? = null
+        private set
+
     /** What the phone has said it plays, all of it in order. A session that ends takes nothing away here. */
     val played = mutableListOf<MediaState>()
 
@@ -171,7 +183,14 @@ class FakeWatch(
     /** Every request that was answered, also with a refusal, by the method's name, in order. */
     val asked = mutableListOf<String>()
 
+    /** A phone is connected to the companion's service. */
+    internal val busy = MutableStateFlow(false)
+
     private var session: Session? = null
+        set(value) {
+            field = value
+            busy.value = value != null
+        }
     val connected get() = session != null
 
     /** How many times a phone has connected. */
@@ -330,6 +349,11 @@ class FakeWatch(
         session?.link?.lose()
     }
 
+    /** The connection there is now goes after this many more packets, both ways counted. */
+    fun loseAfter(packets: Int) {
+        session?.link?.loseAfter(packets)
+    }
+
     /** A phone has connected and the link is encrypted. Returns the phone's end. */
     fun connect(): PacketPipe {
         check(session == null) { "one phone at a time" }
@@ -409,6 +433,7 @@ class FakeWatch(
                 GetSettingsResponse(settings.value, languages)
             }
             answer(SettingsService.SET, "SetSettings", ::set)
+            answer(UpdateService.BEGIN, "BeginUpdate") { serialKey() }
             answer(MediaService.SET_STATE, "SetState") {
                 delay(script.listening)
                 played += it
@@ -417,11 +442,14 @@ class FakeWatch(
 
         private fun hello(request: HelloRequest): HelloResponse {
             hello = true
+            phoneHello = request
             return HelloResponse(
                 major = script.major,
                 limits = script.limits,
                 device = device,
-                services = services.sorted().map { ServiceInfo(it, 1, if (it == DeviceService.ID) 1 else 0) },
+                services = services.sorted().map { id ->
+                    ServiceInfo(id, 1, if (id == DeviceService.ID) deviceFeatures else 0)
+                },
             ).also { check(request.major == 1) }
         }
 

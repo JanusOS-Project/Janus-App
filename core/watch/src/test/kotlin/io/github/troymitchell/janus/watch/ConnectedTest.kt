@@ -11,12 +11,15 @@ import io.github.troymitchell.janus.model.SyncState
 import io.github.troymitchell.janus.model.WatchSettings
 import io.github.troymitchell.janus.protocol.ActivityService
 import io.github.troymitchell.janus.protocol.DeviceService
+import io.github.troymitchell.janus.protocol.MediaService
+import io.github.troymitchell.janus.protocol.PhoneService
 import io.github.troymitchell.janus.protocol.RefusedException
 import io.github.troymitchell.janus.protocol.SettingsService
 import io.github.troymitchell.janus.protocol.Status
 import io.github.troymitchell.janus.protocol.TimeService
 import janus.companion.v1.DisplaySettings
 import janus.companion.v1.HeartRate
+import janus.companion.v1.ServiceInfo
 import janus.companion.v1.Settings
 import janus.companion.v1.TimeSettings
 import java.time.Duration
@@ -219,6 +222,54 @@ class ConnectedTest {
         assertEquals(SyncState.Idle, world.snapshot.sync)
         assertEquals(Outcome.Failed(Problem.REFUSED_BY_WATCH), world.center.locate(true))
         assertEquals(Outcome.Done, world.center.sync())
+    }
+
+    @Test
+    fun `a watch can do what it lists, and without one service everything else`() = runTest {
+        val services = mapOf(
+            Ability.SETTINGS to SettingsService.ID,
+            Ability.HISTORY to ActivityService.ID,
+            Ability.MEDIA to MediaService.ID,
+            Ability.LOCATE to DeviceService.ID,
+        )
+        assertEquals(Ability.entries.toSet(), services.keys)
+        for ((ability, service) in services) {
+            val world = World(this)
+            world.watch.services -= service
+            world.paired()
+            assertEquals(Ability.entries.toSet() - ability, world.snapshot.abilities)
+        }
+        // The service alone is not enough: a watch may have a battery to tell of and no motor
+        val still = World(this)
+        still.watch.deviceFeatures = 0
+        still.paired()
+        assertEquals(Ability.entries.toSet() - Ability.LOCATE, still.snapshot.abilities)
+    }
+
+    /** The list of JanusOS v0.0.1. Its last service, `update`, is one that this app has no use for. */
+    @Test
+    fun `a service that the app does not use changes nothing`() = runTest {
+        val used = setOf(DeviceService.ID, TimeService.ID, ActivityService.ID, SettingsService.ID)
+        val without = World(this)
+        without.watch.services = used
+        without.paired()
+        val with = World(this)
+        with.watch.services = used + 0x0021
+        with.paired()
+        assertEquals(setOf(Ability.LOCATE, Ability.SETTINGS, Ability.HISTORY), with.snapshot.abilities)
+        assertEquals(without.snapshot.abilities, with.snapshot.abilities)
+        assertTrue("${with.snapshot}", with.snapshot.link is LinkState.Connected && with.snapshot.settings != null)
+        assertEquals(without.watch.asked, with.watch.asked)
+    }
+
+    /** By this list alone a watch decides what of the phone it offers. `VectorsTest` has the table of features. */
+    @Test
+    fun `the phone lists what a watch can ask of it`() = runTest {
+        val hello = World(this).paired().watch.phoneHello
+        assertEquals(
+            listOf(ServiceInfo(id = PhoneService.ID, version = 1), ServiceInfo(id = MediaService.ID, version = 1)),
+            hello?.services,
+        )
     }
 
     @Test

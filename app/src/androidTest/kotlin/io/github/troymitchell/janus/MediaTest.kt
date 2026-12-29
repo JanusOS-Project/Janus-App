@@ -63,6 +63,8 @@ class MediaTest {
 
     @Before
     fun begin() {
+        // As the app does once a watch has said that it takes music
+        media.offer(true)
         allowed(true)
     }
 
@@ -70,6 +72,7 @@ class MediaTest {
     fun end() {
         shell("am stopservice -n $PLAYER")
         allowed(false)
+        media.offer(false)
     }
 
     private fun listening(test: suspend () -> Unit) = runBlocking {

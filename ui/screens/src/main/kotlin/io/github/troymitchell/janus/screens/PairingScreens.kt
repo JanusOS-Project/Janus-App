@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -66,6 +67,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -86,6 +88,7 @@ import io.github.troymitchell.janus.glass.material.glassSource
 import io.github.troymitchell.janus.glass.material.rememberGlassGroup
 import io.github.troymitchell.janus.glass.material.rememberGlassSource
 import io.github.troymitchell.janus.glass.material.rememberGlassTouch
+import io.github.troymitchell.janus.glass.theme.Capsule
 import io.github.troymitchell.janus.glass.theme.Janus
 import io.github.troymitchell.janus.glass.theme.Space
 import io.github.troymitchell.janus.glass.theme.Springs
@@ -152,14 +155,26 @@ private fun Stage(
 }
 
 @Composable
-internal fun WelcomeScreen(view: PairingView.Welcome, radio: RadioState, onBegin: () -> Unit, onSettings: () -> Unit) {
+internal fun WelcomeScreen(
+    view: PairingView.Welcome,
+    radio: RadioState,
+    onBegin: () -> Unit,
+    onSettings: () -> Unit,
+    onApp: () -> Unit,
+) {
     val title = stringResource(R.string.welcome_title)
     Stage(
         title,
         figure = { PairFigure(Together.TOUCHING) },
         words = {
             Text(title, Modifier.semantics { heading() }.inSky(), Janus.type.title)
-            Text(stringResource(R.string.welcome_text), Modifier.inSky(), color = Janus.colors.quiet)
+            // Lines of like length: as a paragraph the Chinese text ends with one character alone
+            Text(
+                stringResource(R.string.welcome_text),
+                Modifier.inSky(),
+                Janus.type.body.copy(lineBreak = LineBreak.Heading),
+                Janus.colors.quiet,
+            )
         },
         buttons = {
             // Why the system is about to ask, or what is missing: right above the button that leads there
@@ -198,6 +213,14 @@ internal fun WelcomeScreen(view: PairingView.Welcome, radio: RadioState, onBegin
                     kind = ButtonKind.BEGIN,
                 )
             }
+            // Quiet: whoever has just come wants the button above
+            Box(
+                Modifier.align(
+                    Alignment.CenterHorizontally,
+                ).clip(Capsule).clickable(role = Role.Button, onClick = onApp)
+                    .heightIn(min = Space.target).padding(horizontal = Space.margin),
+                contentAlignment = Alignment.Center,
+            ) { Text(stringResource(R.string.about_app), Modifier.inSky(), Janus.type.label, Janus.colors.quiet) }
         },
     )
 }

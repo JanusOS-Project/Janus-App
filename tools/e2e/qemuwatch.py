@@ -7,17 +7,21 @@
 # The controllers of the emulator's radio cannot be moved away or switched off from outside. So the
 # line between the firmware and its controller goes through a Relay, which can end a connection and
 # keep an advertisement off the air.
+import filecmp
 import pathlib
 import re
 import socket
+import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
+import zlib
 
 from watch import Failed, Watch, check
 
-DISCONNECT, ADVERTISE = 0x0406, 0x200A
+DISCONNECT, ADDRESS, ADVERTISE = 0x0406, 0x2005, 0x200A
 COMMAND, DATA, EVENT, ISO = 1, 2, 4, 5
 # Where the length of a packet is, and in how many bytes
 LENGTH = {COMMAND: (2, 1), DATA: (2, 2), EVENT: (1, 1), ISO: (2, 2)}
@@ -42,6 +46,8 @@ class Relay:
         self.where = f'127.0.0.1:{self.server.getsockname()[1]}'
         self.handle, self.wanted, self.hidden = None, None, False
         self.mine = []
+        # Told of each address that a firmware takes
+        self.moved = lambda address: None
         self.lock = threading.Lock()
         self.up = self.down = None
         threading.Thread(target=self.serve, daemon=True).start()
@@ -68,11 +74,18 @@ class Relay:
                         sink.sendall(packet)
         except OSError:
             pass
+        if source is self.down and self.handle:
+            # The power is gone. A controller that only vanishes leaves the phone with a connection to nobody
+            self.drop()
+            time.sleep(.5)
         for end in (source, sink):
             end.close()
 
     def command(self, packet):
-        if packet[0] == COMMAND and int.from_bytes(packet[1:3], 'little') == ADVERTISE:
+        opcode = int.from_bytes(packet[1:3], 'little') if packet[0] == COMMAND else None
+        if opcode == ADDRESS:
+            self.moved(':'.join(f'{byte:02X}' for byte in reversed(packet[4:])))
+        elif opcode == ADVERTISE:
             self.wanted = packet
             if self.hidden:
                 # The controller answers as if it did
@@ -135,6 +148,8 @@ EVENTS = [
     (r'phone/locate: on=(\d)', lambda m: ('located', {'seconds': 30 * int(m[1])})),
     (r'phone/find: status=(-?\d+)', lambda m: ('answered', {'status': FOUND.get(m[1], m[1])})),
     (r'phone/music_ctl: status=(-?\d+)', lambda m: ('steered', {'done': m[1] == '0', 'status': m[1]})),
+    (r'TEST: allow the client with the number (\d{6})\?', lambda m: ('asked', {'number': m[1]})),
+    (r'the watch starts (\w+)$', lambda m: ('starts', {'program': m[1]})),
 ]
 # The outcomes of phone/find: datacenter/topics/phone.h
 FOUND = {'0': 'OK', '-6': 'DENIED', '-2': 'NO_PHONE'}
@@ -170,15 +185,21 @@ class QemuWatch(Watch):
             [self.bridge, '--hci', self.relay.where, '--flash', f'{self.home.name}/flash.bin', '--script', '-',
              self.firmware],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        threading.Thread(target=self.read, args=(self.process,), daemon=True).start()
+        threading.Thread(target=self.live, daemon=True).start()
         self.ready()
+
+    def live(self):
+        self.read(self.process)
+        self.note(ENDED)
 
     def ready(self):
         self.line('advertising as', 60)
         self.counter = SENSOR
+        # A phone that knows it is often back before the answers are, and its hello is for who comes next
+        seen = self.seen
         for topic in WATCHED:
-            self.send(f'dc watch {topic}')
             self.line(f'{topic}: ')
+        self.seen = seen
 
     def stop(self):
         if self.process:
@@ -196,11 +217,15 @@ class QemuWatch(Watch):
                 begun, line = begun + whole[1], whole[2]
             else:
                 begun, line = '', begun + line
-            with self.more:
-                self.log.append(f'{time.strftime("%H:%M:%S")} {line}')
-                self.more.notify_all()
+            self.note(f'{time.strftime("%H:%M:%S")} {line}')
+            if 'advertising as "JanusOS"' in line:
+                # Whichever JanusOS it is, and each time that it starts
+                for topic in WATCHED:
+                    self.send(f'dc watch {topic}')
+
+    def note(self, line):
         with self.more:
-            self.log.append(ENDED)
+            self.log.append(line)
             self.more.notify_all()
 
     def send(self, line):
@@ -244,7 +269,8 @@ class QemuWatch(Watch):
 
     def music(self):
         fields = self.get('phone/music')
-        if not fields:
+        # An older firmware has the topic, for a player that is made up
+        if 'state' not in fields:
             return None
         if (state := MUSIC[int(fields['state'])]) != 'TRACK':
             return {'state': state}
@@ -400,3 +426,163 @@ class QemuWatch(Watch):
     def do_restart(self):
         self.send('dc call system/reboot recovery=0')
         self.ready()
+
+
+# How QEMU ends where a program gives way to another one, which is then in the RAM: boot/include/boot/boot.h
+HANDOFF = (77, 78)
+# The boot state, in the memory that outlives a reset, and the handoff after it: boot/include/boot/state.h, boot/trial.c
+RETAINED = struct.Struct('<3I')
+HANDOFF_MAGIC, SLOT_A, NO_SLOT = 0x4A48444F, 0, 0xFF
+# A page of the boot record: boot/include/boot/record.h
+RECORD = struct.Struct('<I2HI2BHI2I2IB3x32s')
+RECORD_MAGIC, PREPARED, IMAGE_OK, CONFIRMED, USER_READY, BLOCK = 0x3152424A, 1, 2, 3, 5, 6
+PAGE = 2048
+
+
+class QemuChain(QemuWatch):
+    """
+    Janus Boot Manager and JanusOS, each a start of QEMU of its own, one after the other as on a watch. After a reset
+    it is the boot manager's turn. That one starts the JanusOS that is installed, or shows its menu, or takes a program
+    into the RAM and starts that. The flash, the memory and what a reset keeps are files, and stay in between. The
+    program out of the RAM has to leave the flash as it was, to the last byte.
+    """
+
+    memory = True
+
+    def __init__(self, janusos, manager, program, hci):
+        super().__init__(janusos, hci)
+        self.builds = {'JANUS_OS': pathlib.Path(janusos), 'BOOT_MANAGER': pathlib.Path(manager),
+                       'PROGRAM': pathlib.Path(program)}
+        home = pathlib.Path(self.home.name)
+        self.flash, self.ram, self.before = home / 'flash.bin', home / 'ram.bin', home / 'before.bin'
+        self.kept, self.runs, self.on = home / 'flash.bin.reg', None, False
+        self.at = {}
+        self.relay.moved = lambda address: self.at.update({self.runs: address})
+
+    def start(self):
+        self.install()
+        self.turn_on()
+        self.ready()
+
+    def turn_on(self):
+        self.on = True
+        threading.Thread(target=self.live, daemon=True).start()
+
+    def turn_off(self):
+        """Nothing is kept but the flash."""
+        self.on = False
+        self.process.terminate()
+        self.process.wait()
+        for file in (self.ram, self.kept):
+            file.unlink(missing_ok=True)
+
+    def ready(self):
+        self.expect('starts', 60, program='JANUS_OS')
+        super().ready()
+
+    # ---- the flash
+
+    def simnand(self, *words):
+        """The firmware's own tool for the file. A build is in build/ of its source."""
+        tool = self.builds['JANUS_OS'].resolve().parents[1] / 'tools' / 'simnand.py'
+        subprocess.run([sys.executable, '-I', tool, self.flash, *map(str, words)], check=True,
+                       stdout=subprocess.DEVNULL)
+
+    def write(self, partition, content):
+        layout = (self.builds['JANUS_OS'] / 'zephyr' / 'zephyr.dts').read_text()
+        place = re.search(rf'{partition}_partition: partition@(\w+)', layout)[1]
+        file = self.flash.with_name('part.bin')
+        file.write_bytes(content.ljust(-(-len(content) // PAGE) * PAGE, b'\xff'))
+        self.simnand('write', f'0x{place}', file)
+
+    def install(self):
+        """JanusOS in its first slot, and the record that says so. Also that it has a storage, which on a watch it adds
+        itself: from that the boot manager knows that a phone may be paired, and keeps off the address of JanusOS."""
+        self.simnand('new')
+        self.simnand('table')
+        image = (self.builds['JANUS_OS'] / 'zephyr' / 'zephyr.bin').read_bytes()
+        self.write('code_a', image)
+        pages = b''
+        for seq, kind in enumerate((BLOCK, PREPARED, IMAGE_OK, CONFIRMED, USER_READY), 1):
+            slot, of = (NO_SLOT, 0) if kind in (BLOCK, USER_READY) else (SLOT_A, 2)
+            about = (len(image), zlib.crc32(image), 0, 0, NO_SLOT, b'e2e') if kind == IMAGE_OK else (0, 0, 0, 0, 0, b'')
+            page = RECORD.pack(RECORD_MAGIC, 1, kind, seq, slot, 0, 0, of, *about)
+            pages += (page + struct.pack('<I', zlib.crc32(page))).ljust(PAGE, b'\xff')
+        self.write('boot_record', pages)
+
+    # ---- one program after the other
+
+    def live(self):
+        program = 'BOOT_MANAGER'
+        while self.on:
+            self.runs = program
+            self.note(f'the watch starts {program}')
+            build = self.builds[program]
+            # The files of JanusOS on the flash are those of the installed one
+            more = [] if program == 'JANUS_OS' else ['--no-sys']
+            if program == 'PROGRAM':
+                subprocess.run(['cp', '--sparse=always', self.flash, self.before], check=True)
+            begun = len(self.log)
+            self.process = subprocess.Popen(
+                [build / 'bridge' / 'janus_bridge', '--no-reboot', '--ram', self.ram, '--hci', self.relay.where,
+                 '--flash', self.flash, *more, '--script', '-', build / 'zephyr' / 'zephyr.elf'],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            self.read(self.process)
+            self.process.wait()
+            program = self.next_program('\n'.join(self.log[begun:]))
+            if not program:
+                break
+        self.note(ENDED)
+
+    def next_program(self, said):
+        ended = re.search(r'bridge: QEMU exited, status (\d+)', said)
+        status = int(ended[1]) if ended else None
+        if status == 0:
+            if self.runs == 'PROGRAM' and not filecmp.cmp(self.flash, self.before, shallow=False):
+                self.note('ASSERTION FAIL: the program out of the RAM has written to the flash')
+                return None
+            # On a watch JanusOS takes the note of what it was started as. Without a table of the boot loader, as here,
+            # it does not get to that, and the boot manager would take it for its own
+            self.hand_over(0, 0)
+            return 'BOOT_MANAGER'
+        if status not in HANDOFF:
+            return None
+        slot = SLOT_A if re.search(r'trial janus A$', said, re.M) else NO_SLOT
+        self.hand_over(HANDOFF_MAGIC, slot)
+        if slot == SLOT_A:
+            return 'JANUS_OS'
+        # The simulator cannot run what is in its memory, so the build of it takes over. It has to be what came in
+        image = (self.builds['PROGRAM'] / 'zephyr' / 'zephyr.bin').read_bytes()
+        size = int(re.search(r'a program is in RAM, (\d+) bytes', said)[1])
+        crc = re.search(r'its checksum 0x(\w+)', said)
+        if size != len(image) or (crc and int(crc[1], 16) != zlib.crc32(image)):
+            self.note('ASSERTION FAIL: what came into the RAM is not the program')
+            return None
+        return 'PROGRAM'
+
+    def hand_over(self, magic, slot):
+        """Writes the handoff. The boot state before it, and all behind it, stay."""
+        kept = self.kept.read_bytes()
+        state = RETAINED.unpack(kept[:RETAINED.size])[0]
+        self.kept.write_bytes(RETAINED.pack(state, magic, slot) + kept[RETAINED.size:])
+
+    # ---- its user
+
+    def do_allow(self, yes=True):
+        self.tell(f'type {"y" if yes else "n"}')
+
+    def do_menu(self):
+        self.quiet()
+        self.send('dc call system/reboot recovery=1')
+        self.expect('starts', 60, program='BOOT_MANAGER')
+        self.line('advertising as', 60)
+
+    def do_remove(self):
+        """Nothing is installed any more but the boot manager."""
+        self.turn_off()
+        self.simnand('new')
+        self.simnand('table')
+        self.quiet()
+        self.turn_on()
+        self.expect('starts', 60, program='BOOT_MANAGER')
+        self.line('advertising as', 60)

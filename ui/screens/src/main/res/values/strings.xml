@@ -13,10 +13,11 @@
 
     <!-- Welcome and find -->
     <string name="welcome_title">Your watch and your phone, side by side.</string>
-    <string name="welcome_text">Janus keeps the clock right and your steps safe. Everything stays on this phone.</string>
+    <!-- What holds for all of the app, not a list of what it does. A promise, like those on the privacy page -->
+    <string name="welcome_text">Your data stays on your phone and your watch. No account, no uploads.</string>
     <string name="welcome_find">Find my watch</string>
-    <string name="welcome_permission">Next, Android asks about nearby devices. Janus needs that to find your watch, and for nothing else.</string>
-    <string name="welcome_refused">Without that permission Janus cannot find a watch. You can allow it in the settings.</string>
+    <string name="welcome_permission">Android will ask about nearby devices, which Janus only needs to find your watch.</string>
+    <string name="welcome_refused">Without that permission Janus cannot find a watch.</string>
     <string name="welcome_settings">Open settings</string>
     <string name="welcome_off">Bluetooth is off.</string>
     <string name="welcome_turn_on">Turn on Bluetooth</string>
@@ -24,7 +25,7 @@
     <string name="find_title">Looking around</string>
     <string name="find_title_found">Tap your watch</string>
     <string name="find_text">Hold the watch close, with its screen on.</string>
-    <string name="find_long">Nothing yet. Is the watch on, and not connected to another phone?</string>
+    <string name="find_long">Is the watch on, and not connected to another phone?</string>
     <string name="find_near">very near</string>
     <string name="find_far">further away</string>
     <string name="find_known">paired before</string>
@@ -36,7 +37,7 @@
     <string name="pair_compare_where">Confirm in the pop-up here and on the watch.</string>
     <string name="pair_compare_long">No pop-up here? Look in the notifications.</string>
     <string name="pair_setting_up">Getting to know each other</string>
-    <string name="pair_setting_up_text">Setting the clock and reading your steps.</string>
+    <string name="pair_setting_up_text">Almost there.</string>
     <string name="pair_done">Ready</string>
     <string name="pair_cancel">Cancel</string>
     <string name="pair_again">Try again</string>
@@ -44,13 +45,13 @@
 
     <!-- Problems: what happened, and what to do -->
     <string name="problem_key_title">Your watch does not know this phone</string>
-    <string name="problem_key_text">It may have been reset. Pair the two again. Your steps on this phone stay.</string>
+    <string name="problem_key_text">Pair the two again, and your steps on this phone stay.</string>
     <string name="problem_app_old_title">Janus is too old for this watch</string>
     <string name="problem_app_old_text">Update Janus, then they understand each other again.</string>
     <string name="problem_watch_old_title">The watch needs an update</string>
-    <string name="problem_watch_old_text">It runs an older JanusOS than this app can talk to. Update the watch first.</string>
+    <string name="problem_watch_old_text">Update the watch on the setup web page first.</string>
     <string name="problem_refused_title">Not paired</string>
-    <string name="problem_refused_text">The number was not confirmed on both. Compare again, and confirm within half a minute.</string>
+    <string name="problem_refused_text">Compare the number again, and confirm it on both within half a minute.</string>
     <string name="problem_not_reached_title">The watch did not answer</string>
     <string name="problem_not_reached_text">Bring it closer and turn its screen on.</string>
     <string name="problem_not_connected_title">Not connected</string>
@@ -58,7 +59,7 @@
     <string name="problem_watch_no_title">The watch said no</string>
     <string name="problem_watch_no_text">Unlock it, or finish what is open on it, and try again.</string>
     <string name="problem_failed_title">That did not work</string>
-    <string name="problem_failed_text">Try again. If it keeps failing, turn Bluetooth off and on.</string>
+    <string name="problem_failed_text">If it keeps failing, turn Bluetooth off and on.</string>
 
     <!-- The connection -->
     <string name="link_connected">Connected</string>
@@ -66,15 +67,16 @@
     <string name="link_connecting">Connecting</string>
     <string name="link_searching">Looking for the watch</string>
     <string name="link_off">Disconnected</string>
+    <string name="link_lent">Loading a program</string>
     <string name="link_blocked">Needs you</string>
     <string name="link_bluetooth_off">Bluetooth is off</string>
     <string name="link_not_allowed">Bluetooth not allowed</string>
     <string name="link_battery">%1$s, battery %2$s</string>
     <string name="link_searching_note">Since %1$s. It connects by itself when it is near.</string>
     <string name="link_off_title">Disconnected by you</string>
-    <string name="link_off_text">The watch keeps counting. Connect to bring it all over.</string>
+    <string name="link_off_text">The watch keeps counting, and sends it all once you connect.</string>
     <string name="link_bluetooth_off_text">Turn it on, and the watch comes back by itself.</string>
-    <string name="link_not_allowed_text">Janus may no longer use nearby devices. Allow it to reach your watch.</string>
+    <string name="link_not_allowed_text">Allow nearby devices, so that Janus can reach your watch.</string>
     <string name="link_allow">Allow</string>
 
     <!-- Today -->
@@ -125,8 +127,8 @@
     <!-- The heading over what belongs to the watch, and over what belongs to the app -->
     <string name="watch_group">Watch</string>
     <string name="watch_settings">Settings</string>
-    <!-- Below "Settings", while they cannot be opened -->
-    <string name="watch_settings_away">Available once the watch is connected</string>
+    <!-- Below "Settings" and "Music on your watch", while they cannot be opened -->
+    <string name="watch_away">Available once the watch is connected</string>
     <string name="watch_about">About this watch</string>
     <string name="this_app">This app</string>
     <string name="this_app_notifications">Notifications</string>
@@ -136,7 +138,7 @@
     <string name="this_app_licences">Licences</string>
     <string name="watch_unpair">Unpair</string>
     <string name="watch_unpair_title">Unpair %1$s?</string>
-    <string name="watch_unpair_text">Phone and watch forget each other, and the watch sends no more steps. Those on this phone stay. You can pair again at any time.</string>
+    <string name="watch_unpair_text">The watch sends no more steps; those on this phone stay.</string>
     <string name="watch_unpair_keep">Keep it</string>
     <string name="watch_finding">It buzzes now</string>
     <string name="watch_battery">Battery %1$s</string>
@@ -149,14 +151,11 @@
     <string name="settings_screen">Screen</string>
     <string name="settings_brightness">Brightness</string>
     <string name="settings_raise">Raise to wake</string>
-    <string name="settings_raise_note">Lift your wrist to see the time</string>
     <string name="settings_timeout">Turns off after</string>
     <string name="settings_timeout_auto">Automatic</string>
     <string name="settings_timeout_auto_note">The watch decides</string>
     <string name="settings_time">Time and language</string>
     <string name="settings_automatic">Set time automatically</string>
-    <!-- Below "Set time automatically", on or off -->
-    <string name="settings_automatic_note">Takes the time from this phone</string>
     <string name="settings_24h">24-hour clock</string>
     <string name="settings_language">Language</string>
     <!-- The first of the languages one can choose, and below "Language" while it is the chosen one -->
@@ -167,11 +166,11 @@
     <string name="settings_vibration">Vibration</string>
     <!-- A switch: Do Not Disturb turns on and off by the clock. It is not whether it is on now -->
     <string name="settings_quiet">Do Not Disturb every day</string>
-    <string name="settings_quiet_note">Goes on and off by itself. On the watch you can turn it on at any time</string>
+    <!-- In the sheet of the quiet hours -->
+    <string name="settings_quiet_note">On the watch you can turn on Do Not Disturb at any time</string>
     <string name="settings_quiet_hours">Quiet hours</string>
     <string name="settings_sit">Reminder to get up</string>
     <string name="settings_sit_remind">Remind me</string>
-    <string name="settings_sit_note">When you have not walked for a while</string>
     <!-- The row, and the title of the sheet: how long one has to sit before the watch says so -->
     <string name="settings_sit_interval">After sitting for</string>
     <string name="settings_sit_hours">Between</string>
@@ -200,25 +199,23 @@
     <string name="music">Music on your watch</string>
     <string name="music_on">On</string>
     <string name="music_off">Off</string>
-    <string name="music_what">What the watch does</string>
-    <string name="music_what_text">It shows what this phone plays, with its cover and, if the player tells it, the line being sung. Play, pause, skip and set the volume from your wrist.</string>
+    <string name="music_what">See what this phone plays. Skip and set the volume from your wrist.</string>
     <string name="music_why">Why Android asks about notifications</string>
     <string name="music_why_text">Android ties the two together: only an app with access to notifications may see what others play. So its question names all that such an app could do. Janus uses the access for music alone. It never reads, keeps or passes on a notification. What plays goes to your watch and nowhere else. Everything else works without it.</string>
     <string name="music_access">Access</string>
     <string name="music_allowed">Allowed</string>
-    <string name="music_not_allowed">Not allowed</string>
+    <!-- Above the button: Android's question on the next page is about notifications, and sounds worse than it is -->
+    <string name="music_ask">Android will mention notifications. Janus never reads them</string>
     <string name="music_open">Allow in Android\'s settings</string>
-    <string name="music_change">Change in Android\'s settings</string>
     <!-- Android 13 and newer lock the switch for apps that did not come from a store -->
-    <string name="music_locked">If the switch is locked</string>
-    <string name="music_locked_how">\"Restricted setting\"</string>
+    <string name="music_locked">Is the switch locked?</string>
     <!-- "Allow restricted settings" is what Android calls it, in the menu of the app's page -->
     <string name="music_locked_text">Android locks it for an app that did not come from a store. Try to turn it on once. Then open the page of this app, tap ⋮ at the top and choose \"Allow restricted settings\". After that the switch can be turned on.</string>
     <string name="music_locked_open">Page of this app</string>
 
     <!-- Privacy. Each sentence is a promise: change the app and the text together -->
-    <string name="privacy_here">Only on this phone</string>
-    <string name="privacy_here_text">Everything stays on this phone. Janus has no access to the network, and your data goes into no backup.</string>
+    <string name="privacy_here">Only on your phone and watch</string>
+    <string name="privacy_here_text">Everything stays on your phone and your watch. Janus has no access to the network, and your data goes into no backup.</string>
     <string name="privacy_kept">What is kept</string>
     <string name="privacy_kept_text">Your steps, the last values from the watch, and what identifies it: name, model, serial number, Bluetooth address.</string>
     <string name="privacy_music">What plays</string>
@@ -232,6 +229,85 @@
     <string name="licence_libraries">Libraries</string>
     <!-- Above the text of a licence -->
     <string name="licence_words">Licence, word for word</string>
+
+    <!-- The app's own page for who has no watch yet, a quiet link on the first page -->
+    <string name="about_app">About this app</string>
+
+    <!-- Developer options. Everybody sees the row and the switch: neither says what is behind it -->
+    <string name="developer">Developer options</string>
+    <string name="developer_use">Use developer options</string>
+    <string name="developer_note">For people who work on the watch\'s system</string>
+
+    <!-- Load a program into RAM. Only with the developer options on. The words are those of the web page: page/texts in
+         janus-webota, "start.ram" and "ram-". Janus Boot Manager is its setup helper -->
+    <string name="firmware">Load a program into RAM</string>
+    <string name="firmware_what">It runs until the watch restarts. What is installed on the watch is not changed.</string>
+    <string name="firmware_pick">Choose a file</string>
+    <string name="firmware_pick_other">Choose another file</string>
+    <string name="firmware_reading">Reading the file</string>
+    <!-- In place of the name of a program that has none -->
+    <string name="firmware_unknown">Unknown program</string>
+    <!-- Before the model of a watch -->
+    <string name="firmware_made_for">Made for</string>
+    <string name="firmware_on">Which watch</string>
+    <string name="firmware_none">It has to run JanusOS or its setup helper, Janus Boot Manager, and be free of other devices.</string>
+    <string name="firmware_run">Load</string>
+    <!-- "Load JanusOS 0.0.1?" -->
+    <string name="firmware_ask">Load %1$s?</string>
+    <string name="firmware_ask_text">It is not installed, and gone after a restart. Only load files you trust.\n\nIt has to be made for this watch. The watch restarts now and loses what is in its RAM.</string>
+    <!-- Beside such a JanusOS, and before the question about it -->
+    <string name="firmware_changes">This JanusOS is made to be installed, not to run from RAM. It can change the settings and the system on the watch.</string>
+    <!-- Why a file cannot be run -->
+    <string name="firmware_no">This file can\'t run from RAM</string>
+    <string name="firmware_no_unreadable">The file could not be read.</string>
+    <string name="firmware_no_package">There is no program for RAM in it.</string>
+    <string name="firmware_no_broken">The file is incomplete or damaged. Get it again.</string>
+    <string name="firmware_no_install">This is a package to be installed. The setup web page does that.</string>
+    <string name="firmware_no_large">It is larger than the RAM of any watch.</string>
+    <!-- What is under way -->
+    <string name="firmware_compare_text">Then allow it on the watch.</string>
+    <plurals name="firmware_seconds">
+        <item quantity="one">%1$s second left</item>
+        <item quantity="other">%1$s seconds left</item>
+    </plurals>
+    <string name="firmware_restarting">The watch restarts into its setup helper</string>
+    <string name="firmware_sending">Sending</string>
+    <string name="firmware_starting">The watch starts the program</string>
+    <!-- While all is there and nothing answers yet: the button that ends the waiting, not the program -->
+    <string name="firmware_stop_waiting">Stop waiting</string>
+    <string name="firmware_returning">Bringing the watch back</string>
+    <!-- The end. "JanusOS 0.0.1 is running" -->
+    <string name="firmware_runs">%1$s is running</string>
+    <string name="firmware_runs_text">Until the watch restarts.</string>
+    <!-- Only if this phone has a paired watch -->
+    <string name="firmware_runs_known">After that this phone finds its paired watch again. If you unpair it to pair with what runs now, the installed JanusOS has to be paired again too.</string>
+    <string name="firmware_other_text">That is not what was in the file. It may have crashed as it started.</string>
+    <string name="firmware_silent">Sent, but without an answer</string>
+    <string name="firmware_silent_text">What the watch runs now is not known. Have a look at it. A restart brings back what is installed.</string>
+    <string name="firmware_stopped">Stopped</string>
+    <string name="firmware_done">Done</string>
+    <!-- Why it did not work. How the watch is follows as another sentence -->
+    <string name="firmware_refused">It was not allowed on the watch.</string>
+    <string name="firmware_nobody">Nobody answered on the watch.</string>
+    <string name="firmware_waiting">Waiting for the watch</string>
+    <!-- While the app waits by itself, for half a minute at most -->
+    <string name="firmware_waiting_text">The watch is busy. Close what is open on it, or wait a moment.</string>
+    <!-- After that. Two minutes is how long a watch that was just used for this may take nobody else -->
+    <string name="firmware_busy">The watch is busy. Close what is open on it, or try again in two minutes.</string>
+    <string name="firmware_not_reached">The watch was not found.</string>
+    <string name="firmware_old_key">What runs on the watch does not know this phone, but Android still has a pairing for it. Restart the watch. If that does not help, remove it in Android\'s Bluetooth settings.</string>
+    <string name="firmware_lost">The connection was lost.</string>
+    <string name="firmware_other_model">This program is for another model.</string>
+    <string name="firmware_not_offered">The setup helper on this watch cannot load programs.</string>
+    <!-- The web page updates the setup helper by itself, and then JanusOS -->
+    <string name="firmware_old_helper">The setup helper on this watch is too old, and nothing was written. Update the watch on the setup web page once.</string>
+    <string name="firmware_not_taken">The watch did not take this program.</string>
+    <string name="firmware_not_trusted">That may not have been your watch.</string>
+    <!-- How the watch is after it did not work -->
+    <string name="firmware_after_before">Nothing was done to the watch.</string>
+    <string name="firmware_after_janus">The watch runs JanusOS again.</string>
+    <string name="firmware_after_menu">The watch waits in its setup helper.</string>
+    <string name="firmware_after_unknown">How the watch is now is not known. A restart brings back what is installed.</string>
 
     <!-- The watch looks for the phone -->
     <string name="ring_title">Here I am</string>

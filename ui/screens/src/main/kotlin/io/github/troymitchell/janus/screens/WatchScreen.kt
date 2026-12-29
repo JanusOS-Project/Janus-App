@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -22,7 +21,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.troymitchell.janus.glass.control.BarAction
 import io.github.troymitchell.janus.glass.control.ConfirmSheet
-import io.github.troymitchell.janus.glass.control.FactRow
 import io.github.troymitchell.janus.glass.control.Group
 import io.github.troymitchell.janus.glass.control.LinkRow
 import io.github.troymitchell.janus.glass.control.SwitchRow
@@ -49,7 +47,7 @@ internal fun WatchScreen(
     onLanguage: (() -> Unit)?,
     onUnpair: () -> Unit,
 ) {
-    val connected = condition == Condition.Connected || condition == Condition.Syncing
+    val connected = condition.connected
     var asking by remember { mutableStateOf(false) }
     Page(stringResource(R.string.place_watch), title = null) {
         val tall = (LocalWindowInfo.current.containerDpSize.height * .36f).coerceIn(210.dp, 330.dp)
@@ -87,25 +85,29 @@ internal fun WatchScreen(
         if (condition.needsUser) Notice(condition, actions)
         Column(Modifier.padding(top = Space.small), verticalArrangement = Arrangement.spacedBy(Space.large)) {
             Group(title = stringResource(R.string.watch_group)) {
-                if (mayHaveSettings(watch, connected)) {
-                    LinkRow(
-                        stringResource(R.string.watch_settings),
-                        { onDetail(Route.SETTINGS) },
-                        note = if (connected) null else stringResource(R.string.watch_settings_away),
-                        enabled = connected,
-                    )
+                // Every watch so far has some, so the row waits in its place also for one that has not said so yet
+                val settings = feature(Ability.SETTINGS, watch, condition)
+                if (settings != Feature.NOT_SUPPORTED) {
+                    FeatureRow(stringResource(R.string.watch_settings), settings) { onDetail(Route.SETTINGS) }
                 }
                 LinkRow(stringResource(R.string.watch_about), { onDetail(Route.ABOUT) })
             }
-            val takesMusic = Ability.MEDIA in watch.abilities || (!connected && watch.abilities.isEmpty())
-            ThisApp(
-                condition != Condition.Off,
-                actions.connect,
-                music.takeIf { takesMusic },
-                onNotifications,
-                onLanguage,
-                onDetail,
-            )
+            ThisApp(onNotifications, onLanguage, onDetail, title = stringResource(R.string.this_app)) {
+                SwitchRow(
+                    stringResource(R.string.watch_keep),
+                    condition != Condition.Off,
+                    actions.connect,
+                    note = stringResource(R.string.watch_keep_note),
+                )
+                val playing = feature(Ability.MEDIA, watch, condition)
+                if (playing.present) {
+                    FeatureRow(
+                        stringResource(R.string.music),
+                        playing,
+                        stringResource(if (music) R.string.music_on else R.string.music_off),
+                    ) { onDetail(Route.MUSIC) }
+                }
+            }
             Group {
                 LinkRow(stringResource(R.string.watch_unpair), { asking = true })
             }
@@ -125,40 +127,18 @@ internal fun WatchScreen(
     )
 }
 
-/** What belongs to the app and would be the same with another watch. */
+/** Leads to what one can only do with the watch connected. Without it the row stays in its place and says why. */
 @Composable
-private fun ThisApp(
-    keep: Boolean,
-    onKeep: (Boolean) -> Unit,
-    /** Null: the watch has said that it takes none. */
-    music: Boolean?,
-    onNotifications: () -> Unit,
-    onLanguage: (() -> Unit)?,
-    onDetail: (Route) -> Unit,
-) = Group(title = stringResource(R.string.this_app)) {
-    val context = LocalContext.current
-    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-    SwitchRow(stringResource(R.string.watch_keep), keep, onKeep, note = stringResource(R.string.watch_keep_note))
-    if (music != null) {
-        LinkRow(
-            stringResource(R.string.music),
-            { onDetail(Route.MUSIC) },
-            value = stringResource(if (music) R.string.music_on else R.string.music_off),
-        )
-    }
-    LinkRow(stringResource(R.string.this_app_notifications), onNotifications)
-    if (onLanguage != null) LinkRow(stringResource(R.string.this_app_language), onLanguage)
-    if (version != null) FactRow(stringResource(R.string.this_app_version), version)
-    LinkRow(stringResource(R.string.this_app_privacy), { onDetail(Route.PRIVACY) })
-    LinkRow(stringResource(R.string.this_app_licences), { onDetail(Route.LICENCES) })
+private fun FeatureRow(title: String, feature: Feature, value: String? = null, onClick: () -> Unit) {
+    val ready = feature == Feature.READY
+    LinkRow(
+        title,
+        onClick,
+        value = value.takeIf { ready },
+        note = if (ready) null else stringResource(R.string.watch_away),
+        enabled = ready,
+    )
 }
-
-/**
- * Whether the settings have their place on the page. After a restart the app does not know what the watch
- * can do until it is connected: only the watch's own word that it has none takes them away.
- */
-internal fun mayHaveSettings(watch: WatchSnapshot, connected: Boolean): Boolean =
-    watch.settings != null || Ability.SETTINGS in watch.abilities || (!connected && watch.abilities.isEmpty())
 
 /** The main action of this place. Only a connected watch can be asked to make itself heard. */
 @Composable
@@ -171,7 +151,7 @@ internal fun watchAction(
         actions.connect(true)
     }
 
-    (condition != Condition.Connected && condition != Condition.Syncing) || Ability.LOCATE !in watch.abilities -> null
+    feature(Ability.LOCATE, watch, condition) != Feature.READY -> null
 
     watch.locating -> BarAction(stringResource(R.string.action_stop), Symbols.Stop) { actions.locate(false) }
 

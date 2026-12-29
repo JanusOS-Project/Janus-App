@@ -99,6 +99,12 @@ val specCheck = tasks.register<Exec>("specCheck") {
     commandLine("python3", "-B", "tools/spec.py", "check")
 }
 
+val webotaCheck = tasks.register<Exec>("webotaCheck") {
+    group = "verification"
+    description = "Checks that the copy of the web page's library is unchanged."
+    commandLine("python3", "-B", "tools/webota.py", "check")
+}
+
 val releaseCheck = tasks.register<Exec>("releaseCheck") {
     group = "verification"
     description = "Tests the scripts that sign, verify and publish a release."
@@ -129,4 +135,4 @@ val docsCheckTest = tasks.register<Exec>("docsCheckTest") {
     commandLine("python3", "-B", "tools/docs_test.py")
 }
 
-tasks.check { dependsOn(ktlintCheck, specCheck, docsCheck, docsCheckTest, releaseCheck) }
+tasks.check { dependsOn(ktlintCheck, specCheck, webotaCheck, docsCheck, docsCheckTest, releaseCheck) }

@@ -6,10 +6,12 @@
     <string name="status_connected">已连接</string>
     <string name="status_connecting">正在连接</string>
     <string name="status_searching">不在附近，靠近后会自动连接</string>
+    <string name="status_lent">正在给手表加载程序</string>
     <string name="status_blocked">需要你处理，点按查看原因</string>
     <string name="status_bluetooth_off">蓝牙已关闭</string>
     <string name="status_battery">%1$s，电量 %2$s</string>
     <string name="status_disconnect">断开连接</string>
+    <string name="status_stop">停止</string>
 
     <string name="phone_ring_channel">查找这部手机</string>
     <string name="phone_ring_channel_about">让手表使这部手机响铃，并由你停止。</string>

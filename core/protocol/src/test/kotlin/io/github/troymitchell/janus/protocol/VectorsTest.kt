@@ -5,6 +5,7 @@ import com.squareup.moshi.Moshi
 import com.squareup.wire.Message as Schema
 import com.squareup.wire.ProtoAdapter
 import com.squareup.wire.WireJsonAdapterFactory
+import janus.companion.v1.HelloRequest
 import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -124,6 +125,33 @@ class VectorsTest {
         requests.filter { it["type"] != null }.forEach { vector ->
             val payload = vector["hex"].toString().unhex().drop(Message.HEADER).toByteArray()
             assertTrue(vector["name"].toString(), accepted(vector["type"].toString(), payload) != null)
+        }
+    }
+
+    /** What a watch can have a phone do: [bits] of a [service] from a [version] on. */
+    private data class Feature(val name: String, val service: Int, val version: Int, val bits: Int) {
+        fun isIn(hello: HelloRequest) = hello.services.any {
+            it.id == service && it.version.toUInt() >= version.toUInt() && it.features and bits == bits
+        }
+    }
+
+    @Test
+    fun `a phone's Hello stands for the features the vectors say`() {
+        val table = file("features")["features"].list().map {
+            Feature(it["name"].toString(), it["service"].int(), it["version"].int(), it["features"]?.int() ?: 0)
+        }
+        // This app has them all: ConnectedTest in core:watch looks into its own Hello. A new one is added there too
+        assertEquals(listOf(Feature("ring", PhoneService.ID, version = 1, bits = 0)), table)
+        val vectors = file("features")["hellos"].list()
+        assertTrue(vectors.size >= 15)
+        vectors.forEach { vector ->
+            val name = vector["name"].toString()
+            val message = checkNotNull(Message.decode(vector["hex"].toString().unhex())) { name }
+            assertEquals(name, Kind.REQUEST, message.kind)
+            assertEquals(name, CoreService.ID to CoreService.HELLO.number, message.service to message.method)
+            val hello = accepted(CoreService.HELLO, message.payload)
+            assertEquals(name, json("HelloRequest", vector["payload"]), hello)
+            assertEquals(name, vector["features"], table.filter { it.isIn(hello as HelloRequest) }.map(Feature::name))
         }
     }
 

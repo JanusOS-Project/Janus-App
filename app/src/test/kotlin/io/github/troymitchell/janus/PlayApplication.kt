@@ -3,6 +3,8 @@ package io.github.troymitchell.janus
 
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import io.github.troymitchell.janus.fakes.InMemoryAppSettings
+import io.github.troymitchell.janus.fakes.PlayFirmware
 import io.github.troymitchell.janus.fakes.PlayWatchCenter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -16,11 +18,14 @@ import org.robolectric.Shadows.shadowOf
 internal class PlayApplication : JanusApplication() {
     override val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     val play = PlayWatchCenter("no-watch")
+    val firmware = PlayFirmware()
     val ready = CompletableDeferred<Unit>()
 
     override fun build(visible: StateFlow<Boolean>) = object : Graph {
         override val center = play
         override val history = play
+        override val settings = InMemoryAppSettings()
+        override val firmware = this@PlayApplication.firmware
         override val musicAllowed = MutableStateFlow(false)
 
         override suspend fun awaitReady() = ready.await()

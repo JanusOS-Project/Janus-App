@@ -6,11 +6,14 @@ For tests, for previews and for the demo mode of a debug build. No release conta
 | --- | --- |
 | `FakeWatch` | A watch in memory that speaks the real protocol, with a `script` of what goes wrong |
 | `FakeRadio`, `FakeLink` | The way to it, which can be lost at any packet |
+| `FakeSerialWatch`, `FakeSerialRadio` | The serial service of a watch, with JanusOS and the boot manager behind it and a `script` of what goes wrong. With a `FakeWatch` it is one watch with both services |
+| `MadeProgram` | A program that is none, in the file it would come in |
 | `FakePhoneClock` | A clock that goes with virtual time, and a phone that sleeps |
 | `FakePhoneLanguage` | What the phone speaks, and a change of it that nobody tells of |
 | `FakePhoneMedia` | A player on the phone, and whether the app may see it |
-| `InMemoryHistoryStore`, `InMemoryKnownWatchStore` | Stores, and the rule the real ones are compared with |
+| `InMemoryHistoryStore`, `InMemoryKnownWatchStore`, `InMemoryAppSettings` | Stores, and the rule the real ones are compared with |
 | `PlayWatchCenter` | A `WatchCenter` that plays a scene for screens, without any protocol |
+| `PlayFirmware` | A `FirmwareRunner` whose steps are set by whoever shows them, with those worth a picture by name |
 | `PlayScene` | The scenes by name: `PlayScene.named` |
 
 - `FakeWatch` does what the [specification](../../spec/protocol.md) says, also where that is a

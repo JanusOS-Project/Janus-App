@@ -39,6 +39,8 @@ the material is made is in the [rules of its package](../ui/glass/src/main/kotli
    A switch moves when the watch has confirmed.
 5. **Calm.** Nothing moves without a cause. Motion starts from the finger, follows
    it, and ends in a spring, not in an effect.
+6. **Few words.** A page is for one thing and says it in one sentence. What only some want to know is closed
+   at first and opens with a tap. What is as it should be is not mentioned, only what is missing.
 
 ## Material: liquid glass
 
@@ -344,6 +346,7 @@ With *remove animations* a new state is simply there, and what goes on without a
 | The bar on a page below a place | Draws together into the way back | `travel` |
 | Between the places | The pages move sideways by an eighth of the width, as they lie in the bar | `travel`, the old one fades with `answer` |
 | To a page below and back | It comes from the side over a third of the width, and what it covers shrinks to 94 % | `travel` |
+| A row that opens in its place | What it says comes out from under it and pushes down what is below, while its symbol turns over | `travel`, closing the text fades with `answer` |
 | A sheet | Comes up from below the edge while the page behind it gets darker, by 22 % in light and 45 % in dark. It follows a pull, and the back gesture by getting up to 8 % smaller | `travel` |
 | The bar under a sheet | Goes down and fades as far as the sheet is open | That of the sheet |
 | The capsule | Comes from above and goes there. A new word fades in and the capsule takes its width | `travel`, the old word fades with `answer` |
@@ -412,6 +415,7 @@ Every one has a role, a state and a value for TalkBack, works with a keyboard, f
 | `Dial` | A number one knows roughly and wants to set exactly, such as a goal | Rest, held, at an end | 56 high, its buttons 48 | [Dial](#dial) |
 | `Segments` | Two or three short words of which one is chosen, for what is on the page | Rest, held | 48 high | [Segments](#segments) |
 | `LinkRow` | Leads to a page, or opens a sheet to choose from, and shows the value | Rest, with a value, asked for, not to be used | 56 high | [Rows](#rows) |
+| `FoldRow` | Has the rest of what a page says: the reason, the help, the promise in full. May lead on from there | Closed, open | 56 high | [Rows](#rows) |
 | `FactRow` | Only says something | One | 56 high | [Rows](#rows) |
 | `ChoiceRow` | One of a list in a sheet | Chosen, not chosen | 56 high | [Rows](#rows) |
 | `Field` | One line of text. What does not fit cannot be typed | Rest, with the cursor | 56 high | [Field](#field) |
@@ -475,7 +479,10 @@ A line for each step, 12 dp apart, and longer ones at round numbers.
 
 ### Rows
 
-![Rows that lead somewhere, have a value, wait, cannot be used or only say something, and a choice](../ui/glass/src/test/screenshots/control-rows.png)
+A `FoldRow` is closed, except for somebody who comes from a "learn more" about just that. Each opens by itself, and
+is closed again when one comes back to the page.
+
+![Rows that lead somewhere, have a value, wait, cannot be used or only say something, one closed and one open, and a choice](../ui/glass/src/test/screenshots/control-rows.png)
 
 ### Field
 
@@ -517,7 +524,7 @@ The small icons are in `Symbols`, drawn for this app.
 
 | Size | Where |
 | --- | --- |
-| 16 | At the end of a row or a card: it leads on, or it waits |
+| 16 | At the end of a row or a card: it leads on, it opens, or it waits |
 | 18 | In the capsule, in a tile, beside "goal reached" |
 | 22 | In a button, the mark of a choice, the drop of a pull |
 | 24 | In the bar, in a round button, in a card that needs the user |
@@ -532,6 +539,7 @@ The small icons are in `Symbols`, drawn for this app.
 ```mermaid
 flowchart LR
     Welcome --> Find --> Compare --> Today
+    Welcome --> App["About this app"]
     Today <--> Activity
     Today <--> Watch
     Watch --> Settings
@@ -539,6 +547,10 @@ flowchart LR
     Watch --> Music["Music on your watch"]
     Watch --> Privacy
     Watch --> Licences
+    Watch --> Developer["Developer options"]
+    App --> Privacy
+    App --> Licences
+    App --> Developer
 ```
 
 **The two and the sun.** Phone and watch are two pieces of glass in front of a rising
@@ -576,7 +588,7 @@ it. Below are two groups, and their headings say whose the thing is that one cha
 | Group | Rows |
 | --- | --- |
 | Watch | Settings, About this watch |
-| This app | Stay connected, Music on your watch, Notifications, Language, Version, Privacy, Licences |
+| This app | Stay connected, Music on your watch, Notifications, Language, Version, Privacy, Licences, Developer options |
 
 Last and apart, without a heading: unpair.
 
@@ -586,8 +598,12 @@ Last and apart, without a heading: unpair.
 - The notifications and the language of the app belong to the system, and these rows lead to its
   pages. Android 12 has no language for a single app: there the row is absent.
 - *Music on your watch* says *On* or *Off*, which is whether Android lets the app see what plays. It stands in
-  the app's group, as it is this phone that allows it. A watch that has said it takes no music has no such
-  row.
+  the app's group, as it is this phone that allows it. Only a watch that has said it takes music has the row.
+  While that one is away the row steps back like the settings, without a value.
+- What only some watches have is not mentioned before the watch has said that it has it. It is simply not there, on
+  no page and in no notification: no row that cannot be used, no line that something is missing or how much, no hint
+  at an update. What the watch said last also counts while it is away. The one page that asks for an update is for a
+  watch and an app that do not understand each other at all.
 - About this watch has what the watch says of itself. What is about the app is in the app's group:
   its version in the row, its privacy and its licences on a page each.
 
@@ -596,8 +612,8 @@ reminder to get up, you and your watch. If the connection goes while the page is
 can still be read. A question comes as a sheet of glass at the thumb, not as a dialog in the middle. The
 brightness is a slider, the goal is set on a ruler that moves under the finger.
 
-The switch *Set time automatically* stands above the 24-hour clock: first whose time it is, then
-how it is written. Its second line names this phone as the one the time comes from. Whoever turns it off
+A switch says with its name what it does and has no second line. *Set time automatically* stands above the
+24-hour clock: first whose time it is, then how it is written. Whoever turns it off
 sets the clock on the watch: the app has nothing for that, and says nothing about a time that is
 not sent. A watch without the switch has no such row and gets the time as ever. The drawn watch
 keeps the time of the phone: it is a picture of the watch, and nobody reads the clock from it.
@@ -611,8 +627,8 @@ that it waits: which one it will be is up to the watch and the phone. A watch th
 its languages alone, and no second line in the row.
 
 *Vibration* and *Do Not Disturb* stand together: both say when the watch leaves its user alone. The switch is
-called *Do Not Disturb every day*, and its second line says that it can always be turned on by hand on the
-watch: the app does not know whether it is on now, and says nothing about it. Below each switch that needs one
+called *Do Not Disturb every day*: the app does not know whether it is on now, and says nothing about it. That it
+can be turned on by hand on the watch stands in the sheet of its hours. Below each switch that needs one
 is its period as one row, *Quiet hours* or *Between*, with "22:00 – 07:00", in the way the phone writes a
 time. The row stays when the switch is off, so that one can set the times first.
 
@@ -622,17 +638,55 @@ it is and stays until the dial is moved. One line below says when the end is on 
 are the same, that line says that they have to differ, and the button cannot be used. Nothing is sent before
 the button: half a period is none.
 
-**Music on your watch.** What the watch shows and does, whether it is allowed, and one button that leads to
-Android's page for it. The page says plainly why Android speaks of notifications there, that its question
-names more than Janus does, and that Janus reads none. Below, under a heading of its own, is what to do if
-Android does not let the switch be turned on, with a button to the app's page in Android's settings. When it
-is allowed, the button that leads to Android is a plain one, and the help is gone.
+**Music on your watch.** What it is for in one sentence, and one button that leads to Android's page for it. What
+Android asks there sounds worse than it is, so one line above the button says it first: Android will mention
+notifications, and Janus never reads them. Why that is so is in a row that opens, and in another one below the
+button is what to do if Android does not let the switch be turned on, with the way to the app's page in Android's
+settings. That it is not allowed yet nobody needs to be told beside such a button. When it is allowed, the
+line, the button and the help are gone, and the row *Access* leads to Android.
 
-**Licences.** What the app is made of, a row each: Janus and its typeface with a sentence in the
-user's language, then the libraries with the names of their licences. A row leads to a page that
-says who made it and has every licence in full, word for word and in English, the only form that
+**Privacy.** A row for each promise, closed: where the data is, what is kept, what plays, how it is deleted. The
+one about what plays is there only for a watch that takes music.
+
+**Licences.** What the app is made of, a row each with the name of its licence: Janus and its typeface, then
+the libraries. A row leads to a page that says who made it, for those two with a sentence in the
+user's language, and has every licence in full, word for word and in English, the only form that
 counts. The texts were broken into lines for a terminal. Here they are paragraphs of the body size, so
 that they can be read at 200 % too. The way back leads to the list.
+
+**About this app.** What of the app's group does not need a watch, on a page of its own: notifications, language,
+version, privacy, licences, developer options. The way there is a quiet link on the first page, below everything
+else. On a small phone the two figures of that page stand lower, so that all of its text has room above the link.
+
+**Developer options.** The last row of the app's group, for whoever makes the watch's software. Its page has one
+switch, off at first, with one sentence that says who it is for and nothing of what is behind it. While it is off
+there is no other trace, on no page. On, a row *Load a program into RAM* stands below it. Whoever turns it off
+while a program is loaded stops that too. It is one page with two ways in, by *About this app* and by the watch:
+who has no watch yet, or one that knows no JanusOS, needs it most.
+
+**Load a program into RAM.** One page that goes from step to step, with its buttons at the thumb. The web page does the
+same, and the words are the same: a program is *loaded*, and what takes it is the watch's *setup helper*. *Janus Boot
+Manager* is the name of a program or of a watch that is looked for, and is said there alone.
+
+| Step | Largest | Below | Button |
+| --- | --- | --- | --- |
+| No file | How long the program runs, and that what is installed stays | | *Choose a file*, Android's own page for it |
+| Not such a file | That it cannot run from RAM | Why, in one sentence | *Choose another file* |
+| A file | What it is: JanusOS or Janus Boot Manager, with its version | The model it is made for by its name, if the file says so. The watch it goes to, a row that opens if there is more than one. With a sign, that a JanusOS which is made to be installed can change the settings and the system | *Load* |
+| The question, a sheet | *Load JanusOS 0.0.1?* | *It is not installed, and gone after a restart. Only load files you trust.* Then that it has to be made for this watch, and that the watch restarts now and loses what is in its RAM. Before all that, once more, what a JanusOS that is made to be installed can change | *Load*, *Cancel* |
+| The number | Six digits in the ring, with a gap after the third, and the ring is the time left | That it has to be the same on the watch, and to be allowed there | *Stop* |
+| Under way | The percent, in the ring | What is done now. If the watch is busy, what its user can do about it | *Stop*. Once all is sent nothing can be taken back, and it is *Stop waiting* |
+| It runs | The full ring, in green | What runs, and until when. With a paired watch: that the phone finds it again after that, and what pairing with this one would cost. Not with a JanusOS that is made to be installed: it has the address and the keys of the installed one, and is the paired watch to the phone | *Done* |
+| It did not work | The ring, empty, with a sign | What happened, then why, with the watch's own words if it has any, then how the watch is now | *Try again*, *Done* |
+
+- A JanusOS that is made to be installed does from RAM what it always does. It is warned of and not refused, and it is
+  no step more. Of a program that nobody can tell this of nothing is said: only load files you trust.
+- The screen stays on while a program is sent. That needs no permission.
+- Each end says how the watch is. If the app does not know, it says so, and that a restart brings back what is
+  installed: that is always true.
+- A reason that has no words of its own is shown by its name: here a developer reads it.
+- The capsule says meanwhile that the watch is in use for this, and leads back to the page. In another app the
+  notification does, with a button to stop.
 
 **Ringing.** While the watch looks for the phone, one page covers all others: which watch it is, and one
 large button, "Found it", for a hand that reaches under a cushion. The way back stops it as well. A tap
@@ -688,6 +742,7 @@ What must not be changed:
 | Lay numbers, charts and long text on solid ground | Lay glass on glass, or a chart on glass |
 | Take a style, a token, a spring | Write a color, a radius or a duration of your own |
 | Leave out what the watch does not measure | Show 0, a dash or an example |
+| Say one thing in one sentence, and the rest in a row that opens | Explain what nobody has asked, or say that all is well |
 | Say how old an old value is | Show an old value like a new one |
 | Move a switch when the watch has confirmed | Move it at once and take it back later |
 | Leave what cannot be used now in its place, and say why | Let it disappear, or hide the reason |

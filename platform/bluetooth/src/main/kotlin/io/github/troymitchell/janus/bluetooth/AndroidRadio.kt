@@ -13,7 +13,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.LinkException
@@ -23,23 +22,17 @@ import io.github.troymitchell.janus.model.Radio
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.WatchId
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.retryWhen
-import kotlinx.coroutines.launch
 
 /**
  * Bluetooth LE of this phone. One object per process, living in [scope]. A [WatchId] is a Bluetooth
@@ -58,10 +51,10 @@ class AndroidRadio internal constructor(
     constructor(context: Context, scope: CoroutineScope, oldestMajor: Int, dialogs: SystemDialogs) :
         this(context, scope, oldestMajor, dialogs, null)
 
-    private val adapter: BluetoothAdapter? =
+    internal val adapter: BluetoothAdapter? =
         context.getSystemService(BluetoothManager::class.java)?.adapter
             ?.takeIf { context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) }
-    private val scanner = scanner ?: AndroidScanner(adapter)
+    private val scanner = scanner ?: AndroidScanner(adapter, COMPANION)
     private val states = MutableStateFlow(now())
     override val state = states.asStateFlow()
 
@@ -106,29 +99,8 @@ class AndroidRadio internal constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun nearby(): Flow<List<FoundWatch>> = state.flatMapLatest { state ->
-        if (state == RadioState.READY) look() else flowOf(emptyList())
+        if (state == RadioState.READY) pictures { scan(ScanSettings.SCAN_MODE_LOW_LATENCY) } else flowOf(emptyList())
     }.distinctUntilChanged()
-
-    private fun look(): Flow<List<FoundWatch>> = channelFlow {
-        val nearby = Nearby()
-        val sightings = Channel<Sighting>(Channel.UNLIMITED)
-        launch {
-            scan(ScanSettings.SCAN_MODE_LOW_LATENCY)
-                .retryWhen { cause, _ -> (cause is LinkException).also { if (it) delay(AGAIN) } }
-                .collect { sightings.send(it.toSighting()) }
-        }
-        send(emptyList())
-        while (true) {
-            // One picture a second is calm to look at, and the first watch comes at once
-            if (nearby.list(SystemClock.elapsedRealtime()).isEmpty()) {
-                nearby.see(sightings.receive(), SystemClock.elapsedRealtime())
-            } else {
-                delay(PICTURE)
-            }
-            while (true) nearby.see(sightings.tryReceive().getOrNull() ?: break, SystemClock.elapsedRealtime())
-            send(nearby.list(SystemClock.elapsedRealtime()))
-        }
-    }
 
     override suspend fun awaitNearby(id: WatchId) {
         // Not a filter for the address: it would have to say of which kind it is, and an app may not.
@@ -148,7 +120,7 @@ class AndroidRadio internal constructor(
         return permitted {
             AndroidBond(context, device, dialogs).use { bond ->
                 openLink(bond, mayPair, onPairing, rest) {
-                    GattLink(scope, { AndroidGatt(context, device, it) }, bond, state, oldestMajor, rest)
+                    GattLink(scope, { AndroidGatt(context, device, COMPANION, it) }, bond, state, oldestMajor, rest)
                 }
             }
         }
@@ -166,24 +138,15 @@ class AndroidRadio internal constructor(
     }
 
     /** The user may take a permission back at any moment. That is a state and not a crash. */
-    private inline fun <T> permitted(action: () -> T): T = try {
+    internal inline fun <T> permitted(action: () -> T): T = try {
         action()
     } catch (e: SecurityException) {
         refresh()
         throw LinkException(Problem.NOT_REACHED, "no permission", e)
     }
 
-    private fun ScanResult.toSighting() = Sighting(
-        address = device.address,
-        name = scanRecord?.deviceName,
-        signal = rssi,
-        paired = device.bondState == BluetoothDevice.BOND_BONDED,
-    )
-
     companion object {
         /** What the user is asked for, once, before the first look around. */
         val PERMISSIONS = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-
-        private val PICTURE = 1.seconds
     }
 }

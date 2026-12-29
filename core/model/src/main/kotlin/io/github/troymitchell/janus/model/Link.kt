@@ -28,6 +28,9 @@ sealed interface LinkState {
     /** Connected, encrypted, both sides know each other. The only state in which the watch hears us. */
     data class Connected(val since: Instant) : LinkState
 
+    /** Somebody else has the radio: [WatchLoan]. The watch is looked for again after it. */
+    data object Lent : LinkState
+
     /** It will not get better by itself. */
     data class Blocked(val reason: Problem) : LinkState
 }

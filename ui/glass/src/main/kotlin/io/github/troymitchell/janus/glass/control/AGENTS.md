@@ -8,7 +8,7 @@ of each, is in [design](../../../../../../../../../../../docs/design.md#controls
 | `Button.kt` | `GlassButton` that floats, `SolidButton` and `RoundButton` on solid ground |
 | `GlassBar.kt` | The navigation bar, its drop for the main action, and the way back in its place |
 | `StatusCapsule.kt` | How the watch is, and the pull that syncs |
-| `Rows.kt` | `Card`, `Group`, and the rows: link, switch, choice, fact |
+| `Rows.kt` | `Card`, `Group`, and the rows: link, switch, choice, fact, and one that opens in its place |
 | `Switch.kt`, `Slider.kt`, `Dial.kt`, `Segments.kt` | One of two, a rough value, an exact number, one of a few |
 | `Lens.kt`, `Knob.kt` | What is chosen: a lens while a finger holds it, solid at rest |
 | `Sheet.kt` | `GlassSheet`, `ConfirmSheet`, and the `SheetHost` they are shown in |

@@ -13,6 +13,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import io.github.troymitchell.janus.model.FirmwareRun
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.WatchSnapshot
@@ -27,15 +28,26 @@ internal object Notifications {
 }
 
 /** What the status notification says. Nothing about health: it shows on a locked phone. */
-internal data class Status(val watch: String?, @param:StringRes val text: Int, val battery: Int? = null) {
+internal data class Status(
+    val watch: String?,
+    @param:StringRes val text: Int,
+    val battery: Int? = null,
+    /** A program is on its way to a watch. This is what the button stops then, and not the connection. */
+    val sending: Boolean = false,
+) {
     companion object {
-        fun of(watch: WatchSnapshot?, radio: RadioState): Status {
+        fun of(watch: WatchSnapshot?, radio: RadioState, run: FirmwareRun?): Status {
+            if (run.underWay && radio == RadioState.READY) {
+                val name = watch?.identity?.name.takeIf { run?.target?.known == true }
+                return Status(name, R.string.status_lent, sending = true)
+            }
             val text = when {
                 radio != RadioState.READY -> R.string.status_bluetooth_off
 
                 else -> when (watch?.link) {
                     is LinkState.Connected -> R.string.status_connected
                     LinkState.Connecting -> R.string.status_connecting
+                    LinkState.Lent -> R.string.status_lent
                     is LinkState.Blocked -> R.string.status_blocked
                     is LinkState.Searching, LinkState.Off, null -> R.string.status_searching
                 }
@@ -89,8 +101,11 @@ internal fun statusNotification(context: Context, status: Status): Notification 
         .setContentIntent(openApp(context))
         .addAction(
             0,
-            context.getString(R.string.status_disconnect),
-            button(context, ButtonReceiver.disconnect(context)),
+            context.getString(if (status.sending) R.string.status_stop else R.string.status_disconnect),
+            button(
+                context,
+                if (status.sending) ButtonReceiver.stopSending(context) else ButtonReceiver.disconnect(context),
+            ),
         )
         .setOngoing(true)
         .setOnlyAlertOnce(true)

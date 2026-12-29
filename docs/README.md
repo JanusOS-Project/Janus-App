@@ -10,6 +10,7 @@ the one of the module.
 | --- | --- | --- |
 | Know why the app is built as it is | [Architecture](architecture.md) | The `AGENTS.md` of the module |
 | Change what a user sees | [Design](design.md) | [`ui:screens`](../ui/screens/AGENTS.md), [`ui:glass`](../ui/glass/AGENTS.md) |
+| Know how a program gets into the watch's RAM | [A program in RAM](architecture.md#a-program-in-ram) | [`core:firmware`](../core/firmware/AGENTS.md), [`webota`](../webota/AGENTS.md) |
 | Know what the app says to the watch, and when | [How the app uses the protocol](protocol.md) | The [specification](../spec/protocol.md) |
 | Find out why a watch does not connect | [The life of a connection](architecture.md#the-life-of-a-connection) | [`core:watch`](../core/watch/AGENTS.md), [`platform:bluetooth`](../platform/bluetooth/AGENTS.md) |
 | Test a change, with or without a device | [Testing](testing.md) | [`tools/e2e`](../tools/e2e/AGENTS.md) |

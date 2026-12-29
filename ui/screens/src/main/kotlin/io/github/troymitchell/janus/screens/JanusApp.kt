@@ -5,6 +5,7 @@ import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
@@ -52,6 +53,7 @@ import io.github.troymitchell.janus.glass.control.SheetLayer
 import io.github.troymitchell.janus.glass.control.Status
 import io.github.troymitchell.janus.glass.control.StatusCapsule
 import io.github.troymitchell.janus.glass.control.Symbols
+import io.github.troymitchell.janus.glass.control.Text
 import io.github.troymitchell.janus.glass.control.rememberPull
 import io.github.troymitchell.janus.glass.figure.BeginSky
 import io.github.troymitchell.janus.glass.figure.LivingBackground
@@ -63,10 +65,15 @@ import io.github.troymitchell.janus.glass.material.LocalGlassSource
 import io.github.troymitchell.janus.glass.material.glassSource
 import io.github.troymitchell.janus.glass.material.rememberGlassSource
 import io.github.troymitchell.janus.glass.material.shadowLayer
+import io.github.troymitchell.janus.glass.theme.Janus
 import io.github.troymitchell.janus.glass.theme.JanusTheme
 import io.github.troymitchell.janus.glass.theme.Space
 import io.github.troymitchell.janus.glass.theme.Springs
+import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.ActivityHistory
+import io.github.troymitchell.janus.model.AppSettings
+import io.github.troymitchell.janus.model.FirmwareRunner
+import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.WatchCenter
@@ -89,22 +96,26 @@ import kotlinx.coroutines.launch
 fun JanusApp(
     center: WatchCenter,
     history: ActivityHistory,
+    settings: AppSettings,
+    firmware: FirmwareRunner,
     access: BluetoothAccess,
     modifier: Modifier = Modifier,
     now: () -> ZonedDateTime = ZonedDateTime::now,
-) = JanusTheme { JanusContent(center, history, access, modifier, now) }
+) = JanusTheme { JanusContent(center, history, settings, firmware, access, modifier, now) }
 
 /** The interface inside a theme that a test has chosen. */
 @Composable
 internal fun JanusContent(
     center: WatchCenter,
     history: ActivityHistory,
+    settings: AppSettings,
+    firmware: FirmwareRunner,
     access: BluetoothAccess,
     modifier: Modifier = Modifier,
     now: () -> ZonedDateTime,
 ) {
     val time by minutes(now)
-    val model = viewModel { JanusModel(center, history, time.toLocalDate()) }
+    val model = viewModel { JanusModel(center, history, settings, firmware, now) }
     LaunchedEffect(time.toLocalDate()) { model.today.value = time.toLocalDate() }
 
     val pairing by model.pairing.view.collectAsStateWithLifecycle()
@@ -114,11 +125,15 @@ internal fun JanusContent(
     var place by rememberSaveable { mutableStateOf(Route.TODAY) }
     var detail by rememberSaveable { mutableStateOf<Route?>(null) }
     val home = pairing == null && watch != null
+    // What one had open stays when the phone is turned, but not when the watch comes or goes
+    var was by rememberSaveable { mutableStateOf(home) }
     LaunchedEffect(home) {
-        if (home) return@LaunchedEffect
+        if (home == was) return@LaunchedEffect
+        was = home
         place = Route.TODAY
         detail = null
     }
+    val leaves = !home && pairing is PairingView.Welcome && detail != null
 
     val sheets = remember { SheetHost() }
     val pull = rememberPull()
@@ -157,15 +172,15 @@ internal fun JanusContent(
                         if (home) (share - .5f) * 2 else 0f,
                         strength = if (home && place != Route.TODAY) .7f else 1f,
                     )
-                    BeginSky(shown = !home, words)
+                    BeginSky(shown = !home && !leaves, words)
                 }
                 CompositionLocalProvider(LocalGlassSource provides sky, LocalSkyWords provides words) {
                     Pages(model, routes(pairing, place, detail), access, time, formats, pull, actions, {
                         detail = it
                     }) {
                         when {
+                            detail != null && (home || leaves) -> detail = detail?.back(home)
                             pairing != null -> model.pairing.back()
-                            detail != null -> detail = detail?.above
                             else -> place = Route.TODAY
                         }
                     }
@@ -173,9 +188,15 @@ internal fun JanusContent(
             }
             val shown = watch
             if (home && shown != null) {
+                val developer by model.firmware.developer.collectAsStateWithLifecycle()
+                val lent = developer && shown.link == LinkState.Lent
                 Floating(model, shown, radio, place, detail, formats, pull, page, actions, behind, sheets, {
-                    place = it
-                }) { detail = detail?.above }
+                    place = Route.WATCH
+                    // Who has the connection says more there than on the watch's page
+                    detail = Route.FIRMWARE.takeIf { lent }
+                }, { place = it }) { detail = detail?.back(home) }
+            } else {
+                WayBack(leaves, page, behind, sheets) { detail = detail?.back(home) }
             }
             SheetLayer(sheets, page)
             if (ringing) RingScreen(watch?.identity?.name.orEmpty(), time, center::stopRinging)
@@ -263,7 +284,24 @@ private fun Screen(
     when (route) {
         Route.WELCOME -> WelcomeScreen(pairing as? PairingView.Welcome ?: PairingView.Welcome(), radio, {
             model.pairing.begin(access)
-        }, access::openSettings)
+        }, access::openSettings) { onDetail(Route.APP) }
+
+        Route.APP -> AppScreen(access::openNotifications, access.openLanguage, onDetail)
+
+        Route.DEVELOPER -> {
+            val on by model.firmware.developer.collectAsStateWithLifecycle()
+            DeveloperScreen(on, model.firmware::setDeveloper) { onDetail(Route.FIRMWARE) }
+        }
+
+        Route.FIRMWARE -> {
+            val watch by model.center.watch.collectAsStateWithLifecycle()
+            Firmware(model.firmware, watch?.identity?.name, radio, formats, actions)
+        }
+
+        Route.PRIVACY -> {
+            val watch by model.center.watch.collectAsStateWithLifecycle()
+            PrivacyScreen(kept(watch)?.let { feature(Ability.MEDIA, it, condition(radio, it)).present } == true)
+        }
 
         Route.FIND -> {
             val found by model.pairing.nearby.collectAsStateWithLifecycle(emptyList())
@@ -279,8 +317,6 @@ private fun Screen(
             PairingScreen(running, model.pairing::again, model.pairing::back, known = watch != null)
         }
 
-        Route.PRIVACY -> PrivacyScreen()
-
         Route.MUSIC -> {
             val allowed by access.music.allowed.collectAsStateWithLifecycle()
             MusicScreen(allowed, access.music::open, access.music.openLock)
@@ -290,7 +326,6 @@ private fun Screen(
             val now by model.center.watch.collectAsStateWithLifecycle()
             val watch = kept(now) ?: return
             val condition = condition(radio, watch)
-            val connected = condition == Condition.Connected || condition == Condition.Syncing
             when (route) {
                 Route.TODAY -> {
                     val hours by model.hours.collectAsStateWithLifecycle()
@@ -329,13 +364,39 @@ private fun Screen(
 
                 Route.SETTINGS -> {
                     val wishes by model.watch.wishes.collectAsStateWithLifecycle()
-                    SettingsScreen(watch.settings, wishes, connected, formats, model.watch::change)
+                    SettingsScreen(watch.settings, wishes, condition.connected, formats, model.watch::change)
                 }
 
                 else -> AboutScreen(watch, today, formats)
             }
         }
     }
+}
+
+/** The page with what only an activity has: the way to a file. */
+@Composable
+private fun Firmware(
+    model: FirmwareModel,
+    watch: String?,
+    radio: RadioState,
+    formats: Formats,
+    actions: Actions,
+) {
+    val view by model.view.collectAsStateWithLifecycle()
+    val pick = filePicker(model::open)
+    val condition = when (radio) {
+        RadioState.NOT_ALLOWED -> Condition.NotAllowed
+        RadioState.OFF -> Condition.BluetoothOff
+        RadioState.READY, RadioState.MISSING -> null
+    }
+    val missing: @Composable () -> Unit = { Text(stringResource(R.string.welcome_missing), color = Janus.colors.quiet) }
+    FirmwareScreen(
+        view,
+        watch,
+        formats,
+        FirmwareActions(pick, model::choose, model::start, model::stop, model::done, model::again),
+        notice = condition?.let { { Notice(it, actions) } } ?: missing.takeIf { radio == RadioState.MISSING },
+    )
 }
 
 @Composable
@@ -361,6 +422,40 @@ private fun face(watch: WatchSnapshot, time: ZonedDateTime, formats: Formats): W
     )
 }
 
+/** Without a watch there are no places to go to, only the way back from a page. */
+@Composable
+private fun BoxScope.WayBack(
+    shown: Boolean,
+    page: GlassSource,
+    modifier: Modifier,
+    sheets: SheetHost,
+    onBack: () -> Unit,
+) {
+    val there by animateFloatAsState(if (shown) 1f else 0f, Springs.travel(), label = "way back")
+    if (!shown && there <= 0f) return
+    GlassBar(
+        places(),
+        0,
+        {},
+        modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .align(Alignment.BottomCenter).padding(start = Space.margin, end = Space.margin, bottom = floatingBottom())
+            .shadowLayer(GlassStyle.Bar.reach) {
+                val gone = (1 - there + sheets.covered).coerceIn(0f, 1f)
+                translationY = gone * 90.dp.toPx()
+                alpha = 1 - gone
+            },
+        back = onBack,
+        source = page,
+    )
+}
+
+@Composable
+private fun places() = listOf(
+    Place(stringResource(R.string.place_today), Symbols.Today),
+    Place(stringResource(R.string.place_activity), Symbols.Activity),
+    Place(stringResource(R.string.place_watch), Symbols.Watch),
+)
+
 /** The glass above the pages: how the watch is, and what the thumb needs. */
 @Composable
 private fun BoxScope.Floating(
@@ -375,6 +470,7 @@ private fun BoxScope.Floating(
     actions: Actions,
     modifier: Modifier,
     sheets: SheetHost,
+    onStatus: () -> Unit,
     onPlace: (Route) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -410,7 +506,7 @@ private fun BoxScope.Floating(
                 if (failure != null) {
                     failure = null
                 } else {
-                    onPlace(Route.WATCH)
+                    onStatus()
                 }
             },
             Modifier.shadowLayer(GlassStyle.Button.reach) {
@@ -422,11 +518,7 @@ private fun BoxScope.Floating(
     }
 
     GlassBar(
-        listOf(
-            Place(stringResource(R.string.place_today), Symbols.Today),
-            Place(stringResource(R.string.place_activity), Symbols.Activity),
-            Place(stringResource(R.string.place_watch), Symbols.Watch),
-        ),
+        places(),
         Places.indexOf(place),
         { onPlace(Places[it]) },
         modifier.then(

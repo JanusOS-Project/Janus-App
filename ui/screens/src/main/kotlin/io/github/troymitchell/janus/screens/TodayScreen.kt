@@ -70,7 +70,7 @@ internal data class TodayView(
 
 internal fun todayView(watch: WatchSnapshot, condition: Condition, today: LocalDate): TodayView {
     val day = watch.today
-    val fresh = (condition == Condition.Connected || condition == Condition.Syncing) && day?.day == today
+    val fresh = condition.connected && day?.day == today
     return TodayView(
         day?.steps,
         day?.stepGoal,
@@ -103,9 +103,8 @@ internal fun TodayScreen(
             Frame(null, Modifier.align(Alignment.CenterHorizontally).padding(vertical = Space.card)) {
                 Text(stringResource(R.string.today_none_title), style = Janus.type.headline, align = TextAlign.Center)
             }
-            val connected = condition == Condition.Connected || condition == Condition.Syncing
             Text(
-                stringResource(if (connected) R.string.today_none_connected else R.string.today_none_text),
+                stringResource(if (condition.connected) R.string.today_none_connected else R.string.today_none_text),
                 Modifier.align(Alignment.CenterHorizontally).padding(horizontal = Space.margin),
                 color = Janus.colors.quiet,
                 align = TextAlign.Center,

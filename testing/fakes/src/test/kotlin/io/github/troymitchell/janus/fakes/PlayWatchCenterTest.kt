@@ -2,6 +2,7 @@
 package io.github.troymitchell.janus.fakes
 
 import app.cash.turbine.test
+import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Outcome
@@ -137,6 +138,25 @@ class PlayWatchCenterTest {
             other.change(change)
             assertEquals(after, other.watch.value?.settings)
         }
+    }
+
+    @Test
+    fun `a plain watch has nothing of what only some have, and one not heard has said nothing`() {
+        val plain = PlayWatchCenter("plain").watch.value!!
+        assertEquals(Ability.entries.toSet() - Ability.MEDIA, plain.abilities)
+        val settings = plain.settings!!
+        assertEquals(60, settings.brightness)
+        val others = with(settings) {
+            listOf(quietDaily, quietHours, vibration, sitReminder, sitInterval, sitHours)
+        }
+        assertEquals(emptyList<Any>(), others.filterNotNull())
+        assertEquals(plain.abilities, PlayWatchCenter("plain-searching").watch.value?.abilities)
+        val play = PlayWatchCenter("not-heard")
+        assertNull(play.watch.value?.abilities)
+        assertNull(play.watch.value?.settings)
+        play.keepConnected(true)
+        assertEquals(Ability.entries.toSet(), play.watch.value?.abilities)
+        assertEquals(60, play.watch.value?.settings?.brightness)
     }
 
     @Test

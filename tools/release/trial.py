@@ -7,17 +7,21 @@
 # Uses the signed release in an emulator as somebody does who has just got it: DIRECTORY/janus-v<VERSION>.apk,
 # out/release/dist by default. It is the only test of the code as it goes out, which is shrunk after all others.
 # The debug build is installed beside it, the release finds and pairs a watch in software (tools/e2e/fakewatch.py),
-# shows its history and every page, changes a setting, ends and starts again. Nothing may crash meanwhile.
+# shows its history and every page, changes a setting, reads a program for the watch's RAM in the engine for
+# scripts, ends and starts again. Nothing may crash meanwhile.
 # The release has no DebugProvider, so everything goes through the screen, by its English texts.
 #
 # It leaves pictures of the pages in trial/ beside DIRECTORY. Needs what tools/e2e/run.py needs.
 
 import argparse
+import hashlib
+import io
 import pathlib
 import re
 import subprocess
 import sys
 import time
+import zipfile
 
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parent.parent / 'e2e')]
 
@@ -37,6 +41,20 @@ def says(text, begins=False):
 def allow(node):
     """The button of Android's own questions."""
     return node.get('resource-id', '').endswith(':id/permission_allow_button')
+
+
+def made_program():
+    """A package as the firmware's tools make one for the watch's RAM, with a program that nobody could run."""
+    program = bytearray(60_000)
+    program[58_000:58_014] = b'JanusOS 0.0.9\0'
+    # 2048 bytes each, after their checksum and their place
+    parts = [at.to_bytes(4, 'little') + program[at:at + 2048] for at in range(0, len(program), 2048)]
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, 'w', zipfile.ZIP_DEFLATED) as package:
+        package.writestr('ota/ctrl_packet.bin', bytes(172))
+        package.writestr('ota/ram.bin', b''.join(hashlib.sha256(part).digest() + part for part in parts))
+        package.writestr('ota/ota.ini', '[ota]\ncpu_mode=0\n[janus]\nmodel=hk10promax\n')
+    return file.getvalue()
 
 
 class Trial:
@@ -113,6 +131,13 @@ class Trial:
         self.see('Your watch and your phone, side by side.', 40)
         self.picture('welcome')
 
+    def step_about_this_app_before_there_is_a_watch(self):
+        self.tap('About this app')
+        self.see(self.version)
+        self.picture('about this app')
+        self.reach('Developer options')
+        self.back()
+
     def step_android_asks(self):
         self.tap('Find my watch')
         self.phone.tap(self.phone.find('the question for nearby devices', allow))
@@ -171,6 +196,32 @@ class Trial:
         self.back()
         self.see('Instrument Sans')
         self.back()
+
+    def step_read_a_program(self):
+        """Nothing else runs a script, and its engine is native code that a shrunk app has to find."""
+        file = '/sdcard/Download/janus-trial.zip'
+        made = self.pictures / 'program.zip'
+        self.pictures.mkdir(parents=True, exist_ok=True)
+        made.write_bytes(made_program())
+        self.phone.run('push', str(made), file)
+        # The page of the system has only the files that Android has heard of
+        self.phone.shell(f'content call --uri content://media --method scan_file --arg {file}')
+        try:
+            self.page('Developer options', 'Use developer options')
+            check(not any(map(says('Load a program into RAM'), self.phone.nodes())), 'nothing tells what is behind it')
+            self.tap('Use developer options')
+            self.page('Load a program into RAM', 'Choose a file')
+            self.tap('Choose a file')
+            self.phone.tap(self.phone.find('the file on the page of the system', says('janus-trial.zip'), 30))
+            self.see('JanusOS 0.0.9', 30)
+            self.see('HK10 Pro Max')
+            self.picture('program')
+            self.back()
+            self.tap('Use developer options')
+            self.back()
+        finally:
+            made.unlink()
+            self.phone.shell(f'rm -f {file}')
 
     def step_start_again(self):
         self.phone.shell(f'am force-stop {self.phone.app}')

@@ -19,9 +19,12 @@
 
     <application>
         <!-- Only the system can bind it. That the user has to allow it is no permission this app asks for.
-             It wants to hear of no kind of notification, and docs/architecture.md says why it is there at all -->
+             It wants to hear of no kind of notification, and docs/architecture.md says why it is there at all.
+             AndroidPhoneMedia.offer turns it on once there is a watch that takes what plays: until then
+             Android does not name this app among those that ask for the access -->
         <service
             android:name=".MediaAccessService"
+            android:enabled="false"
             android:exported="false"
             android:label="@string/media_access"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">

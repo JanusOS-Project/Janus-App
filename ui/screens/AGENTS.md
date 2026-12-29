@@ -14,6 +14,7 @@ The screens, the way between them, and every text of the app. It sees `core:mode
 | `Formats.kt` | Numbers, dates and units in the user's language |
 | `TodayScreen.kt`, `ActivityScreen.kt`, `WatchScreen.kt` | The three places |
 | `SettingsScreen.kt`, `AboutScreen.kt` | The pages behind the watch: its settings, about it, privacy, licences |
+| `DeveloperScreens.kt`, `FirmwareModel.kt`, `FilePicker.kt` | Developer options, and a program for the watch's RAM: the page, its steps, the file |
 | `MusicScreen.kt` | Music on the watch: what it is, the access it needs, the way to give it |
 | `PairingScreens.kt`, `PairFigure.kt` | The pages before there is a watch, on their `Stage` |
 | `Licences.kt` | What the app is made of and the texts of the licences, from `src/main/assets/licences` |
@@ -24,11 +25,19 @@ The screens, the way between them, and every text of the app. It sees `core:mode
 All of it is one package with one set of rules. A screen is one or two files, and none has rules that the others
 do not, but for those of the pages before a watch, below.
 
-- `JanusModel` is the one view model. `PairingModel`, `WatchModel` and `ActivityModel` hold
+- `JanusModel` is the one view model. `PairingModel`, `WatchModel`, `ActivityModel` and `FirmwareModel` hold
   the state, plain classes in its scope. The `…View` types are what a screen shows, made by functions without side
   effects. A screen gets a view and callbacks, nothing else.
 - `Condition` is the one place that turns radio, link and sync into what the user is
   told, and `Problem.words` the one that gives a problem its words and its way out.
+- `feature` in `Condition.kt` is the one place that decides whether a part that only some watches have is on the
+  screen, by what the watch has listed. Never look into `abilities` elsewhere, and never at a version. A single
+  setting is there if the watch has sent a value for it.
+- What the watch does not have is hidden, and nothing tells that: no line, no number, no hint that it is older or
+  that an update would bring something. `HiddenTest` reads every screen for it, and has the words. The one
+  exception is a watch whose major version the app does not speak.
+- While the developer options are off, only their own page tells of them. `HiddenTest` has the words for that too.
+  A new one gets its row behind the switch, and its words into the test.
 - The display of the pages keeps an open page as it was first made. What changes meanwhile,
   such as the time, comes to a page as state: a plain value from outside stands still.
 - `Formats` writes every number, date and unit. Do not put a unit or a number format into
@@ -45,9 +54,12 @@ do not, but for those of the pages before a watch, below.
 - A state the user can do something about offers it, one tap away.
 - On the watch's page each row is in the group of what it changes: the watch, or this app. What
   needs the watch stays in its place without it, cannot be used and says why. What this watch or
-  this Android never has is absent.
+  this Android never has is absent, and no text speaks of it.
+- A page is for one thing and says it in one sentence. The rest is in a `FoldRow`, closed. What is as it should be
+  is not mentioned.
 - Each sentence on the privacy page is a promise, and so is what the page about music says of notifications.
   What the app keeps, and the libraries of a release on the licences page, change together with their texts.
+  Software that is inside a library has an entry of its own in `list.json`, with `within` for the library.
 - Texts are in `values` and `values-zh`, short, and as a person would say them. A new one
   is written in both languages, not translated word by word.
 - What floats and fades does so in a `shadowLayer`, as the capsule and the bar in `JanusApp`. `fadeIn` is for pages,

@@ -2,6 +2,8 @@
 import com.android.build.api.artifact.SingleArtifact
 import groovy.json.JsonSlurper
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins {
@@ -80,6 +82,8 @@ android {
         targetSdk = 36
         versionCode = versionCode(number, release != null)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The engine of core:firmware has a library for each. No phone from Android 12 on needs one for 32-bit x86
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     androidResources {
         // Those that the app has texts in. The libraries come with eighty more
@@ -126,6 +130,67 @@ androidComponents.onVariants { variant ->
 }
 tasks.withType<Test>().configureEach { jvmArgumentProviders.addAll(forTests) }
 
+/**
+ * Takes the symbols for a debugger out of the native libraries (SHT_SYMTAB of an ELF file, and its names). Android's
+ * plugin leaves that to the NDK, and says that it cannot where there is none. Nobody needs one here, as nothing of ours
+ * is native. What a phone loads stays as it is, byte for byte.
+ */
+class WithoutSymbols : Action<Task> {
+    private class Section(val header: ByteBuffer, wide: Boolean) {
+        val type = header.getInt(4)
+        val loaded = header.getInt(8) and 2 != 0
+        val offsetAt = if (wide) 24 else 16
+        val offset = header.getInt(offsetAt)
+        val size = header.getInt(if (wide) 32 else 20)
+        val linkAt = if (wide) 40 else 24
+        val link = header.getInt(linkAt)
+        val align = header.getInt(if (wide) 48 else 32).coerceAtLeast(1)
+    }
+
+    override fun execute(task: Task) =
+        task.outputs.files.asFileTree.filter { it.extension == "so" }.forEach { it.writeBytes(without(it.readBytes())) }
+
+    private fun without(library: ByteArray): ByteArray {
+        val file = library.little()
+        val wide = library[4].toInt() == 2
+        // Where the headers of the sections begin, and from there on how long one is, how many, and which has the names
+        val tableAt = if (wide) 0x28 else 0x20
+        val about = if (wide) 0x3A else 0x2E
+        val length = file.getShort(about).toInt()
+        val names = file.getShort(about + 4).toInt()
+        val sections = List(file.getShort(about + 2).toInt()) {
+            val at = file.getInt(tableAt) + it * length
+            Section(library.copyOfRange(at, at + length).little(), wide)
+        }
+        val symbols = sections.indexOfFirst { it.type == 2 }
+        if (symbols < 0) return library
+        val gone = setOf(symbols, sections[symbols].link)
+        val first = gone.min()
+        check(names !in gone && sections.drop(first).none { it.loaded }) { "not laid out as expected" }
+
+        fun placeOf(section: Int) = section - gone.count { it < section }
+        val out = ByteArrayOutputStream()
+        fun align(to: Int) = out.write(ByteArray((to - out.size() % to) % to))
+        out.write(library, 0, sections[first].offset)
+        val kept = sections.filterIndexed { index, _ -> index !in gone }
+        for (section in kept.drop(first)) {
+            align(section.align)
+            section.header.putInt(section.offsetAt, out.size()).putInt(section.linkAt, placeOf(section.link))
+            out.write(library, section.offset, section.size)
+        }
+        align(8)
+        val table = out.size()
+        for (section in kept) out.write(section.header.array())
+        return out.toByteArray().also {
+            it.little().putInt(tableAt, table).putShort(about + 2, kept.size.toShort())
+                .putShort(about + 4, placeOf(names).toShort())
+        }
+    }
+
+    private fun ByteArray.little() = ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN)
+}
+tasks.named { it == "stripReleaseDebugSymbols" }.configureEach { doLast(WithoutSymbols()) }
+
 /** Stops at a library without its licence on the licences page, and at an entry for one that is gone. */
 abstract class CheckLicences : DefaultTask() {
     /** group:module of all that others have made and the release contains. */
@@ -157,6 +222,8 @@ abstract class CheckLicences : DefaultTask() {
         val wrong = (libraries.get() - listed.toSet()).sorted().map { "$it is in the release and not in the list" } +
             (listed.toSet() - libraries.get()).sorted().map { "$it is in the list and not in the release" } +
             listed.groupBy { it }.filterValues { it.size > 1 }.keys.map { "$it is in the list twice" } +
+            (entries.mapNotNull { it["within"]?.toString() }.toSet() - listed.toSet())
+                .map { "$it is gone, and the list still has what was within it" } +
             (texts - there).map { "$it is named in the list and is not there" } +
             (there - texts).map { "$it is there and nothing in the list names it" } +
             listOf("GPL-3.0-only.txt is not the same as LICENSE")
@@ -191,6 +258,7 @@ tasks.named { it == "preReleaseBuild" }.configureEach { dependsOn(checkLicences)
 
 dependencies {
     implementation(projects.core.model)
+    implementation(projects.core.firmware)
     implementation(projects.core.watch)
     implementation(projects.platform.bluetooth)
     implementation(projects.platform.media)

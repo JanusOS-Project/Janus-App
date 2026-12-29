@@ -20,7 +20,8 @@ internal data class Work(
 
 /**
  * What `assets/licences` has: the list of the works, and the texts as their authors published them. The build
- * compares the list with the libraries in a release (`checkLicences` in `app/build.gradle.kts`).
+ * compares the list with the libraries in a release (`checkLicences` in `app/build.gradle.kts`). What is `within` one of
+ * them, as compiled code that no build tool knows of, is looked up by hand when that library changes.
  *
  * Reads as it is asked, on the caller's thread: the longest text is 35 KB, and a page has nothing to show before.
  */
@@ -32,7 +33,7 @@ internal class Licences(private val assets: AssetManager) {
                 it.getString("licence"),
                 it.optJSONArray("notices").strings(),
                 it.getJSONArray("texts").strings(),
-                it.has("libraries"),
+                it.has("libraries") || it.has("within"),
             )
         }
     }

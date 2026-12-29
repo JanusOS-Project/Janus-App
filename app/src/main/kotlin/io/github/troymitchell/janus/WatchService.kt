@@ -19,8 +19,9 @@ import kotlinx.coroutines.launch
  */
 internal class WatchService : LifecycleService() {
     private val center get() = janus.graph.center
-    private val wanted get() = serviceWanted(center.watch.value, center.radio.value)
-    private val status get() = Status.of(center.watch.value, center.radio.value)
+    private val run get() = janus.graph.firmware.run
+    private val wanted get() = serviceWanted(center.watch.value, center.radio.value, run.value)
+    private val status get() = Status.of(center.watch.value, center.radio.value, run.value)
     private var newest = 0
 
     override fun onCreate() {
@@ -28,12 +29,12 @@ internal class WatchService : LifecycleService() {
         // At once: Android gives a few seconds from the start to here
         if (!enterForeground()) return stopSelf()
         lifecycleScope.launch {
-            combine(center.watch, center.radio, Status::of).distinctUntilChanged().collect { show() }
+            combine(center.watch, center.radio, run, Status::of).distinctUntilChanged().collect { show() }
         }
         lifecycleScope.launch {
             janus.graph.awaitReady()
             // Not stopSelf(): a start that is on its way would end with this one
-            serviceWanted(center).collect { if (!it) stopSelfResult(newest) }
+            serviceWanted(janus.graph).collect { if (!it) stopSelfResult(newest) }
         }
     }
 

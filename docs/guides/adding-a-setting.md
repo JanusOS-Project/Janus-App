@@ -46,8 +46,9 @@ came this way (*watch, screens: let the user set the watch's clock*) and is the 
    and `connected`. Add the value to the first line of the group, which leaves out a group without rows. If it
    asks in a sheet, add a `Question` and its sheet. Two values that make sense only together, as the two ends
    of *Quiet hours*, are one value in the model (`DayPeriod`) and one wish, set by one button.
-10. Name and note in [`values`](../../ui/screens/src/main/res/values/strings.xml) and
-    [`values-zh`](../../ui/screens/src/main/res/values-zh/strings.xml).
+10. Its name in [`values`](../../ui/screens/src/main/res/values/strings.xml) and
+    [`values-zh`](../../ui/screens/src/main/res/values-zh/strings.xml). It says all there is to say: a note only
+    if somebody would choose wrongly without one.
 
 ## The watches that are played
 

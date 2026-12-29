@@ -9,6 +9,7 @@ import io.github.troymitchell.janus.model.HistoryPage
 import io.github.troymitchell.janus.model.Language
 import io.github.troymitchell.janus.model.LinkException
 import io.github.troymitchell.janus.model.Problem
+import io.github.troymitchell.janus.model.SerialKey
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.Today
 import io.github.troymitchell.janus.model.WatchEvent
@@ -29,6 +30,7 @@ import io.github.troymitchell.janus.protocol.SessionEnd
 import io.github.troymitchell.janus.protocol.SessionException
 import io.github.troymitchell.janus.protocol.SettingsService
 import io.github.troymitchell.janus.protocol.TimeService
+import io.github.troymitchell.janus.protocol.UpdateService
 import janus.companion.v1.LocateRequest
 import janus.companion.v1.ReadHistoryRequest
 import janus.companion.v1.SetTimeRequest
@@ -85,12 +87,7 @@ internal class JanusSession(
         serial = session.device.serial?.ifEmpty { null },
     )
 
-    override val abilities = buildSet {
-        if (session.serves(DeviceService.ID, DeviceService.LOCATES)) add(Ability.LOCATE)
-        if (session.serves(SettingsService.ID)) add(Ability.SETTINGS)
-        if (session.serves(ActivityService.ID)) add(Ability.HISTORY)
-        if (session.serves(MediaService.ID)) add(Ability.MEDIA)
-    }
+    override val abilities = Ability.entries.filter { session.serves(it) }.toSet()
 
     private val told = hearing.told
     override val events: Flow<WatchEvent> = told.receiveAsFlow()
@@ -178,6 +175,21 @@ internal class JanusSession(
         ask(CoreService.SUBSCRIBE, SubscribeRequest(wanted))
     }
 
+    override suspend fun serialKey(): SerialKey? {
+        if (!session.serves(UpdateService.ID)) return null
+        val given = ask(UpdateService.BEGIN, Unit)
+        if (given.key.size !=
+            UpdateService.KEY_SIZE
+        ) {
+            throw LinkException(Problem.FAILED, "a key of ${given.key.size} bytes")
+        }
+        return SerialKey(
+            bytes = given.key.toByteArray(),
+            bootAddress = given.boot_address.toByteArray().takeIf { it.size == UpdateService.ADDRESS_SIZE },
+            validSeconds = given.valid_s,
+        )
+    }
+
     override suspend fun forget() {
         ask(CoreService.FORGET, Unit)
         // The watch closes. If it does not, this side does
@@ -199,4 +211,12 @@ internal class JanusSession(
         if (e is NoAnswerException) scope.launch { session.close(CloseReason.OVERLOAD) }
         throw e.toLinkException()
     }
+}
+
+/** What the watch has to list in its Hello for [ability]. Without an `else`, so that a new one cannot be forgotten. */
+private fun PhoneSession.serves(ability: Ability): Boolean = when (ability) {
+    Ability.LOCATE -> serves(DeviceService.ID, DeviceService.LOCATES)
+    Ability.SETTINGS -> serves(SettingsService.ID)
+    Ability.HISTORY -> serves(ActivityService.ID)
+    Ability.MEDIA -> serves(MediaService.ID)
 }

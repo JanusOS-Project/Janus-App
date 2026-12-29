@@ -18,6 +18,7 @@ import androidx.annotation.ChecksSdkIntAtLeast
 internal class AndroidGatt(
     context: Context,
     device: BluetoothDevice,
+    private val wanted: PipeService,
     private val signal: (GattSignal) -> Unit,
 ) : GattCalls {
     private val callback = object : BluetoothGattCallback() {
@@ -32,7 +33,12 @@ internal class AndroidGatt(
             signal(GattSignal.Mtu(mtu, status))
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) =
-            signal(GattSignal.Services(inbox != null && outbox != null && info != null, status))
+            signal(
+                GattSignal.Services(
+                    inbox != null && outbox != null && (wanted.info == null || info != null),
+                    status,
+                ),
+            )
 
         override fun onCharacteristicRead(
             gatt: BluetoothGatt,
@@ -82,10 +88,10 @@ internal class AndroidGatt(
     private val gatt: BluetoothGatt? =
         device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
 
-    private val service get() = gatt?.getService(CompanionService.SERVICE)
-    private val info get() = service?.getCharacteristic(CompanionService.INFO)
-    private val inbox get() = service?.getCharacteristic(CompanionService.INBOX)
-    private val outbox get() = service?.getCharacteristic(CompanionService.OUTBOX)
+    private val service get() = gatt?.getService(wanted.service)
+    private val info get() = wanted.info?.let { service?.getCharacteristic(it) }
+    private val inbox get() = service?.getCharacteristic(wanted.inbox)
+    private val outbox get() = service?.getCharacteristic(wanted.outbox)
 
     /** The user may take the permission back at any moment. Then nothing begins any more. */
     private inline fun allowed(start: (BluetoothGatt) -> Boolean): Boolean = try {
@@ -102,7 +108,7 @@ internal class AndroidGatt(
 
     override fun subscribe() = allowed { gatt ->
         val outbox = outbox
-        val configuration = outbox?.getDescriptor(CompanionService.CONFIGURATION)
+        val configuration = outbox?.getDescriptor(CONFIGURATION)
         val on = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
         when {
             configuration == null || !gatt.setCharacteristicNotification(outbox, true) -> false
@@ -129,6 +135,10 @@ internal class AndroidGatt(
             true
         }
         return start
+    }
+
+    override fun hurry() {
+        allowed { it.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
     }
 
     override fun disconnect() {

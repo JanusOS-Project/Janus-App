@@ -12,7 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 data class WatchSnapshot(
     val identity: WatchIdentity,
     val link: LinkState,
-    val abilities: Set<Ability> = emptySet(),
+    /** What it said that it has when the two last met, also before this start of the app. Null: not heard yet. */
+    val abilities: Set<Ability>? = null,
     val battery: Battery? = null,
     val today: Today? = null,
     val settings: WatchSettings? = null,

@@ -11,11 +11,14 @@
     <string name="status_connected">Connected</string>
     <string name="status_connecting">Connecting</string>
     <string name="status_searching">Not nearby. It connects by itself</string>
+    <string name="status_lent">Loading a program on the watch</string>
     <string name="status_blocked">Needs you. Tap to see why</string>
     <string name="status_bluetooth_off">Bluetooth is off</string>
     <!-- "Connected, battery 80%" -->
     <string name="status_battery">%1$s, battery %2$s</string>
     <string name="status_disconnect">Disconnect</string>
+    <!-- In place of "Disconnect" while a program is loaded -->
+    <string name="status_stop">Stop</string>
 
     <!-- The watch has this phone ring -->
     <string name="phone_ring_channel">Find this phone</string>

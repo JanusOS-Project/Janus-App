@@ -517,10 +517,9 @@ class Watch(Connection.Listener):
 
     def service(self):
         needs_pairing = gatt.Characteristic.WRITEABLE | gatt.Characteristic.WRITE_REQUIRES_AUTHENTICATION
-        # Major, minor, flags. Bit 0 would say that it knows a phone
         info = gatt.Characteristic(
             BASE.format(2), gatt.Characteristic.Properties.READ, gatt.Characteristic.READABLE,
-            bytes((self.args.major, 0, 0, 0)))
+            gatt.CharacteristicValue(read=self.info))
         inbox = gatt.Characteristic(
             BASE.format(3),
             gatt.Characteristic.Properties.WRITE | gatt.Characteristic.Properties.WRITE_WITHOUT_RESPONSE,
@@ -535,6 +534,10 @@ class Watch(Connection.Listener):
             BASE.format(4), gatt.Characteristic.Properties.NOTIFY, gatt.Characteristic.READABLE, b'',
             [subscription])
         return gatt.Service(BASE.format(1), [info, inbox, self.outbox])
+
+    async def info(self, _connection):
+        """Major, minor, flags. Bit 0: it knows a phone. The app shows its key to no watch that says it knows none."""
+        return bytes((self.args.major, 0, bool(await self.device.keystore.get_all()), 0))
 
     def on_subscribe(self, bearer, value):
         self.device.gatt_server.write_cccd(bearer, self.outbox, value)

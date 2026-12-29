@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.watch
 
+import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Outcome
 import io.github.troymitchell.janus.model.PairingStep
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
+import io.github.troymitchell.janus.protocol.ActivityService
 import io.github.troymitchell.janus.protocol.CloseReason
+import io.github.troymitchell.janus.protocol.MediaService
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -18,6 +21,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,6 +44,49 @@ class LifeTest {
         world.pass(1.seconds)
         world.assertConnected()
         assertEquals(1, world.radio.keys.size)
+    }
+
+    @Test
+    fun `what a watch can do is known while it is away, and corrected when it is back`() = runTest {
+        val world = World(this)
+        world.watch.services -= MediaService.ID
+        world.paired()
+        world.pass(10.seconds)
+        val first = Ability.entries.toSet() - Ability.MEDIA
+        world.radio.take(world.watch)
+        world.pass(1.seconds)
+        assertEquals(first, world.snapshot.abilities)
+        world.restartApp()
+        runCurrent()
+        assertTrue(world.link is LinkState.Searching)
+        assertEquals(first, world.snapshot.abilities)
+        // Another firmware, which does more in one place and less in another
+        world.watch.services += MediaService.ID
+        world.watch.services -= ActivityService.ID
+        world.radio.bring(world.watch)
+        world.pass(10.seconds)
+        world.assertConnected()
+        val second = Ability.entries.toSet() - Ability.HISTORY
+        assertEquals(second, world.snapshot.abilities)
+        assertEquals(second, world.known.known?.abilities)
+    }
+
+    @Test
+    fun `of a watch known from before nobody has heard what it can do until it is connected`() = runTest {
+        val world = World(this).paired()
+        world.pass(10.seconds)
+        world.radio.take(world.watch)
+        runCurrent()
+        // As the app left it that did not remember this yet
+        world.known.save(world.known.known?.copy(abilities = null))
+        world.restartApp()
+        world.pass(1.minutes)
+        assertNull(world.snapshot.abilities)
+        world.radio.bring(world.watch)
+        world.pass(5.minutes)
+        world.assertConnected()
+        assertEquals(Ability.entries.toSet(), world.snapshot.abilities)
+        assertEquals(Ability.entries.toSet(), world.known.known?.abilities)
     }
 
     @Test

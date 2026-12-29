@@ -49,6 +49,8 @@ data class KnownWatch(
     val syncedAt: Instant?,
     val battery: Battery?,
     val today: Today?,
+    /** Null: not heard yet, or by a version of this app that did not keep it. */
+    val abilities: Set<Ability>?,
 )
 
 interface KnownWatchStore {

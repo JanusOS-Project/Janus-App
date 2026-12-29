@@ -122,6 +122,7 @@ internal fun conditionName(condition: Condition): String = stringResource(
         Condition.Connecting -> R.string.link_connecting
         Condition.Connected -> R.string.link_connected
         Condition.Syncing -> R.string.link_syncing
+        Condition.Lent -> R.string.link_lent
         is Condition.Blocked -> R.string.link_blocked
     },
 )
@@ -177,6 +178,9 @@ internal fun todayAction(condition: Condition, actions: Actions): BarAction? = w
         busy = conditionName(condition),
     ) {
     }
+
+    // To sync would have to wait for the end of it
+    Condition.Lent -> null
 
     // The card above has the button, with the words it needs
     Condition.NotAllowed, Condition.BluetoothOff, is Condition.Blocked -> null

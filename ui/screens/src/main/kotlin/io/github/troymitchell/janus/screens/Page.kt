@@ -3,6 +3,7 @@ package io.github.troymitchell.janus.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -70,6 +72,39 @@ internal fun Page(
         ) {
             if (title != null) Title(title)
             content()
+        }
+    }
+}
+
+/** The same for a page that goes from step to step. [buttons] are at the thumb as long as there is room for it. */
+@Composable
+internal fun StepPage(
+    name: String,
+    modifier: Modifier = Modifier,
+    buttons: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) = Ground(name, modifier) { free ->
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val room = maxHeight - free.calculateTopPadding() - free.calculateBottomPadding()
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(free),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                Modifier.widthIn(max = Space.readable).fillMaxWidth().heightIn(min = room)
+                    .padding(horizontal = Space.margin),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.card)) {
+                    Title(name)
+                    content()
+                }
+                Column(
+                    Modifier.fillMaxWidth().padding(top = Space.large),
+                    verticalArrangement = Arrangement.spacedBy(Space.card),
+                    content = buttons,
+                )
+            }
         }
     }
 }

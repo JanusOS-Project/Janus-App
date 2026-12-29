@@ -7,7 +7,7 @@ and what there is has its own small class.
 | --- | --- |
 | `Graph.kt` | Builds every object by hand, once |
 | `JanusApplication.kt` | The process: its scope, and the parts that live as long |
-| `Background.kt`, `WatchService.kt` | The foreground service, which runs while a connection is wanted |
+| `Background.kt`, `WatchService.kt` | The foreground service, which runs while a connection is wanted or a program is sent |
 | `Notifications.kt` | The state of the connection, and the phone that rings |
 | `Ringer.kt`, `AndroidAlarm.kt` | Find my phone: may it make a sound, and the sound |
 | `Receivers.kt` | After a restart of the phone or an update; the buttons in notifications |
@@ -20,11 +20,14 @@ and what there is has its own small class.
 | `src/debug/` | The demo mode, and for scripts over adb `DebugProvider` and `SystemLanguage` |
 
 - No logic of the watch here. If a class needs a watch to be tested, it belongs elsewhere.
+- The release has the engine for scripts for the processors of phones and of the emulator alone (`abiFilters`). It is
+  native code that belongs to a library, and Gradle packs it for all it was built for otherwise. `WithoutSymbols`
+  takes out what only a debugger reads: to read a crash inside the engine, take the library's own file.
 - The service holds no connection. It keeps the process alive for the one in `core:watch`.
 - A permission is a decision for the user: `permissions.txt` has the whole list of both variants, and
   `ManifestTest` compares it. The app has no `INTERNET`, and no full-screen intent. The access to
   notifications, for [music](../platform/media/AGENTS.md), is no permission of the list: the user gives it to
-  a service.
+  a service, which `Graph.kt` turns on once the watch takes music.
 - `DebugProvider` is only for who may dump the system, and is in no release. `SystemLanguage` never runs in the
   app: the shell runs it out of the package, to give the whole phone another language.
 - Android does not say whether it has shown a question for a permission. `BluetoothQuestions` remembers a no of the

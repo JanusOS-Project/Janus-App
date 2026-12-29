@@ -11,12 +11,17 @@ implements what.
 | `WatchCenter.kt` | What the interface may see and want |
 | `Driver.kt` | `WatchDriver` and `WatchSession`: what a protocol can do |
 | `Radio.kt` | Finding a watch, the pipe to it, and `LinkException` |
+| `WatchLoan.kt`, `SerialRadio.kt` | The watch's one connection, lent to somebody who needs it for its serial service, and that service |
+| `Firmware.kt` | A program for the RAM of a watch: the file, the watches it can go to, how far it is and how it ended |
+| `AppSettings.kt` | What the user has decided about this app |
 | `History.kt` | The steps, the position in them, and the stores that outlive the process |
 | `PhoneClock.kt`, `PhoneLanguage.kt` | The time a watch is set by, and the language it shall speak |
 | `PhoneMedia.kt` | What the phone plays, its cover, and what one can have the player do |
 
 - All modules but `core:protocol` and `ui:glass` see this. A name, a type or a promise that changes is a
   decision for all of them: write it into [`docs/`](../../docs/README.md) first.
+- `WatchSnapshot.abilities` is null as long as the watch has not said what it can do, and a set, also an empty
+  one, once it has. The store keeps it with the known watch.
 - Null is "this watch does not have it" or "not heard yet". There is no 0, no empty text and no example in its
   place, as a screen could not tell them apart.
 - Say nothing about how. No number of a service, no Bluetooth address, no Android type: a `WatchId` is read only

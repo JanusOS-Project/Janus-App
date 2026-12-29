@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.glass.control
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +15,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -18,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +38,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -40,6 +51,7 @@ import io.github.troymitchell.janus.glass.theme.ContinuousShape
 import io.github.troymitchell.janus.glass.theme.Janus
 import io.github.troymitchell.janus.glass.theme.Radius
 import io.github.troymitchell.janus.glass.theme.Space
+import io.github.troymitchell.janus.glass.theme.Springs
 
 /** Solid ground for content. */
 @Composable
@@ -165,6 +177,48 @@ fun SwitchRow(
         },
         enabled,
     ) { SwitchMark(on, Modifier.shadowLayer(KnobReach) { alpha = if (enabled) 1f else .45f }, wish = wish) }
+}
+
+/**
+ * A row that opens in its place. Closed it names a question, open it answers it with [text], and has [more] below,
+ * such as a [LinkRow]. [opened]: whoever comes here has asked for this one already, and finds it open.
+ */
+@Composable
+fun FoldRow(
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    opened: Boolean = false,
+    more: (@Composable () -> Unit)? = null,
+) {
+    var open by rememberSaveable { mutableStateOf(opened) }
+    val turn by animateFloatAsState(if (open) 180f else 0f, Springs.travel(), label = "turn")
+
+    fun turnTo(to: Boolean): Boolean {
+        open = to
+        return true
+    }
+    Column(modifier) {
+        RowBody(
+            title,
+            null,
+            Modifier.clickable(role = Role.Button) { open = !open }.semantics {
+                // From these TalkBack knows that it opens, and says whether it is
+                if (open) collapse { turnTo(false) } else expand { turnTo(true) }
+            },
+        ) { Symbol(Symbols.Unfold, null, Modifier.graphicsLayer { rotationZ = turn }, 16.dp, Janus.colors.quiet) }
+        AnimatedVisibility(
+            open,
+            enter = expandVertically(Springs.travel(), Alignment.Top) + fadeIn(Springs.travel()),
+            exit = shrinkVertically(Springs.travel(), Alignment.Top) + fadeOut(Springs.answer()),
+        ) {
+            Column {
+                Text(text, Modifier.padding(horizontal = Space.margin), color = Janus.colors.quiet)
+                // A row below brings its own room
+                if (more != null) more() else Spacer(Modifier.height(18.dp))
+            }
+        }
+    }
 }
 
 /** One of a list of which one is chosen. For sheets. */

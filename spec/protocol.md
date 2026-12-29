@@ -20,8 +20,9 @@ protobuf messages are little endian. Sizes are in bytes.
 6. [Messages](#messages)
 7. [Session](#session)
 8. [Services](#services)
-9. [Change the protocol](#change-the-protocol)
-10. [Conformance](#conformance)
+9. [Features](#features)
+10. [Change the protocol](#change-the-protocol)
+11. [Conformance](#conformance)
 
 ## Goals
 
@@ -326,7 +327,8 @@ informs only.
 
 `services` lists number, version and feature bits of each service that this side
 answers requests for. A side must not send a request for a service that is not
-listed. A [feature bit](#services) says that an optional part is there.
+listed. A [feature bit](#services) says that an optional part is there. What the watch
+offers its user of the phone follows from this list alone ([features](#features)).
 
 The new limits apply from the first message after Hello's response in both
 directions. Packets that were on their way by then stay so until they are
@@ -374,7 +376,7 @@ there for an app that wants to know now whether the watch still answers.
 | 0x0014 | `alarms` | Watch | Reserved | |
 | 0x0015 | `workouts` | Watch | Reserved | |
 | 0x0020 | [`transfer`](#planned-services) | Both | Draft | [transfer.proto](../../companion/proto/janus/companion/draft/transfer.proto) |
-| 0x0021 | `update` | Watch | Reserved | |
+| 0x0021 | [`update`](#update-0x0021) | Watch | Version 1 | [update.proto](../../companion/proto/janus/companion/v1/update.proto) |
 | 0x0022 | `packages` | Watch | Reserved | |
 | 0x0023 | `app_messages` | Both | Reserved | |
 | 0x0024 | `diagnostics` | Watch | Reserved | |
@@ -587,6 +589,29 @@ so that a user's request passes between two of them. `NOT_FOUND` means that the 
 another one by now: the state that says so is under way. The watch reads covers only while
 it follows. A cover is a baseline JPEG with one or three components.
 
+### `update` (0x0021)
+
+| Number | Name | Direction | Request | Response |
+| --- | --- | --- | --- | --- |
+| 1 | `Begin` | P→W | Empty | `BeginUpdateResponse` |
+
+The watch's firmware is written over its serial service, in JanusOS and in the boot manager
+alike, and only a client that the watch's user has allowed may use that. The user of a
+paired phone has compared a number already. `Begin` therefore gives the app the `key` of
+an allowed client, and the watch asks nothing. The app goes on as
+[the link's session](link-session.md#an-app-of-a-paired-phone) says.
+
+The watch does not restart by itself. Each `Begin` makes a new key, and the one before is
+no longer good, whoever has it, a web page too. A key is a secret. The app does not log it
+and does not keep it longer than `valid_s` seconds after its last connection.
+
+`boot_address` is where the boot manager answers while a phone is paired. It is another
+address than the watch's, since the boot manager does not know the bond. A watch that has
+no such address leaves it empty.
+
+`FAILED` means that the watch has no key to give now. The app can still ask for one on the
+serial service itself, where the watch's user compares a number.
+
 ### Planned services
 
 These have a schema under `draft/` that is not compiled into a release and may
@@ -597,8 +622,25 @@ still change in any way. They are here because they shaped the layers below.
 | `notifications` | The phone posts, updates and removes entries by a key. The watch sends back dismissals and the action chosen, with a reply text | Requests in both directions, long texts |
 | `weather` | The phone sends a report with hours and days. The watch may ask for a new one | Watch-side requests |
 | `transfer` | One side offers an object with a kind, size and SHA-256. The other reads it in chunks at its own pace and may go on after a lost connection | Channel 1, credit |
-| `update`, `packages` | Firmware, apps, faces and languages as transfers, plus their installation | `transfer`, `DENIED` from the watch's user |
+| `packages` | Apps, faces and languages as transfers, plus their installation | `transfer`, `DENIED` from the watch's user |
 | `app_messages` | Messages between a watch app and its phone part, addressed by the app's name | Another party's payload, passed through |
+
+## Features
+
+What a watch can have a phone do. A feature is there while the `services` of the
+phone's Hello have an entry with this service, at least this version and all of these
+bits. An entry whose version is 0 has none.
+
+| Feature | Service | Version | Feature bits | The watch then |
+| --- | --- | --- | --- | --- |
+| `ring` | [`phone`](#phone-0x0005) | 1 | None | Offers to have the phone ring |
+
+The table decides, and neither the versions of app and firmware nor the minor version of
+the protocol do. A watch that misses a feature tells its user that a newer app may have
+it, unless the phone's platform cannot. It does not say so on its own accord.
+
+An entry a watch does not know, and bits it does not know, change nothing for the others.
+The [vectors](#conformance) have examples of Hello with the features that follow.
 
 ## Change the protocol
 
@@ -611,6 +653,8 @@ still change in any way. They are here because they shaped the layers below.
 - **A new method or event**: the next free number. The service's version goes up by
   one, and a table row says from which version on it exists.
 - **An optional part**: a feature bit in the service's table.
+- **Something new the watch asks of the phone**: a row in [Features](#features) and an
+  example among the vectors. Its service, version and bits never change afterwards.
 - **An incompatible change of a service**: a new service number. Both can be served
   side by side.
 - **An incompatible change of packets or message headers**: the major version.
@@ -624,7 +668,8 @@ JanusOS repository. The app has a copy, with a checksum its build verifies.
 ## Conformance
 
 [`companion/vectors/`](../../companion/vectors/) has packets, messages and whole
-sessions with their bytes in hexadecimal and what a receiver has to do with them.
+sessions with their bytes in hexadecimal and what a receiver has to do with them, and
+Hello messages with the [features](#features) they stand for.
 [`tools/companion/jcp.py`](../../tools/companion/jcp.py) is a small reference
 implementation that produces them. The firmware and the app both run every
 vector in their tests.
@@ -640,4 +685,5 @@ An implementation must pass these checks:
 | Session | A request before Hello, a second Hello, limits before and after, an unknown major version |
 | Messages | Unknown service, method, kind, status and event, a late response, too many requests |
 | Payloads | Unknown fields and enum values, a string longer than the receiver keeps, bytes that do not decode |
+| Features | A service that is not listed, listed without a version, with a later one, twice, among unknown ones; an empty list; what the first released app sends |
 | History | Pages, an empty history, a bucket that grows, a changed `history_id`, a clock set back |

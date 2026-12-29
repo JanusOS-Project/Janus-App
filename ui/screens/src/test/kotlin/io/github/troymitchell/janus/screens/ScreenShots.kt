@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.screens
 
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -13,11 +14,15 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import io.github.troymitchell.janus.fakes.InMemoryAppSettings
+import io.github.troymitchell.janus.fakes.PlayFirmware
 import io.github.troymitchell.janus.glass.PHONE
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.picture
 import io.github.troymitchell.janus.glass.theme.JanusTheme
 import io.github.troymitchell.janus.model.DayPeriod
+import io.github.troymitchell.janus.model.FirmwareFile
+import io.github.troymitchell.janus.model.FirmwareTarget
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.PairingStep
@@ -25,10 +30,13 @@ import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.SyncState
 import io.github.troymitchell.janus.model.WatchId
+import io.github.troymitchell.janus.model.WatchProgram
+import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +74,8 @@ class ScreenShots {
     val rule = createComposeRule()
 
     private val access = PlayAccess()
+    private val settings = InMemoryAppSettings()
+    private var firmware = PlayFirmware()
 
     private fun shot(
         name: String,
@@ -82,11 +92,12 @@ class ScreenShots {
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
+                LocalActivityResultRegistryOwner provides PlayPicker(),
                 LocalDensity provides Density(density.density, look.font),
                 LocalLayoutDirection provides if (look.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
                 JanusTheme(look.dark, look.quality, motion = true) {
-                    JanusContent(center, history, access) { now }
+                    JanusContent(center, history, settings, firmware, access) { now }
                 }
             }
         }
@@ -105,6 +116,19 @@ class ScreenShots {
     private fun open(look: Look, row: Int) {
         tap(if (look.language == "en") "Watch" else "手表")
         rule.reach(hasText(text(row))).performClick()
+        rule.waitForIdle()
+    }
+
+    /** The pages of the app, by the first page: there is no watch. */
+    private fun openApp(vararg rows: Int) {
+        for (row in intArrayOf(R.string.about_app, *rows)) {
+            rule.onNode(hasText(text(row)) and hasClickAction()).performClick()
+            rule.waitForIdle()
+        }
+    }
+
+    private fun unfold(vararg rows: Int) = rows.forEach {
+        rule.reach(hasText(text(it))).performClick()
         rule.waitForIdle()
     }
 
@@ -162,8 +186,12 @@ class ScreenShots {
 
     @Test fun watchSmall() = watch(Small)
 
-    /** The end of the watch's page. */
-    private fun groups(look: Look) = shot("watch-groups", look, PlayCenter(Connected)) {
+    /** The end of the watch's page. The first watches have no music: then nothing speaks of it. */
+    private fun groups(look: Look, watch: WatchSnapshot = Connected, name: String = "watch-groups") = shot(
+        name,
+        look,
+        PlayCenter(watch),
+    ) {
         tap(if (look.language == "en") "Watch" else "手表")
         rule.reach(hasText(text(R.string.watch_unpair)))
     }
@@ -178,20 +206,25 @@ class ScreenShots {
 
     @Test fun groupsSmall() = groups(Small)
 
-    /** After a restart of the app, before the watch is connected. */
-    private fun away(look: Look) = shot(
-        "watch-away",
-        look,
-        PlayCenter(
-            Connected.copy(
-                link = LinkState.Searching(Now.minusMinutes(20).toInstant()),
-                abilities = emptySet(),
-                settings = null,
-            ),
-        ),
-    ) {
+    @Test fun plainGroupsLight() = groups(Light, Plain, "watch-groups-plain")
+
+    @Test fun plainGroupsDark() = groups(Dark, Plain, "watch-groups-plain")
+
+    @Test fun plainGroupsChinese() = groups(Chinese, Plain, "watch-groups-plain")
+
+    @Test fun plainGroupsLarge() = groups(Large, Plain, "watch-groups-plain")
+
+    private val searching = LinkState.Searching(Now.minusMinutes(20).toInstant())
+
+    /** After a restart of the app, before the watch is connected and has ever said what it can do. */
+    private fun away(
+        look: Look,
+        watch: WatchSnapshot = Plain.copy(abilities = null),
+        name: String = "watch-away",
+        end: Int = R.string.this_app_licences,
+    ) = shot(name, look, PlayCenter(watch.copy(link = searching, settings = null))) {
         tap(if (look.language == "en") "Watch" else "手表")
-        rule.reach(hasText(text(R.string.watch_about)))
+        rule.reach(hasText(text(end)))
     }
 
     @Test fun awayLight() = away(Light)
@@ -201,6 +234,12 @@ class ScreenShots {
     @Test fun awayChinese() = away(Chinese)
 
     @Test fun awayLarge() = away(Large)
+
+    @Test fun awayMusicLight() = away(Light, Connected, "watch-away-music")
+
+    @Test fun awayMusicChinese() = away(Chinese, Connected, "watch-away-music")
+
+    @Test fun awayMusicLarge() = away(Large, Connected, "watch-away-music", R.string.music)
 
     /** A watch that goes by the phone, and has its language. */
     private fun likePhone(look: Look) =
@@ -217,6 +256,21 @@ class ScreenShots {
     @Test fun settingsChinese() = settings(Chinese)
 
     @Test fun settingsLarge() = settings(Large)
+
+    /** The first watches let one change this much, and the page ends with it. */
+    private fun plainSettings(look: Look) = shot(
+        "settings-plain",
+        look,
+        PlayCenter(likePhone(look).let { it.copy(abilities = Plain.abilities, settings = plain(it.settings!!)) }),
+    ) { open(look, R.string.watch_settings) }
+
+    @Test fun plainSettingsLight() = plainSettings(Light)
+
+    @Test fun plainSettingsDark() = plainSettings(Dark)
+
+    @Test fun plainSettingsChinese() = plainSettings(Chinese)
+
+    @Test fun plainSettingsLarge() = plainSettings(Large)
 
     /** Further down: when the watch leaves its user alone, and when it does not. */
     private fun calm(look: Look) = shot("settings-calm", look, PlayCenter(likePhone(look))) {
@@ -274,9 +328,10 @@ class ScreenShots {
 
     @Test fun musicSmall() = music(Small)
 
-    /** The end of that page: what to do if Android does not let them. */
+    /** The end of that page, with both rows open: what to do if Android does not let them. */
     private fun locked(look: Look) = shot("music-locked", look, PlayCenter(Connected)) {
         open(look, R.string.music)
+        unfold(R.string.music_why, R.string.music_locked)
         rule.reach(hasText(text(R.string.music_locked_open)))
     }
 
@@ -373,6 +428,29 @@ class ScreenShots {
     @Test fun privacyLarge() = privacy(Large)
 
     @Test fun privacySmall() = privacy(Small)
+
+    /** All of it open, as long as the page is: for a watch that takes music, and for one that does not. */
+    private fun promises(look: Look, watch: WatchSnapshot = Connected, name: String = "privacy-open") = shot(
+        name,
+        look,
+        PlayCenter(watch),
+    ) {
+        open(look, R.string.this_app_privacy)
+        val rows = Promise.entries - setOfNotNull(Promise.MUSIC.takeIf { watch == Plain })
+        unfold(*rows.map(Promise::title).toIntArray())
+    }
+
+    @Test fun promisesLight() = promises(Light)
+
+    @Test fun promisesChinese() = promises(Chinese)
+
+    @Test fun promisesLarge() = promises(Large)
+
+    @Test fun promisesSmall() = promises(Small)
+
+    @Test fun plainPromisesDark() = promises(Dark, Plain, "privacy-plain")
+
+    @Test fun plainPromisesChinese() = promises(Chinese, Plain, "privacy-plain")
 
     private fun licences(look: Look) = shot("licences", look, PlayCenter(Connected)) {
         open(look, R.string.this_app_licences)
@@ -555,6 +633,22 @@ class ScreenShots {
         ),
     )
 
+    /** The two do not understand each other, which one of them has to change. */
+    private fun old(name: String, problem: Problem, look: Look) =
+        shot(name, look, PlayCenter(Connected.copy(link = LinkState.Blocked(problem))))
+
+    @Test fun watchOldLight() = old("watch-old", Problem.WATCH_TOO_OLD, Light)
+
+    @Test fun watchOldDark() = old("watch-old", Problem.WATCH_TOO_OLD, Dark)
+
+    @Test fun watchOldChinese() = old("watch-old", Problem.WATCH_TOO_OLD, Chinese)
+
+    @Test fun watchOldLarge() = old("watch-old", Problem.WATCH_TOO_OLD, Large)
+
+    @Test fun appOldLight() = old("app-old", Problem.APP_TOO_OLD, Light)
+
+    @Test fun appOldChinese() = old("app-old", Problem.APP_TOO_OLD, Chinese)
+
     @Test fun bluetoothOff() = shot("bluetooth-off", Chinese, PlayCenter(Connected, RadioState.OFF))
 
     @Test fun activityEmpty() = shot("activity-empty", Dark, PlayCenter(Connected), PlayHistory(first = null)) {
@@ -568,4 +662,246 @@ class ScreenShots {
         Dark,
         PlayCenter(Connected).apply { ringUntil.value = Now.plusSeconds(30).toInstant() },
     ) { rule.mainClock.autoAdvance = false }
+
+    private fun app(look: Look) = shot("app", look, PlayCenter()) { openApp() }
+
+    @Test fun appLight() = app(Light)
+
+    @Test fun appDark() = app(Dark)
+
+    @Test fun appChinese() = app(Chinese)
+
+    @Test fun appLarge() = app(Large)
+
+    @Test fun appSmall() = app(Small)
+
+    /** As everybody finds it, and as it is for who has turned it on. */
+    private fun developer(look: Look, on: Boolean) = shot(
+        if (on) "developer" else "developer-off",
+        look,
+        PlayCenter(Connected),
+    ) {
+        open(look, R.string.developer)
+        if (on) rule.onNodeWithText(text(R.string.developer_use)).performClick()
+    }
+
+    @Test fun developerOffLight() = developer(Light, on = false)
+
+    @Test fun developerOffDark() = developer(Dark, on = false)
+
+    @Test fun developerOffChinese() = developer(Chinese, on = false)
+
+    @Test fun developerOffLarge() = developer(Large, on = false)
+
+    @Test fun developerLight() = developer(Light, on = true)
+
+    @Test fun developerDark() = developer(Dark, on = true)
+
+    @Test fun developerChinese() = developer(Chinese, on = true)
+
+    @Test fun developerLarge() = developer(Large, on = true)
+
+    @Test fun developerSmall() = developer(Small, on = true)
+
+    /** The page for a file, with a [watch] or without one, in the step that [firmware] is in. */
+    private fun firmware(name: String, look: Look, watch: WatchSnapshot? = Connected, act: () -> Unit = {}) {
+        runBlocking { settings.setDeveloper(true) }
+        shot("firmware$name", look, PlayCenter(watch)) {
+            if (watch == null) openApp(R.string.developer) else open(look, R.string.developer)
+            rule.onNodeWithText(text(R.string.firmware)).performClick()
+            rule.waitForIdle()
+            act()
+        }
+    }
+
+    private fun pick(there: Int) {
+        rule.onNodeWithText(text(R.string.firmware_pick)).performClick()
+        rule.waitUntil { rule.onAllNodes(hasText(text(there))).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun firmwareNone(look: Look) = firmware("", look)
+
+    @Test fun firmwareLight() = firmwareNone(Light)
+
+    @Test fun firmwareDark() = firmwareNone(Dark)
+
+    @Test fun firmwareChinese() = firmwareNone(Chinese)
+
+    @Test fun firmwareLarge() = firmwareNone(Large)
+
+    @Test fun firmwareSmall() = firmwareNone(Small)
+
+    private fun firmwareFile(look: Look) = firmware("-file", look) { pick(R.string.firmware_run) }
+
+    @Test fun firmwareFileLight() = firmwareFile(Light)
+
+    @Test fun firmwareFileDark() = firmwareFile(Dark)
+
+    @Test fun firmwareFileChinese() = firmwareFile(Chinese)
+
+    @Test fun firmwareFileLarge() = firmwareFile(Large)
+
+    @Test fun firmwareFileSmall() = firmwareFile(Small)
+
+    /** A phone without a watch of its own, and one near by that has nothing but its boot manager. Or none at all. */
+    private fun firmwareNear(look: Look, watches: List<FirmwareTarget>, name: String) {
+        firmware.around.value = watches
+        firmware(name, look, watch = null) { pick(R.string.firmware_run) }
+    }
+
+    @Test fun firmwareNearDark() = firmwareNear(Dark, listOf(PlayFirmware.NEAR), "-near")
+
+    @Test fun firmwareNearChinese() = firmwareNear(Chinese, listOf(PlayFirmware.NEAR), "-near")
+
+    @Test fun firmwareLookingLight() = firmwareNear(Light, emptyList(), "-looking")
+
+    @Test fun firmwareLookingChinese() = firmwareNear(Chinese, emptyList(), "-looking")
+
+    @Test fun firmwareLookingLarge() = firmwareNear(Large, emptyList(), "-looking")
+
+    private fun firmwareWhich(look: Look) {
+        val other = FirmwareTarget(WatchId("C6:11:22:33:4F:2A"), WatchProgram.JANUS_OS, known = false)
+        firmware.around.value = listOf(PlayFirmware.KNOWN, PlayFirmware.NEAR, other)
+        firmware("-which", look) {
+            pick(R.string.firmware_run)
+            rule.reach(hasText("Ada's watch") and hasClickAction()).performClick()
+        }
+    }
+
+    @Test fun firmwareWhichLight() = firmwareWhich(Light)
+
+    @Test fun firmwareWhichChinese() = firmwareWhich(Chinese)
+
+    private fun firmwareNot(look: Look) {
+        firmware.file = FirmwareFile.Refused(FirmwareFile.Why.TO_INSTALL)
+        firmware("-not", look) { pick(R.string.firmware_no) }
+    }
+
+    @Test fun firmwareNotLight() = firmwareNot(Light)
+
+    @Test fun firmwareNotChinese() = firmwareNot(Chinese)
+
+    @Test fun firmwareNotLarge() = firmwareNot(Large)
+
+    private fun firmwareAsk(look: Look) = firmware("-ask", look) {
+        pick(R.string.firmware_run)
+        rule.reach(hasText(text(R.string.firmware_run)) and hasClickAction()).performClick()
+    }
+
+    @Test fun firmwareAskLight() = firmwareAsk(Light)
+
+    @Test fun firmwareAskDark() = firmwareAsk(Dark)
+
+    @Test fun firmwareAskChinese() = firmwareAsk(Chinese)
+
+    @Test fun firmwareAskLarge() = firmwareAsk(Large)
+
+    @Test fun firmwareAskSmall() = firmwareAsk(Small)
+
+    /** A JanusOS that is made to be installed: the file, and the question. */
+    private fun firmwareChanges(look: Look) {
+        firmware.file = PlayFirmware.CHANGES
+        firmware("-changes", look) { pick(R.string.firmware_run) }
+    }
+
+    @Test fun firmwareChangesLight() = firmwareChanges(Light)
+
+    @Test fun firmwareChangesDark() = firmwareChanges(Dark)
+
+    @Test fun firmwareChangesChinese() = firmwareChanges(Chinese)
+
+    @Test fun firmwareChangesLarge() = firmwareChanges(Large)
+
+    @Test fun firmwareChangesSmall() = firmwareChanges(Small)
+
+    private fun firmwareChangesAsk(look: Look) {
+        firmware.file = PlayFirmware.CHANGES
+        firmware("-changes-ask", look) {
+            pick(R.string.firmware_run)
+            rule.reach(hasText(text(R.string.firmware_run)) and hasClickAction()).performClick()
+        }
+    }
+
+    @Test fun firmwareChangesAskLight() = firmwareChangesAsk(Light)
+
+    @Test fun firmwareChangesAskDark() = firmwareChangesAsk(Dark)
+
+    @Test fun firmwareChangesAskChinese() = firmwareChangesAsk(Chinese)
+
+    @Test fun firmwareChangesAskLarge() = firmwareChangesAsk(Large)
+
+    @Test fun firmwareChangesAskSmall() = firmwareChangesAsk(Small)
+
+    private fun firmwareStep(look: Look, step: String) {
+        firmware = PlayFirmware(step = PlayFirmware.named(Now.toInstant()).getValue(step))
+        firmware("-$step", look)
+    }
+
+    @Test fun firmwareComparingLight() = firmwareStep(Light, "comparing")
+
+    @Test fun firmwareComparingDark() = firmwareStep(Dark, "comparing")
+
+    @Test fun firmwareComparingChinese() = firmwareStep(Chinese, "comparing")
+
+    @Test fun firmwareComparingLarge() = firmwareStep(Large, "comparing")
+
+    @Test fun firmwareComparingSmall() = firmwareStep(Small, "comparing")
+
+    @Test fun firmwareWaitingLight() = firmwareStep(Light, "waiting")
+
+    @Test fun firmwareWaitingChinese() = firmwareStep(Chinese, "waiting")
+
+    @Test fun firmwareRestartingChinese() = firmwareStep(Chinese, "restarting")
+
+    @Test fun firmwareSendingLight() = firmwareStep(Light, "sending")
+
+    @Test fun firmwareSendingDark() = firmwareStep(Dark, "sending")
+
+    @Test fun firmwareSendingChinese() = firmwareStep(Chinese, "sending")
+
+    @Test fun firmwareSendingLarge() = firmwareStep(Large, "sending")
+
+    @Test fun firmwareSendingSmall() = firmwareStep(Small, "sending")
+
+    @Test fun firmwareRunsLight() = firmwareStep(Light, "runs")
+
+    @Test fun firmwareRunsDark() = firmwareStep(Dark, "runs")
+
+    @Test fun firmwareRunsChinese() = firmwareStep(Chinese, "runs")
+
+    @Test fun firmwareRunsLarge() = firmwareStep(Large, "runs")
+
+    @Test fun firmwareRunsSmall() = firmwareStep(Small, "runs")
+
+    @Test fun firmwareFailedLight() = firmwareStep(Light, "not-taken")
+
+    @Test fun firmwareFailedDark() = firmwareStep(Dark, "not-taken")
+
+    @Test fun firmwareFailedChinese() = firmwareStep(Chinese, "not-taken")
+
+    @Test fun firmwareFailedLarge() = firmwareStep(Large, "not-taken")
+
+    @Test fun firmwareFailedSmall() = firmwareStep(Small, "not-taken")
+
+    @Test fun firmwareSilentLight() = firmwareStep(Light, "silent")
+
+    @Test fun firmwareSilentChinese() = firmwareStep(Chinese, "silent")
+
+    @Test fun firmwareBusyLight() = firmwareStep(Light, "busy")
+
+    @Test fun firmwareBusyChinese() = firmwareStep(Chinese, "busy")
+
+    @Test fun firmwareOldHelperLight() = firmwareStep(Light, "old-helper")
+
+    @Test fun firmwareOldHelperDark() = firmwareStep(Dark, "old-helper")
+
+    @Test fun firmwareOldHelperChinese() = firmwareStep(Chinese, "old-helper")
+
+    @Test fun firmwareOldHelperLarge() = firmwareStep(Large, "old-helper")
+
+    @Test fun firmwareOldHelperSmall() = firmwareStep(Small, "old-helper")
+
+    @Test fun firmwareOldKeyLight() = firmwareStep(Light, "old-key")
+
+    @Test fun firmwareOldKeyChinese() = firmwareStep(Chinese, "old-key")
 }

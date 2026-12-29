@@ -7,6 +7,7 @@ import io.github.troymitchell.janus.model.KnownWatch
 import io.github.troymitchell.janus.model.KnownWatchStore
 import io.github.troymitchell.janus.model.LinkException
 import io.github.troymitchell.janus.model.LinkState
+import io.github.troymitchell.janus.model.Loan
 import io.github.troymitchell.janus.model.Outcome
 import io.github.troymitchell.janus.model.PairingStep
 import io.github.troymitchell.janus.model.PhoneClock
@@ -14,11 +15,13 @@ import io.github.troymitchell.janus.model.PhoneLanguage
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.Radio
 import io.github.troymitchell.janus.model.RadioState
+import io.github.troymitchell.janus.model.SerialKey
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.SyncState
 import io.github.troymitchell.janus.model.WatchCenter
 import io.github.troymitchell.janus.model.WatchDriver
 import io.github.troymitchell.janus.model.WatchId
+import io.github.troymitchell.janus.model.WatchLoan
 import io.github.troymitchell.janus.model.WatchSession
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.Duration
@@ -26,14 +29,18 @@ import java.time.Instant
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toKotlinDuration
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,7 +77,8 @@ class LiveWatchCenter(
     private val language: PhoneLanguage,
     private val visible: StateFlow<Boolean>,
     private val log: (String) -> Unit = {},
-) : WatchCenter {
+) : WatchCenter,
+    WatchLoan {
     private val snapshot = MutableStateFlow<WatchSnapshot?>(null)
     private val ringing = MutableStateFlow<Instant?>(null)
     private val ready = CompletableDeferred<Unit>()
@@ -87,6 +95,23 @@ class LiveWatchCenter(
         class GiveUp(val pairing: Pairing) : Wish
 
         class Forget(val done: CompletableDeferred<Unit>) : Wish
+
+        class Lend(val lending: Lending) : Wish
+    }
+
+    private class Lending(val id: WatchId) : Loan {
+        @Volatile
+        override var key: SerialKey? = null
+        override val recalled = Job()
+
+        /** The radio is the borrower's. */
+        val given = Job()
+
+        /** The borrower uses it no more. */
+        val over = Job()
+
+        /** The borrower is not asked any more. */
+        val revoked = Job()
     }
 
     private class Pairing(val id: WatchId) {
@@ -113,6 +138,12 @@ class LiveWatchCenter(
     /** Set before the work is cancelled: the watch shall forget the phone, not just be left. */
     @Volatile
     private var forgetting = false
+
+    /**
+     * The watch was lent since it was last connected. It may run a program that knows no phone, and after the next
+     * restart know this one again.
+     */
+    private var strange = false
 
     init {
         scope.launch { own() }
@@ -156,6 +187,27 @@ class LiveWatchCenter(
         wishes.trySend(Wish.Keep(on))
     }
 
+    override suspend fun <T> borrow(id: WatchId, use: suspend (Loan) -> T): T {
+        val lending = Lending(id)
+        wishes.send(Wish.Lend(lending))
+        try {
+            lending.given.join()
+            return coroutineScope {
+                val work = async { use(lending) }
+                lending.revoked.invokeOnCompletion { work.cancel() }
+                try {
+                    work.await()
+                } catch (e: CancellationException) {
+                    // It is the loan that is over, and not whoever borrows
+                    coroutineContext.ensureActive()
+                    throw LinkException(Problem.NOT_CONNECTED, "the radio was taken back", e)
+                }
+            }
+        } finally {
+            lending.over.complete()
+        }
+    }
+
     override suspend fun sync(): Outcome = withWatch { it.sync() }
 
     override suspend fun locate(on: Boolean): Outcome = withWatch {
@@ -194,19 +246,30 @@ class LiveWatchCenter(
         launch { remember() }
         var work = launch { resume() }
         var pairing: Pairing? = null
+        var lending: Lending? = null
+
+        // Whatever is done now. Who has the radio is asked for it first, as there may be a watch to bring back
+        suspend fun end() {
+            lending?.let {
+                it.recalled.complete()
+                withTimeoutOrNull(RECALL) { it.over.join() }
+            }
+            lending = null
+            work.cancelAndJoin()
+        }
         for (wish in wishes) {
             when (wish) {
                 is Wish.Keep -> {
                     val link = snapshot.value?.link ?: continue
                     if (wish.on == (link != LinkState.Off) && pairing?.done != false) continue
-                    work.cancelAndJoin()
+                    end()
                     pairing.giveUp()
                     link(if (wish.on) LinkState.Searching(clock.now()) else LinkState.Off)
                     work = launch { resume() }
                 }
 
                 is Wish.Pair -> {
-                    work.cancelAndJoin()
+                    end()
                     pairing.giveUp()
                     pairing = wish.pairing
                     work = launch { pairAndKeep(wish.pairing) }
@@ -220,7 +283,7 @@ class LiveWatchCenter(
 
                 is Wish.Forget -> {
                     forgetting = true
-                    work.cancelAndJoin()
+                    end()
                     forgetting = false
                     pairing.giveUp()
                     snapshot.value?.let { bluetooth.unpair(it.identity.id) }
@@ -229,8 +292,43 @@ class LiveWatchCenter(
                     work = launch { resume() }
                     wish.done.complete(Unit)
                 }
+
+                is Wish.Lend -> if (!wish.lending.over.isCompleted) {
+                    // While there is somebody to ask
+                    val key = serialKey(wish.lending.id)
+                    end()
+                    pairing.giveUp()
+                    pairing = null
+                    if (snapshot.value?.link != LinkState.Off) link(LinkState.Lent)
+                    lending = wish.lending.also { it.key = key }
+                    work = launch { lend(wish.lending) }
+                }
             }
         }
+    }
+
+    /** Null if [id] is not the watch that is connected, or if it gives none. Then its user is asked on the watch. */
+    private suspend fun serialKey(id: WatchId): SerialKey? {
+        if (snapshot.value?.identity?.id != id) return null
+        val session = attendance.value?.session ?: return null
+        return try {
+            withTimeoutOrNull(KEY) { session.serialKey() }
+        } catch (e: LinkException) {
+            log("no key for the serial service: ${e.message}")
+            null
+        }
+    }
+
+    private suspend fun lend(lending: Lending) {
+        try {
+            lending.given.complete()
+            lending.over.join()
+        } finally {
+            lending.revoked.complete()
+            withContext(NonCancellable) { lending.over.join() }
+        }
+        strange = true
+        resume()
     }
 
     private fun Pairing?.giveUp() {
@@ -286,11 +384,13 @@ class LiveWatchCenter(
         var searching = LinkState.Searching(clock.now())
         var session = first
         while (true) {
+            // To look now and then whether a refused key is good again is nothing to show
+            val quiet = snapshot.value?.link is LinkState.Blocked
             val problem = try {
                 if (session == null) {
-                    link(searching)
+                    if (!quiet) link(searching)
                     awaitNearby(id, backoff)
-                    link(LinkState.Connecting)
+                    if (!quiet) link(LinkState.Connecting)
                     session = connect(id, mayPair = false)
                 }
                 try {
@@ -306,17 +406,26 @@ class LiveWatchCenter(
             when (problem) {
                 Problem.KEY_REFUSED, Problem.APP_TOO_OLD, Problem.WATCH_TOO_OLD -> {
                     link(LinkState.Blocked(problem))
-                    hurry.tryReceive()
-                    hurry.receive()
+                    if (!hurried(strange && problem == Problem.KEY_REFUSED)) continue
+                    link(searching)
                     backoff.reset()
                 }
 
                 else -> {
-                    link(searching)
+                    if (!quiet) link(searching)
                     pause(backoff)
                 }
             }
         }
+    }
+
+    /** Wait for the user. With [look] the time or a look at the app is enough, which is no wish: false. */
+    private suspend fun hurried(look: Boolean): Boolean {
+        hurry.tryReceive()
+        val wished = hurry.receiveAsFlow().map { true }
+        if (!look) return wished.first()
+        val looked = visible.drop(1).filter { it }.map { false }
+        return withTimeoutOrNull(LOOK) { merge(wished, looked).first() } ?: false
     }
 
     /** Bluetooth may go and come back meanwhile. Nobody waits longer for having waited for it. */
@@ -349,6 +458,7 @@ class LiveWatchCenter(
                 link = LinkState.Connected(clock.now()),
             )
         }
+        strange = false
         log("connected")
         try {
             coroutineScope {
@@ -412,12 +522,22 @@ class LiveWatchCenter(
 
         /** How long to try to tell the watch before the phone forgets it alone. */
         val FAREWELL = 5.seconds
+
+        /** For the watch to give the key of its serial service. */
+        val KEY = 5.seconds
+
+        /** For whoever has the radio to bring a watch back from what was done with it. */
+        val RECALL = 45.seconds
+
+        /** Between two looks at a watch that may know this phone again. */
+        val LOOK = 5.minutes
     }
 }
 
 private fun KnownWatch.toSnapshot(now: Instant) = WatchSnapshot(
     identity = identity,
     link = if (keepConnected) LinkState.Searching(now) else LinkState.Off,
+    abilities = abilities,
     battery = battery,
     today = today,
     syncedAt = syncedAt,
@@ -430,4 +550,5 @@ private fun WatchSnapshot.toKnown() = KnownWatch(
     syncedAt = syncedAt,
     battery = battery,
     today = today,
+    abilities = abilities,
 )

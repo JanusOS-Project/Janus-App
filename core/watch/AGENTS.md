@@ -16,6 +16,11 @@ and [the sync](../../docs/architecture.md#the-sync).
 
 - Only `own()` in `LiveWatchCenter` opens a pipe, pairs, unpairs or ends the work. A
   new wish goes through its queue.
+- Whoever needs the watch's connection for something else borrows it: `WatchLoan`. The loan is work of `own()` like
+  any other. A wish of the user recalls it, and waits for its end before it is done, as there may be a watch to bring
+  back.
+- After a loan a watch may run a program that knows no phone. Its refusal of the key is then no last word: it is asked
+  again in silence every few minutes and when the user looks, until it is connected.
 - `LiveWatchCenter` and `Attendance` know no protocol. What is special to ours belongs
   into the driver.
 - No failure of a watch reaches a caller as an exception: it is a `LinkException` up
@@ -32,6 +37,8 @@ and [the sync](../../docs/architecture.md#the-sync).
   checked again when the watch says something.
 - A page of the history and its cursor go to the store together. Never keep a
   position anywhere else.
+- What the watch can do is by the services and the feature bits in its Hello, never by a version. `serves` at the end
+  of `JanusSession.kt` has every `Ability` in a `when` without an `else`: a new one does not compile without its place.
 - What the watch may ask of the phone is served in the driver, from Hello on. `MediaRemote` tells what plays
   beside all else that is asked: it neither waits for `Attendance` nor takes its lock, and one state at a time
   is under way.
@@ -42,4 +49,5 @@ and [the sync](../../docs/architecture.md#the-sync).
 `./gradlew :core:watch:test` runs all of it in virtual time against a watch that
 speaks the real protocol (`World` in the tests). There is no `sleep` in it, and a
 year of waiting takes no time. A new behavior has a test there that fails without
-it. `LifeTest` loses the connection at every single packet: keep that working.
+it. `LifeTest` loses the connection at every single packet: keep that working. `LoanTest` has the borrower that
+fails, hangs, is cancelled or is asked to hurry.

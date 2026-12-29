@@ -2,8 +2,6 @@
 package io.github.troymitchell.janus.screens
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -11,12 +9,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -25,6 +25,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import io.github.troymitchell.janus.glass.control.FactRow
+import io.github.troymitchell.janus.glass.control.FoldRow
 import io.github.troymitchell.janus.glass.control.Group
 import io.github.troymitchell.janus.glass.control.LinkRow
 import io.github.troymitchell.janus.glass.control.Text
@@ -34,6 +35,34 @@ import io.github.troymitchell.janus.glass.theme.Space
 import io.github.troymitchell.janus.glass.theme.continuousPath
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.LocalDate
+
+/** What belongs to the app. [watch] has the rows that go with a watch, and come first. */
+@Composable
+internal fun ThisApp(
+    onNotifications: () -> Unit,
+    onLanguage: (() -> Unit)?,
+    onDetail: (Route) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    watch: @Composable () -> Unit = {},
+) = Group(modifier, title) {
+    val context = LocalContext.current
+    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    watch()
+    LinkRow(stringResource(R.string.this_app_notifications), onNotifications)
+    if (onLanguage != null) LinkRow(stringResource(R.string.this_app_language), onLanguage)
+    if (version != null) FactRow(stringResource(R.string.this_app_version), version)
+    LinkRow(stringResource(R.string.this_app_privacy), { onDetail(Route.PRIVACY) })
+    LinkRow(stringResource(R.string.this_app_licences), { onDetail(Route.LICENCES) })
+    LinkRow(stringResource(R.string.developer), { onDetail(Route.DEVELOPER) })
+}
+
+/** The same rows for who has no watch yet. */
+@Composable
+internal fun AppScreen(onNotifications: () -> Unit, onLanguage: (() -> Unit)?, onDetail: (Route) -> Unit) =
+    Page(stringResource(R.string.about_app)) {
+        ThisApp(onNotifications, onLanguage, onDetail, Modifier.padding(top = Space.small))
+    }
 
 /** What the watch says of itself. */
 @Composable
@@ -53,14 +82,25 @@ internal fun AboutScreen(
     }
 }
 
-/** What the app keeps, where, and how it goes. */
+/** What the page about privacy tells: what the app keeps, where, and how it goes. */
+internal enum class Promise(@StringRes val title: Int, @StringRes val text: Int) {
+    HERE(R.string.privacy_here, R.string.privacy_here_text),
+    KEPT(R.string.privacy_kept, R.string.privacy_kept_text),
+    MUSIC(R.string.privacy_music, R.string.privacy_music_text),
+    GONE(R.string.privacy_gone, R.string.privacy_gone_text),
+}
+
+/**
+ * A row for each [Promise]. [music]: the watch takes what plays, which others need not read about. [opened]: the one
+ * that the user comes to learn more about.
+ */
 @Composable
-internal fun PrivacyScreen() = Page(stringResource(R.string.this_app_privacy)) {
+internal fun PrivacyScreen(music: Boolean, opened: Promise? = null) = Page(stringResource(R.string.this_app_privacy)) {
     Group(Modifier.padding(top = Space.small)) {
-        Passage(R.string.privacy_here, R.string.privacy_here_text)
-        Passage(R.string.privacy_kept, R.string.privacy_kept_text)
-        Passage(R.string.privacy_music, R.string.privacy_music_text)
-        Passage(R.string.privacy_gone, R.string.privacy_gone_text)
+        Promise.entries.filter { music || it != Promise.MUSIC }.forEach {
+            // By name: what is open stays so also if the one above comes or goes
+            key(it) { FoldRow(stringResource(it.title), stringResource(it.text), opened = it == opened) }
+        }
     }
 }
 
@@ -71,7 +111,7 @@ internal fun LicencesScreen(works: List<Work>, onWork: (Work) -> Unit) = Page(
 ) {
     val (libraries, own) = works.partition(Work::library)
     Group(Modifier.padding(top = Space.small)) {
-        own.forEach { LinkRow(it.name, { onWork(it) }, note = it.about()) }
+        own.forEach { LinkRow(it.name, { onWork(it) }, note = it.licence) }
     }
     Group(Modifier.padding(top = Space.medium), title = stringResource(R.string.licence_libraries)) {
         libraries.forEach { LinkRow(it.name, { onWork(it) }, note = it.licence) }
@@ -134,14 +174,4 @@ private fun Modifier.cardSlice(color: Color, first: Boolean, last: Boolean) = cl
     val beyond = 2 * Radius.card.toPx()
     val card = Rect(0f, if (first) 0f else -beyond, size.width, size.height + if (last) 0f else beyond)
     drawPath(continuousPath(card, Radius.card.toPx()), color)
-}
-
-/** A heading and a few sentences, as a part of a group. */
-@Composable
-internal fun Passage(@StringRes title: Int, @StringRes text: Int) = Column(
-    Modifier.fillMaxWidth().padding(Space.margin),
-    verticalArrangement = Arrangement.spacedBy(Space.hair),
-) {
-    Text(stringResource(title), Modifier.semantics { heading() }, Janus.type.headline)
-    Text(stringResource(text), color = Janus.colors.quiet)
 }
