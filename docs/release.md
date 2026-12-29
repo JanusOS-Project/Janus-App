@@ -108,8 +108,9 @@ and variables under the same names. The rules for the tags then matter more.
 
 ## Make a release
 
-1. See that `main` is what is to go out and that its last CI run passed. Read the subjects of the
-   commits since the last release: they become the release's text.
+1. See that `main` is what is to go out and that its last CI run passed. Write what is new for a user into
+   [CHANGELOG.md](../CHANGELOG.md), under the number of the release: it becomes the release's text. Without that
+   the subjects of the commits since the last release do.
 2. Compare `janus.version.next` with the tag you are about to make. For another number change
    it in a commit first.
 3. Rehearse: start the Release workflow by hand on `main`. It does everything up to the trial, with a
