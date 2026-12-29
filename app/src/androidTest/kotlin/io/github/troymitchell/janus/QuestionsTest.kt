@@ -93,8 +93,8 @@ class QuestionsTest {
         ActivityScenario.launch<MainActivity>(intent).use { activity ->
             assertEquals(Answer.DENIED, activity.ask(NO) { allow() })
             assertEquals(Answer.DENIED, activity.ask(NO) { allow() })
-            // For good, which Android does not say
-            assertEquals(Answer.NOT_ASKED, activity.ask(null) { allow() })
+            // For good, which Android does not say. The program that asks may not know it yet, and asks once more
+            assertEquals(Answer.NOT_ASKED, activity.ask(NO) { allow() })
 
             // Only then does the last of the pages exist, and only then does the app lead there
             AndroidPhoneMedia(context).offer(true)
