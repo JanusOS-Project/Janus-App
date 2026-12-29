@@ -5,9 +5,10 @@
 # Usage: notes.py --version VERSION [--certificate SHA256] [--out DIRECTORY]
 #
 # Writes what the page of the release says, DIRECTORY/notes.md in Markdown, out/release by default: which
-# file to install, how to check it, and what has changed. The changes are the subjects of the commits since
-# the last release's tag, by the module they begin with. A subject is a sentence for a reader for this
-# reason too: correct it in the notes on GitHub if it is none, the files stay as they are.
+# file to install, how to check it, and what has changed. The changes are what CHANGELOG.md has under the
+# version. Without that they are the subjects of the commits since the last release's tag, by the module they
+# begin with. A subject is a sentence for a reader for this reason too: correct it in the notes on GitHub if it
+# is none, the files stay as they are.
 
 import argparse
 import pathlib
@@ -20,6 +21,7 @@ import prepare
 import release
 
 ELSE = 'Around the app'
+CHANGELOG = 'CHANGELOG.md'
 
 
 def modules(root):
@@ -42,6 +44,14 @@ def changes(root, version):
     return {name: subjects for name, subjects in groups.items() if subjects}, last
 
 
+def told(root, version):
+    """What the changelog has under the version, without the heading. Empty if it has nothing."""
+    path = root / CHANGELOG
+    text = path.read_text(encoding='utf-8') if path.exists() else ''
+    found = re.search(rf'^## {re.escape(version)}\n(.*?)(?=^## |\Z)', text, re.DOTALL | re.MULTILINE)
+    return found[1].strip() if found else ''
+
+
 def notes(root, dist, version, certificate=None):
     package, debug = (release.package_name(version, debug) for debug in (False, True))
     lines = [
@@ -60,6 +70,8 @@ def notes(root, dist, version, certificate=None):
                   'only from the same one.', '', '```', release.fingerprint(certificate), '```', '']
     groups, last = changes(root, version)
     lines += [f'## Since {last}' if last else '## In this first release', '']
+    if text := told(root, version):
+        return '\n'.join([*lines, text, ''])
     for name, subjects in groups.items():
         lines += [f'### {name[0].upper() + name[1:]}', '', *(f'- {subject}' for subject in subjects), '']
     return '\n'.join(lines)

@@ -1,4 +1,6 @@
-<img src="docs/images/icon.png" width="108" alt="">
+<p align="center">
+  <img src="docs/images/icon.png" width="108" alt="">
+</p>
 
 # Janus
 

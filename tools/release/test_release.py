@@ -196,6 +196,20 @@ class Notes(Tree):
         self.assertIn('ab' * 32, text)
         self.assertIn('`janus-v0.0.2-debug.apk`', text)
 
+    def test_what_the_changelog_has(self):
+        self.release('0.0.1')
+        self.commit('screens: show the week')
+        (self.top / release.SUMS).write_text('')
+        changelog = self.top / notes.CHANGELOG
+        changelog.write_text('# Changelog\n\n## 0.0.20\n\n- Later\n\n## 0.0.2\n\n### New\n\n- A week\n\n## 0.0.1\n\n- Old\n')
+        text = notes.notes(self.top, self.top, '0.0.2')
+        self.assertTrue(text.endswith('## Since v0.0.1\n\n### New\n\n- A week\n'), text)
+        # Nothing under this version: the commits say it
+        for without in ('# Changelog\n\n## 0.0.1\n\n- Old\n', '# Changelog\n\n## 0.0.2\n\n## 0.0.1\n\n- Old\n'):
+            changelog.write_text(without)
+            text = notes.notes(self.top, self.top, '0.0.2')
+            self.assertTrue(text.endswith('## Since v0.0.1\n\n### Screens\n\n- Show the week\n'), text)
+
     def test_the_first_release(self):
         dist = self.top
         (dist / release.SUMS).write_text('')

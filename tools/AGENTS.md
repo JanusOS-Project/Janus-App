@@ -30,7 +30,7 @@ it is called.
 | `sign.py` | Signs a package that is built and tested, and writes the sums |
 | `verify.py` | Reads the packages back and says everything that is wrong with them |
 | `trial.py` | Uses the signed release in an emulator |
-| `notes.py` | Writes the text of the release from the commits |
+| `notes.py` | Writes the text of the release from `CHANGELOG.md`, or from the commits if that has nothing for it |
 | `publish.sh` | Draft, upload, comparison, public |
 | `release.py` | What they share: names, numbers, the SDK's tools |
 
