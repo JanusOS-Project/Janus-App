@@ -219,6 +219,8 @@ internal class DebugProvider : ContentProvider() {
     private fun json(watch: WatchSnapshot) = JSONObject()
         .put("id", watch.identity.id.value)
         .put("name", watch.identity.name)
+        .put("firmware", watch.identity.firmware)
+        .put("bootManager", watch.identity.bootManager)
         .put("link", watch.link.title)
         .put("problem", (watch.link as? LinkState.Blocked)?.reason?.name)
         .put("battery", watch.battery?.percent)

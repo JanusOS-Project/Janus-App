@@ -53,7 +53,8 @@ class PlayWatchCenter private constructor(
     constructor(name: String, now: Instant = NOW, zone: ZoneId = ZONE) :
         this(requireNotNull(PlayScene.named[name]) { "no scene $name" }, now, zone)
 
-    private val identity = WatchIdentity(ID, "Janus", "HK10 Pro Max+", "0.0.1-play", "JNS-000042")
+    private val identity =
+        WatchIdentity(ID, "Janus", "HK10 Pro Max+", scene.firmware, "JNS-000042", scene.bootManager)
 
     private val connected = WatchSnapshot(
         identity = identity,

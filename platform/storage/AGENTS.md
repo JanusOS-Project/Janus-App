@@ -19,6 +19,8 @@ what the user has chosen for the app itself (DataStore).
   a bucket is stored, and asked for by index.
 - What the watch can do is kept by the names of `Ability`: do not rename one. A file without it, as 0.0.1 wrote it, is
   a watch that has not said it yet, which is not the same as one that can do nothing.
+- What the watch says of itself is replaced as a whole. A watch that no longer names its boot manager, as after it went
+  back to 0.0.1, has none here either.
 - A file that cannot be read is a watch that is not known, and no crash.
 - All files stay out of backups: `app/src/main/res/xml/data_extraction.xml`.
 

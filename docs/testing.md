@@ -83,7 +83,9 @@ one without `--es state`, `no-watch`, `bluetooth-off`, `not-allowed`, `no-blueto
 `searching`, `connecting`, `lent`, `syncing`, `low-battery`, `empty-history`, `full-year`, `ringing`, and
 `blocked-` with a name of `Problem`, as in `blocked-key-refused`. The played watch has everything that the app
 knows. `plain` and `plain-searching` have nothing of what only some watches have: no music, quiet hours, choice
-of vibration or reminder to get up. `not-heard` is known, but has not said yet what it has.
+of vibration or reminder to get up. `not-heard` is known, but has not said yet what it has. `boot-manager` has a
+JanusOS that says which boot manager is beside it, `boot-manager-unknown` one that cannot tell. All others have one
+from before 0.0.2, which says nothing of it.
 
 `--es firmware sending` adds the developer options, with a [program for the watch's
 RAM](architecture.md#a-program-in-ram) in that step of its way. The names of the steps are in

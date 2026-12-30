@@ -55,7 +55,7 @@ whether a watch lists `update`. The [planned services](../spec/protocol.md#plann
 4. **Subscribe** to Outbox. With that the session begins.
 5. **Hello.** The app speaks major version 1. It takes messages of 4096 bytes, a window of 32 packets and four
    requests at once, and says that it serves `phone` and `media`. A watch that answers with another major
-   version ends it.
+   version ends it. A watch that has just started may take 3 s for its answer. The app waits 10 s, as for any other.
 6. **The first exchange**, one after the other: `time.Set`, `GetBattery`, `GetToday`, `settings.Get`. After it
    the pairing says "Ready". Then `Subscribe`, and the history last, as it takes longest. What plays is told
    beside all this, from Hello on.
@@ -236,6 +236,7 @@ a service that is not listed is refused on the phone, without a word on the radi
 | `media` | The app does not listen to players, and says nothing of music on any page, nor on Android's page for access to notifications. `Ability.MEDIA` |
 | `activity` | Today's ring stays empty, and Activity shows what the phone has from before. A sync is over at once. `Ability.HISTORY` |
 | Distance, energy or heart rate in `Today` | No tile for it |
+| `boot_manager` in [`DeviceInfo`](../spec/protocol.md#deviceinfo) | Its version is not known: `WatchIdentity.bootManager` is null. What it was before does not count |
 | `time` | The clock is not set. Nothing says so |
 
 Only the lists of the watch decide, and never the version of its firmware. What it listed last is kept with the

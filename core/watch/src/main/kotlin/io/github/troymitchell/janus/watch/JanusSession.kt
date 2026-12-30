@@ -85,6 +85,7 @@ internal class JanusSession(
         model = session.device.model,
         firmware = session.device.firmware,
         serial = session.device.serial?.ifEmpty { null },
+        bootManager = session.device.boot_manager?.ifEmpty { null },
     )
 
     override val abilities = Ability.entries.filter { session.serves(it) }.toSet()

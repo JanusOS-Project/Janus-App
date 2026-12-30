@@ -27,6 +27,11 @@ data class WatchIdentity(
     val firmware: String,
     /** Null if the watch has none. */
     val serial: String?,
+    /**
+     * The version of the boot manager, JBM, that starts [firmware]. Null: the watch does not say. No JanusOS before
+     * 0.0.2 does, and a later one not if it cannot tell. It is never the one that was there before.
+     */
+    val bootManager: String? = null,
 )
 
 enum class Charge { UNKNOWN, NOT_CHARGING, CHARGING, FULL }
