@@ -9,6 +9,7 @@ what the user has chosen for the app itself (DataStore).
 | `HistoryDatabase.kt`, `RoomHistoryStore.kt` | The steps of all watches, and where the copy of each one stands |
 | `PreferencesKnownWatchStore.kt` | The known watch, and what it said last |
 | `PreferencesAppSettings.kt` | The settings of the app, which stay with every watch |
+| `PreferencesUpdateStore.kt` | The last list of releases, when somebody looked, and what the user was told |
 
 - Everything is `internal` but `Storage`, which `app` opens once.
 - A page of steps and the cursor behind it are one transaction. A cursor that goes back
@@ -21,6 +22,8 @@ what the user has chosen for the app itself (DataStore).
   a watch that has not said it yet, which is not the same as one that can do nothing.
 - What the watch says of itself is replaced as a whole. A watch that no longer names its boot manager, as after it went
   back to 0.0.1, has none here either.
+- What was told is kept by the names of `Program`, as what a watch can do is by those of `Ability`.
+- To look for updates is off in a file that does not say it, as 0.0.1 and 0.0.2 leave it.
 - A file that cannot be read is a watch that is not known, and no crash.
 - All files stay out of backups: `app/src/main/res/xml/data_extraction.xml`.
 

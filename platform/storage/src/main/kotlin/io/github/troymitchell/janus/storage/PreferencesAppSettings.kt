@@ -17,7 +17,14 @@ internal class PreferencesAppSettings(private val store: DataStore<Preferences>)
         store.edit { it[DEVELOPER] = on }
     }
 
+    override val looksForUpdates = store.data.map { it[LOOKS_FOR_UPDATES] ?: false }.distinctUntilChanged()
+
+    override suspend fun setLooksForUpdates(on: Boolean) {
+        store.edit { it[LOOKS_FOR_UPDATES] = on }
+    }
+
     private companion object {
         val DEVELOPER = booleanPreferencesKey("developer")
+        val LOOKS_FOR_UPDATES = booleanPreferencesKey("looks_for_updates")
     }
 }

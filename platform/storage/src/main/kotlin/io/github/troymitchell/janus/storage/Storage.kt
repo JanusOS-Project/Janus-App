@@ -10,6 +10,7 @@ import androidx.room.Room
 import io.github.troymitchell.janus.model.AppSettings
 import io.github.troymitchell.janus.model.HistoryStore
 import io.github.troymitchell.janus.model.KnownWatchStore
+import io.github.troymitchell.janus.model.UpdateStore
 
 /** What outlives the process. One object per process: no store may be opened twice. */
 class Storage(context: Context) {
@@ -21,6 +22,8 @@ class Storage(context: Context) {
     val known: KnownWatchStore = PreferencesKnownWatchStore(preferences(context, "watch"))
 
     val settings: AppSettings = PreferencesAppSettings(preferences(context, "app"))
+
+    val updates: UpdateStore = PreferencesUpdateStore(preferences(context, "updates"))
 
     private fun preferences(context: Context, name: String) = PreferenceDataStoreFactory.create(
         // To pair again, or to turn a switch again, is a small price. The history is in the other file

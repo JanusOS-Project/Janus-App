@@ -7,10 +7,13 @@ import io.github.troymitchell.janus.model.DaySteps
 import io.github.troymitchell.janus.model.HistoryCursor
 import io.github.troymitchell.janus.model.HistoryStore
 import io.github.troymitchell.janus.model.HourSteps
+import io.github.troymitchell.janus.model.KnownUpdates
 import io.github.troymitchell.janus.model.KnownWatch
 import io.github.troymitchell.janus.model.KnownWatchStore
 import io.github.troymitchell.janus.model.StepBucket
+import io.github.troymitchell.janus.model.UpdateStore
 import io.github.troymitchell.janus.model.WatchId
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -19,11 +22,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /** The settings of the app, gone with the process. */
-class InMemoryAppSettings(developer: Boolean = false) : AppSettings {
+class InMemoryAppSettings(developer: Boolean = false, looksForUpdates: Boolean = false) : AppSettings {
     override val developer = MutableStateFlow(developer)
+    override val looksForUpdates = MutableStateFlow(looksForUpdates)
 
     override suspend fun setDeveloper(on: Boolean) {
         developer.value = on
+    }
+
+    override suspend fun setLooksForUpdates(on: Boolean) {
+        looksForUpdates.value = on
     }
 }
 
@@ -74,6 +82,18 @@ class InMemoryKnownWatchStore(var known: KnownWatch? = null) : KnownWatchStore {
     override suspend fun save(watch: KnownWatch?) {
         known = watch
         saves++
+    }
+}
+
+class InMemoryUpdateStore(var known: KnownUpdates = KnownUpdates()) : UpdateStore {
+    /** Nothing can be written any more. */
+    var full = false
+
+    override suspend fun load() = known
+
+    override suspend fun save(updates: KnownUpdates) {
+        if (full) throw IOException("no room")
+        known = updates
     }
 }
 
