@@ -18,6 +18,7 @@ the tests and the history before you change either.
 | [`platform:bluetooth`](platform/bluetooth/) | Everything Android knows of Bluetooth | `model` |
 | [`platform:media`](platform/media/) | What the phone plays: the media sessions of Android, covers, lyrics in titles | `model` |
 | [`platform:storage`](platform/storage/) | The database and the preferences | `model` |
+| [`platform:updates`](platform/updates/) | The network: one request to one address | `model` |
 | [`ui:glass`](ui/glass/) | The design system: material, type, color, motion, controls, charts | Compose |
 | [`ui:screens`](ui/screens/) | The screens and the way between them | `model`, `glass` |
 | [`testing:fakes`](testing/fakes/) | A watch in memory that speaks the real protocol, and a watch center that plays one | `model`, `protocol` |

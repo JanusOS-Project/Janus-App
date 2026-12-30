@@ -10,6 +10,7 @@
 | Newer versions: the list of releases, which one is newer, when to look and what to tell, with virtual time | `core:updates` | JVM |
 | Bluetooth against a system and a watch that are played | `platform:bluetooth` | JVM with Robolectric |
 | Database and preferences | `platform:storage` | JVM with Robolectric |
+| The one request to the network, against a server on this computer that cuts, lies and is slow | `platform:updates` | JVM with Robolectric |
 | Controls and pages used by a finger, a keyboard and TalkBack | `ui:glass`, `ui:screens` | JVM with Robolectric |
 | No page, sheet or closed row tells of what the watch does not have | `HiddenTest` in `ui:screens` | JVM with Robolectric |
 | Components and screens, as screenshots | `ui:glass`, `ui:screens` | JVM with Robolectric |
