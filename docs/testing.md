@@ -7,6 +7,7 @@
 | Protocol against the conformance vectors | `core:protocol` | JVM |
 | Connection, sync and adapter against a watch in memory, with virtual time | `core:watch` | JVM |
 | A program in RAM: the web page's library byte by byte in the app's engine, and a watch in memory that is lost at every frame | `core:firmware` | JVM |
+| Newer versions: the list of releases, which one is newer, when to look and what to tell, with virtual time | `core:updates` | JVM |
 | Bluetooth against a system and a watch that are played | `platform:bluetooth` | JVM with Robolectric |
 | Database and preferences | `platform:storage` | JVM with Robolectric |
 | Controls and pages used by a finger, a keyboard and TalkBack | `ui:glass`, `ui:screens` | JVM with Robolectric |

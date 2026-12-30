@@ -1,0 +1,78 @@
+{
+  "format": 2,
+  "watches": {
+    "hk10promaxplus": {
+      "name": "HK10 Pro Max+"
+    }
+  },
+  "programs": {
+    "jbm": [
+      {
+        "version": "0.0.1",
+        "date": "2026-12-30",
+        "pre": false,
+        "changes": {
+          "en": [
+            "The first release of JanusOS",
+            "Watch faces, steps, raise to wake and Low Power Mode",
+            "Works with the Android app Janus"
+          ],
+          "zh": [
+            "JanusOS 的第一个版本",
+            "表盘、计步、抬腕亮屏、低电量模式",
+            "可以配合安卓应用 Janus 使用"
+          ]
+        },
+        "dir": "0.0.1",
+        "models": {
+          "hk10promaxplus": {
+            "stock": {
+              "file": "jbm-hk10promaxplus-v0.0.1-install.zip",
+              "size": 669809,
+              "sha256": "95ea2f9d4a4678f7e3c7feac818dc23b464570b2b5280eca04233d1d81b41742"
+            },
+            "jbm": {
+              "file": "jbm-hk10promaxplus-v0.0.1-update.zip",
+              "size": 669803,
+              "sha256": "0b005d575e481be7389fa3d7de05bdd120a3d04d905ea823ba6a23dda7897eb3"
+            }
+          }
+        }
+      }
+    ],
+    "janusos": [
+      {
+        "version": "0.0.1",
+        "date": "2026-12-30",
+        "pre": false,
+        "changes": {
+          "en": [
+            "The first release of JanusOS",
+            "Watch faces, steps, raise to wake and Low Power Mode",
+            "Works with the Android app Janus"
+          ],
+          "zh": [
+            "JanusOS 的第一个版本",
+            "表盘、计步、抬腕亮屏、低电量模式",
+            "可以配合安卓应用 Janus 使用"
+          ]
+        },
+        "dir": "0.0.1",
+        "models": {
+          "hk10promaxplus": {
+            "janus": {
+              "file": "janus-hk10promaxplus-v0.0.1.zip",
+              "size": 8651902,
+              "sha256": "14f3af57cd0483992e91782dcfddd2c7d22fed69bfb54c225b11e0d9eff8d313"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "app": {
+    "version": "0.0.2",
+    "date": "2026-12-29",
+    "url": "https://github.com/JanusOS-Project/Janus-App/releases/tag/v0.0.2"
+  }
+}

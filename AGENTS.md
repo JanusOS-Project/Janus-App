@@ -14,6 +14,7 @@ the tests and the history before you change either.
 | [`core:protocol`](core/protocol/) | The Janus Companion Protocol: packets, messages, session, schemas | Nothing |
 | [`core:watch`](core/watch/) | The life of a connection, the sync, the adapter from the protocol to the model | `model`, `protocol` |
 | [`core:firmware`](core/firmware/) | A program into the RAM of a watch: the file, the script engine, the way from the watch chosen to the end | `model` |
+| [`core:updates`](core/updates/) | Whether there are newer versions: reads the list of releases, compares, and decides when to look | `model` |
 | [`platform:bluetooth`](platform/bluetooth/) | Everything Android knows of Bluetooth | `model` |
 | [`platform:media`](platform/media/) | What the phone plays: the media sessions of Android, covers, lyrics in titles | `model` |
 | [`platform:storage`](platform/storage/) | The database and the preferences | `model` |
