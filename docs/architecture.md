@@ -525,8 +525,16 @@ the switch is off. Whoever shows a notification calls `told` first: rather none 
 
 ## Privacy
 
-The app has no network permission. The history stays on the phone, out of cloud
-backups. The link is encrypted by Bluetooth with a key that both users confirmed.
+The history stays on the phone, out of cloud backups. The link is encrypted by Bluetooth with a key that both users
+confirmed.
+
+**The network.** The app has the permission for one request to one address: the list of releases that the install page
+has as well, `https://janusos-project.github.io/Janus-WebOTA/firmware/index.json`. It only looks, and downloads and
+installs nothing. Until the user turns the switch on it asks only when the user taps for it, and then once a day at
+most. The request is the same on every phone: no name, no number, no version, nothing of the phone, the watch or the
+user. GitHub, which has the page, sees the address of the phone's connection as any web server does. The
+[rules](../platform/updates/AGENTS.md) are held by tests, by the app's rules for the network, which trust no other
+host, and by the list of permissions.
 
 What plays goes to the watch and nowhere else, and only if the user has allowed it. The app keeps none of it:
 not in the history, not in a file, not in the log. It never reads a notification, although the
@@ -543,7 +551,7 @@ not in the history, not in a file, not in the log. It never reads a notification
 | Associate with the watch when its key must be replaced | At the first pairing | Most users never need that dialog |
 | A heads-up notification to stop the ringing | A full-screen intent | That permission is for calls and alarm clocks |
 | A listener for notifications that disconnects itself | Leaving out music, or a listener that stays | Android ties the media sessions to that access. The access counts without a listener that runs |
-| Telling lyrics by how a title behaves | A list of players, or lyrics from the network | Players change, and the app has no network |
+| Telling lyrics by how a title behaves | A list of players, or lyrics from the network | Players change, and nobody else shall know what somebody listens to |
 | A number of a cover from its bytes | Counting | A watch never takes one for another after the app was started again |
 | A release that is shrunk, not obfuscated | Both | The source is public, and a stack trace stays readable |
 | The web page's library in a script engine | A second sender in Kotlin, or a hidden web view | One protocol, one place for its faults. A web view cannot be tested without a device, and dies when the system updates it |
@@ -551,6 +559,7 @@ not in the history, not in a file, not in the log. It never reads a notification
 | Cryptography, SHA-256 and inflating in Kotlin | In the script | The library takes them from outside anyway, and the system's are many times faster |
 | The list of releases of the install page | A question to a server that knows the answer | One list for page and app, and nobody has to be told what a phone or a watch has |
 | A reader of JSON of our own, 150 lines | A library, or Android's | `core` is plain Kotlin, where there is none, and nothing else needs one. This one refuses whatever is in doubt |
+| The permission for the network, for one request | None, as up to 0.0.2, or a link to the page alone | Who does not know of a new version stays with the faults of the old one. It is off until somebody wants it |
 | No certificate for any host but one | Those of the system for all | The app asks one address. So a library cannot ask another |
 | A loan of the radio | A second connection beside the companion's | The watch has one, and somebody has to know who begins |
 | No injection framework | Hilt, Koin | Ten objects |

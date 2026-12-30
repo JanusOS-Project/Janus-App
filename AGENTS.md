@@ -69,7 +69,10 @@ part of it in Kotlin: [`webota`](webota/AGENTS.md).
 - Comments are in English and give the reason, the unit or the limit, not what the
   line says anyway.
 - Health data, serial numbers, Bluetooth addresses and what the user listens to never go into a log, a crash
-  report or a test's fixture. The app has no network permission. Keep it so.
+  report or a test's fixture.
+- The app asks the network for one thing, at one address: the list of releases, only to look, and only when its user
+  wants that. It sends nothing of the phone, the watch or the user along. Nothing but
+  [`platform:updates`](platform/updates/AGENTS.md) uses the network, and any other request is a decision of the user.
 - The access to notifications is for music alone, and nothing reads one:
   [`platform:media`](platform/media/AGENTS.md).
 - `app/debug.keystore` is public and protects nothing: it lets each debug build update the last one. No other

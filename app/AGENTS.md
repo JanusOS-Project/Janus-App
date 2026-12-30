@@ -23,9 +23,12 @@ and what there is has its own small class.
 - The release has the engine for scripts for the processors of phones and of the emulator alone (`abiFilters`). It is
   native code that belongs to a library, and Gradle packs it for all it was built for otherwise. `WithoutSymbols`
   takes out what only a debugger reads: to read a crash inside the engine, take the library's own file.
+- What may lead to a look for newer versions without a word of the user is in `attend` of `Graph.kt`: the app is
+  opened, and a watch is connected. Never add a job, an alarm or a timer for it.
 - The service holds no connection. It keeps the process alive for the one in `core:watch`.
 - A permission is a decision for the user: `permissions.txt` has the whole list of both variants, and
-  `ManifestTest` compares it. The app has no `INTERNET`, and no full-screen intent. The access to
+  `ManifestTest` compares it. `INTERNET` is there for [one request](../platform/updates/AGENTS.md) and only to look:
+  nothing that installs, and nothing that asks for the phone's networks. There is no full-screen intent. The access to
   notifications, for [music](../platform/media/AGENTS.md), is no permission of the list: the user gives it to
   a service, which `Graph.kt` turns on once the watch takes music.
 - `DebugProvider` is only for who may dump the system, and is in no release. `SystemLanguage` never runs in the

@@ -4,7 +4,6 @@ package io.github.troymitchell.janus
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.w3c.dom.Element
 
@@ -29,14 +28,26 @@ class ManifestTest {
     private fun Element.android(name: String) = getAttributeNS("http://schemas.android.com/apk/res/android", name)
 
     @Test
-    fun `these are all permissions, and none is for the network`() {
+    fun `these are all permissions, and the only one for the network is to ask it`() {
         val listed = file("permissions").readLines().filterNot { it.isBlank() || it.startsWith("#") }
-        assertFalse(listed.any { it.endsWith(".INTERNET") })
+        // It looks into one list, and neither at the phone's networks nor for something to install
+        val never = Regex(".*(_NETWORK_|_WIFI_|INSTALL|UPDATE_PACKAGES|DOWNLOAD).*")
+        assertEquals(emptyList<String>(), listed.filter(never::matches))
         for (variant in variants) {
             val manifest = manifest(variant)
             val asked = listOf("uses-permission", "uses-permission-sdk-23").flatMap { manifest.all(it) }
             val expected = listed.map { it.replace("\${applicationId}", ids.getValue(variant)) }.toSet()
             assertEquals(variant, expected, asked.map { it.android("name") }.toSet())
+        }
+    }
+
+    /** What is in the file is tested where it is, in platform:updates. */
+    @Test
+    fun `the rules for the network are those of the module that asks it`() {
+        for (variant in variants) {
+            val application = manifest(variant).all("application").single()
+            assertEquals("@xml/network_security", application.android("networkSecurityConfig"))
+            assertEquals("", application.android("usesCleartextTraffic"))
         }
     }
 

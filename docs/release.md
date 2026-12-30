@@ -146,8 +146,9 @@ and variables under the same names. The rules for the tags then matter more.
 - the release is signed, by the certificate registered in `JANUS_ANDROID_CERT_SHA256` and no other, and the
   debug build with `app/debug.keystore`;
 - id, name, `versionName` and `versionCode` are right, and the release is not debuggable;
-- each asks for the permissions in [permissions.txt](../app/permissions.txt), all and no others, and never for
-  the network, even if that were in the list;
+- each asks for the permissions in [permissions.txt](../app/permissions.txt), all and no others. The network is one of
+  them, only to look which versions there are. What goes further, as to install something or to see the phone's
+  networks, is refused even if it were in the list;
 - `SHA256SUMS` fits, and there is no other file.
 
 Gradle never sees the key. The release is built and tested without a signature, and signing adds one

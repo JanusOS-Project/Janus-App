@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import io.github.troymitchell.janus.fakes.InMemoryAppSettings
 import io.github.troymitchell.janus.fakes.PlayFirmware
+import io.github.troymitchell.janus.fakes.PlayUpdates
 import io.github.troymitchell.janus.fakes.PlayWatchCenter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ internal class PlayApplication : JanusApplication() {
     override val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     val play = PlayWatchCenter("no-watch")
     val firmware = PlayFirmware()
+    val updates = PlayUpdates()
     val ready = CompletableDeferred<Unit>()
 
     override fun build(visible: StateFlow<Boolean>) = object : Graph {
@@ -26,6 +28,7 @@ internal class PlayApplication : JanusApplication() {
         override val history = play
         override val settings = InMemoryAppSettings()
         override val firmware = this@PlayApplication.firmware
+        override val updates = this@PlayApplication.updates
         override val musicAllowed = MutableStateFlow(false)
 
         override suspend fun awaitReady() = ready.await()

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
-    <!-- All permissions of the app are here and in platform:bluetooth. app/permissions.txt has the
-         whole list. There is none for the network, and there will be none -->
+    <!-- All permissions of the app are here, in platform:bluetooth and in platform:updates. app/permissions.txt has
+         the whole list. The one for the network is for a look which versions there are, at one address, and only if the
+         user wants that -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
