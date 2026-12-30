@@ -22,17 +22,21 @@ flowchart TB
     model["core:model: types and interfaces"]
     watch["core:watch: connection, sync, adapter"]
     firmware["core:firmware: programs for the RAM"]
+    updates["core:updates: newer versions"]
     protocol["core:protocol: wire format"]
     ble["platform:bluetooth"]
     store["platform:storage"]
     media["platform:media"]
-    app --> screens & watch & firmware & ble & store & media
+    net["platform:updates: the network"]
+    app --> screens & watch & firmware & updates & ble & store & media & net
     screens --> glass & model
     watch --> model & protocol
     firmware --> model
+    updates --> model
     ble --> model
     store --> model
     media --> model
+    net --> model
 ```
 
 Arrows are dependencies at compile time. `app` builds the objects by hand in one
@@ -51,7 +55,9 @@ All are in [`core:model`](../core/model/src/main/kotlin/io/github/troymitchell/j
 | `Radio`, `PacketPipe` | Find a watch, get an encrypted pipe to it | `platform:bluetooth`; a pipe in memory |
 | `FirmwareRunner` | A program into the RAM of a watch | `core:firmware`; a played one in `testing:fakes` |
 | `SerialRadio` | Which programs answer near by, and a pipe over their serial service | `platform:bluetooth`; one in memory |
-| `HistoryStore`, `KnownWatchStore`, `AppSettings` | What outlives the process | `platform:storage`; maps in memory |
+| `Updates` | Whether there are newer versions, and a look for them | `core:updates`; a played one in `testing:fakes` |
+| `ReleaseSource` | The list of all releases, from the network | `platform:updates`; one in memory |
+| `HistoryStore`, `KnownWatchStore`, `AppSettings`, `UpdateStore` | What outlives the process | `platform:storage`; maps in memory |
 | `PhoneClock` | The time and the zone the watch is set by, and when they were changed | `app`; a clock in virtual time |
 | `PhoneLanguage` | The first language of the phone, and when it was changed | `app`; one that a test changes |
 | `PhoneMedia` | What the phone plays, and its buttons | `platform:media`; a player in memory |
@@ -462,6 +468,61 @@ the serial service that has the key, and asks it what it is.
   page says at the end that the installed JanusOS has to be paired again then. It does not say so of one that is made to
   be installed: that is the known watch.
 
+## Updates
+
+The app can say that there is a newer version of itself, of JanusOS and of the boot manager, which users know as the
+setup helper. It only looks. A browser opens the page where the new version is, and the user installs it there.
+
+```mermaid
+flowchart LR
+    N["one address"] -->|the list| P["platform:updates"]
+    P -->|ReleaseSource| U["core:updates"]
+    U <-->|UpdateStore| S["platform:storage"]
+    W["the known watch"] -->|its two versions| U
+    U -->|Updates| screens["ui:screens, notification"]
+```
+
+| Part | Does | Knows nothing of |
+| --- | --- | --- |
+| `platform:updates` | One request to one address, with limits. The only network code of the app | What is in the answer |
+| `core:updates` | Reads the list, compares, decides when to look and what is still to be told | Android, the network |
+| `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told, and the switch | |
+| `app` | Says when the user opens the app, and when a watch is connected | |
+
+**The list** is the one that the install page goes by, `firmware/index.json` of Janus-WebOTA: every release of JanusOS
+and of the boot manager, for which watches it has a package, and the newest release of this app. The watch is found in
+it by the name it says itself. Pre-releases are passed over.
+
+**When it looks.** When the user asks for it, always. By itself only with the switch on, which is off until the user
+turns it on: when the app is opened and when the watch is connected, if more than 24 hours have passed since the last
+look, whatever that one brought. So nothing polls and nothing wakes the phone, and who neither opens the app nor
+connects a watch hears of nothing. The day goes by the clock on the wall. If that was put back, the last look lies
+ahead of it. Up to a day ahead it is waited for, and further ahead it does not count. There is one look at a time.
+
+**What stays.** The last list that could be read is kept, so that the app still knows it without a network, together
+with the time it is from. No answer, half an answer or another page never replaces it. The versions of the watch are the
+last it has said, also while it is away. A watch that goes back to JanusOS 0.0.1 no longer says which boot manager it
+has, and then the app does not know it any more either.
+
+**Newer** is what the install page takes for newer: by the three numbers, and a build that is no release, `0.0.2-1a2b3c4`
+or `0.0.2+debug`, is older than the release of its number.
+
+**Not known is an answer of its own**, with a reason, and never "the newest version":
+
+| `Unknown` | Because | What helps |
+| --- | --- | --- |
+| `NOT_LOOKED` | Nobody has looked yet | To look |
+| `LOOK_FAILED` | No look has ever brought a list | To look again later |
+| `APP_TOO_OLD` | The list has a format that a later app reads. That holds for all three | A newer app, from its page |
+| `NO_WATCH` | No watch is known | To pair one |
+| `NOT_SAID` | JanusOS from before 0.0.2 does not say its boot manager | The install page, which asks the watch |
+| `NOT_READABLE` | What the watch or the app says is no version | The install page |
+| `WATCH_NOT_LISTED` | The list has no watch of that name | |
+| `NO_RELEASE` | There is none yet, or none for this watch | |
+
+**What is told.** `Updates.untold` has each new version of each program until somebody calls `told`, and is empty while
+the switch is off. Whoever shows a notification calls `told` first: rather none than two of the same.
+
 ## Privacy
 
 The app has no network permission. The history stays on the phone, out of cloud
@@ -488,5 +549,8 @@ not in the history, not in a file, not in the log. It never reads a notification
 | The web page's library in a script engine | A second sender in Kotlin, or a hidden web view | One protocol, one place for its faults. A web view cannot be tested without a device, and dies when the system updates it |
 | `quickjs-kt` as the engine | Other wrappers, or our own around QuickJS | Modules and calls that wait work as the library needs them, and the same version runs on a computer. Our own would need a compiler for C in every build |
 | Cryptography, SHA-256 and inflating in Kotlin | In the script | The library takes them from outside anyway, and the system's are many times faster |
+| The list of releases of the install page | A question to a server that knows the answer | One list for page and app, and nobody has to be told what a phone or a watch has |
+| A reader of JSON of our own, 150 lines | A library, or Android's | `core` is plain Kotlin, where there is none, and nothing else needs one. This one refuses whatever is in doubt |
+| No certificate for any host but one | Those of the system for all | The app asks one address. So a library cannot ask another |
 | A loan of the radio | A second connection beside the companion's | The watch has one, and somebody has to know who begins |
 | No injection framework | Hilt, Koin | Ten objects |

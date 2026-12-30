@@ -14,6 +14,7 @@ implements what.
 | `WatchLoan.kt`, `SerialRadio.kt` | The watch's one connection, lent to somebody who needs it for its serial service, and that service |
 | `Firmware.kt` | A program for the RAM of a watch: the file, the watches it can go to, how far it is and how it ended |
 | `AppSettings.kt` | What the user has decided about this app |
+| `Updates.kt` | Whether there are newer versions, why nobody can tell, and the list and the store behind it |
 | `History.kt` | The steps, the position in them, and the stores that outlive the process |
 | `PhoneClock.kt`, `PhoneLanguage.kt` | The time a watch is set by, and the language it shall speak |
 | `PhoneMedia.kt` | What the phone plays, its cover, and what one can have the player do |
