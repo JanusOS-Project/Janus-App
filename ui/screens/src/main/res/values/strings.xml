@@ -197,9 +197,12 @@
     <!-- About this watch -->
     <string name="about_model">Model</string>
     <string name="about_firmware">JanusOS</string>
-    <!-- Janus Boot Manager. The name and the sentence are those of the setup web page: page/texts in janus-webota -->
-    <string name="about_helper">Setup helper</string>
-    <string name="about_helper_what">A small program on the watch that installs, updates and repairs JanusOS.</string>
+    <!-- Janus Boot Manager. The name and the sentence are those of the setup web page: page/texts in janus-webota.
+         The first is what it is called where a page names it first, and the second what it is called after that and in
+         a notification. In Chinese the two are not the same -->
+    <string name="about_helper">Boot manager</string>
+    <string name="about_helper_short">Boot manager</string>
+    <string name="about_helper_what">A small program on the watch. It starts JanusOS, and also installs, updates and repairs it.</string>
     <string name="about_serial">Serial number</string>
     <string name="about_synced">Last sync</string>
     <string name="about_never">Not yet</string>
@@ -304,7 +307,7 @@
     <string name="developer_note">For people who work on the watch\'s system</string>
 
     <!-- Load a program into RAM. Only with the developer options on. The words are those of the web page: page/texts in
-         janus-webota, "start.ram" and "ram-". Janus Boot Manager is its setup helper -->
+         janus-webota, "start.ram" and "ram-" -->
     <string name="firmware">Load a program into RAM</string>
     <string name="firmware_what">It runs until the watch restarts. What is installed on the watch is not changed.</string>
     <string name="firmware_pick">Choose a file</string>
@@ -315,7 +318,7 @@
     <!-- Before the model of a watch -->
     <string name="firmware_made_for">Made for</string>
     <string name="firmware_on">Which watch</string>
-    <string name="firmware_none">It has to run JanusOS or its setup helper, Janus Boot Manager, and be free of other devices.</string>
+    <string name="firmware_none">It has to run JanusOS or its boot manager, and be free of other devices.</string>
     <string name="firmware_run">Load</string>
     <!-- "Load JanusOS 0.0.1?" -->
     <string name="firmware_ask">Load %1$s?</string>
@@ -335,7 +338,7 @@
         <item quantity="one">%1$s second left</item>
         <item quantity="other">%1$s seconds left</item>
     </plurals>
-    <string name="firmware_restarting">The watch restarts into its setup helper</string>
+    <string name="firmware_restarting">The watch restarts into its boot manager</string>
     <string name="firmware_sending">Sending</string>
     <string name="firmware_starting">The watch starts the program</string>
     <!-- While all is there and nothing answers yet: the button that ends the waiting, not the program -->
@@ -363,15 +366,15 @@
     <string name="firmware_old_key">What runs on the watch does not know this phone, but Android still has a pairing for it. Restart the watch. If that does not help, remove it in Android\'s Bluetooth settings.</string>
     <string name="firmware_lost">The connection was lost.</string>
     <string name="firmware_other_model">This program is for another model.</string>
-    <string name="firmware_not_offered">The setup helper on this watch cannot load programs.</string>
-    <!-- The web page updates the setup helper by itself, and then JanusOS -->
-    <string name="firmware_old_helper">The setup helper on this watch is too old, and nothing was written. Update the watch on the setup web page once.</string>
+    <string name="firmware_not_offered">The boot manager on this watch cannot load programs.</string>
+    <!-- The web page updates the boot manager by itself, and then JanusOS -->
+    <string name="firmware_old_helper">The boot manager on this watch is too old, and nothing was written. Update the watch on the setup web page once.</string>
     <string name="firmware_not_taken">The watch did not take this program.</string>
     <string name="firmware_not_trusted">That may not have been your watch.</string>
     <!-- How the watch is after it did not work -->
     <string name="firmware_after_before">Nothing was done to the watch.</string>
     <string name="firmware_after_janus">The watch runs JanusOS again.</string>
-    <string name="firmware_after_menu">The watch waits in its setup helper.</string>
+    <string name="firmware_after_menu">The watch waits in its boot manager.</string>
     <string name="firmware_after_unknown">How the watch is now is not known. A restart brings back what is installed.</string>
 
     <!-- The watch looks for the phone -->

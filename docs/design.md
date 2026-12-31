@@ -612,8 +612,8 @@ Last and apart, without a heading: unpair.
   no page and in no notification: no row that cannot be used, no line that something is missing or how much, no hint
   that an update would bring it. What the watch said last also counts while it is away. *Watch updates* is there for
   every watch and says the same of each: which version is newer, and what its release says of itself.
-- About this watch has what the watch says of itself and nothing to do, with the versions of JanusOS and of the setup
-  helper. A watch that does not say the second has no row for it, and *Watch updates* says why. What is about the app is
+- About this watch has what the watch says of itself and nothing to do, with the versions of JanusOS and of the boot
+  manager. A watch that does not say the second has no row for it, and *Watch updates* says why. What is about the app is
   in the app's group: its version in the row, its updates, its privacy and its licences on a page each.
 
 **Settings.** What this watch lets one change, in groups: the screen, time and language, peace and quiet, the
@@ -656,7 +656,7 @@ line, the button and the help are gone, and the row *Access* leads to Android.
 
 **Watch updates and App updates.** Whether there is something newer, on two pages, as the two are brought up to date in
 different ways and nobody has to know of the one to do the other. The watch's page has two groups that look alike:
-JanusOS, and the setup helper with one sentence of what it is. The app's page has the app alone, without a heading. Each
+JanusOS, and the boot manager with one sentence of what it is. The app's page has the app alone, without a heading. Each
 of the three has the version there is, one sentence, and a button only where there is something to do.
 
 | The sentence | When | Button |
@@ -682,6 +682,11 @@ of the three has the version there is, one sentence, and a button only where the
 - A notification says whose version is new, *New version of Janus* or *New version for your watch*, and leads to that
   page.
 
+**The boot manager** is called that in English, and 引导器 in Chinese. Where a page names it first in Chinese, the name
+of the program stands behind it: 引导器（Janus Boot Manager）. A notification and the steps of a program on its way to
+the RAM have the short name alone. It has no other one. The setup web page calls it the same, and explains it in the
+same sentence.
+
 **Privacy.** A row for each promise, closed: where the data is, when the app uses the network, what is kept, what plays,
 how it is deleted. The one about what plays is there only for a watch that takes music.
 
@@ -703,8 +708,8 @@ while a program is loaded stops that too. It is one page with two ways in, by *A
 who has no watch yet, or one that knows no JanusOS, needs it most.
 
 **Load a program into RAM.** One page that goes from step to step, with its buttons at the thumb. The web page does the
-same, and the words are the same: a program is *loaded*, and what takes it is the watch's *setup helper*. *Janus Boot
-Manager* is the name of a program or of a watch that is looked for, and is said there alone.
+same, and the words are the same: a program is *loaded*, and what takes it is the watch's *boot manager*. *Janus Boot
+Manager* is the name of a program or of a watch that is looked for.
 
 | Step | Largest | Below | Button |
 | --- | --- | --- | --- |

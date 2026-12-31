@@ -163,7 +163,7 @@ internal val UpdateGroup.notification: Int
 private val Names = listOf(
     Program.APP to R.string.app_name,
     Program.JANUS_OS to Marks.string.about_firmware,
-    Program.BOOT_MANAGER to Marks.string.about_helper,
+    Program.BOOT_MANAGER to Marks.string.about_helper_short,
 )
 
 /** [versions] are all of [group] that the user has not seen. It leads to the page that has more about them. */

@@ -53,7 +53,7 @@ enum class UpdateGroup {
 enum class Program(val group: UpdateGroup) {
     APP(UpdateGroup.APP),
 
-    /** JBM. To users it is the setup helper. */
+    /** JBM, Janus Boot Manager. */
     BOOT_MANAGER(UpdateGroup.WATCH),
     JANUS_OS(UpdateGroup.WATCH),
 }

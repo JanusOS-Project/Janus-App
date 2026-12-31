@@ -23,6 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -80,7 +81,7 @@ class NewVersionsTest {
     fun `both of the watch are one notification, in the order of the page, and the app has its own`() {
         find(helper, system, itself)
         assertEquals("New versions for your watch", ofWatch?.title)
-        assertEquals("JanusOS 0.0.3 and Setup helper 0.0.3", ofWatch?.text)
+        assertEquals("JanusOS 0.0.3 and Boot manager 0.0.3", ofWatch?.text)
         assertEquals("New version of Janus" to "$janus 0.0.4", ofApp?.title to ofApp?.text)
         assertEquals(2, shadowOf(notifications).size())
         assertEquals(emptySet<NewVersion>(), app.updates.untold.value)
@@ -90,8 +91,22 @@ class NewVersionsTest {
     @Config(qualifiers = "zh-rCN")
     fun `it speaks Chinese`() {
         find(helper, system, itself)
-        assertEquals("手表有新版本" to "JanusOS 0.0.3和安装助手 0.0.3", ofWatch?.title to ofWatch?.text)
+        assertEquals("手表有新版本" to "JanusOS 0.0.3和引导器 0.0.3", ofWatch?.title to ofWatch?.text)
         assertEquals("Janus 有新版本" to "$janus 0.0.4", ofApp?.title to ofApp?.text)
+    }
+
+    /** `HiddenTest` of the screens looks at theirs. */
+    @Test
+    fun `no text of the app has the old name of the boot manager`() {
+        for (language in listOf("en", "zh-rCN")) {
+            RuntimeEnvironment.setQualifiers("+$language")
+            val texts = R.string::class.java.fields.map { app.getString(it.getInt(null)) } +
+                R.plurals::class.java.fields.map { app.resources.getQuantityString(it.getInt(null), 2) }
+            assertTrue(app.getString(R.string.new_version_app) in texts)
+            for (old in listOf("setup helper", "install helper", "安装助手")) {
+                assertEquals(old, emptyList<String>(), texts.filter { it.contains(old, ignoreCase = true) })
+            }
+        }
     }
 
     @Test
@@ -123,7 +138,7 @@ class NewVersionsTest {
         find(itself)
         assertNull("the news of the app are no reason to tell of the watch again", ofWatch)
         find(helper)
-        assertEquals("what is not seen yet stays in it", "JanusOS 0.0.3 and Setup helper 0.0.3", ofWatch?.text)
+        assertEquals("what is not seen yet stays in it", "JanusOS 0.0.3 and Boot manager 0.0.3", ofWatch?.text)
     }
 
     @Test

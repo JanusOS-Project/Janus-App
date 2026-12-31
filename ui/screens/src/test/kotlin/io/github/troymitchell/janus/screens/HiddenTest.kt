@@ -59,8 +59,8 @@ private val Lacking = mapOf(
 
 /** What is behind the switch of the developer options. Off, nothing may tell it. */
 private val Behind = mapOf(
-    "en" to listOf("RAM", "program", "setup helper", "Boot Manager", "package"),
-    "zh-rCN" to listOf("RAM", "程序", "安装助手", "Boot Manager", "安装包"),
+    "en" to listOf("RAM", "program", "boot manager", "package"),
+    "zh-rCN" to listOf("RAM", "程序", "引导器", "Boot Manager", "安装包"),
 )
 
 /**
@@ -68,8 +68,8 @@ private val Behind = mapOf(
  * nothing of what a newer version could do: no other word of [Lacking] and [Behind], and none of [Others].
  */
 private val Newer = mapOf(
-    "en" to listOf("update", "newer", "setup helper"),
-    "zh-rCN" to listOf("更新", "新版", "旧", "安装助手"),
+    "en" to listOf("update", "newer", "boot manager"),
+    "zh-rCN" to listOf("更新", "新版", "旧", "引导器", "Boot Manager"),
 )
 private val NewerPages = setOf(Route.UPDATES, Route.WATCH_UPDATES)
 
@@ -248,8 +248,8 @@ class HiddenTest {
     private fun assertNothing(language: String) {
         // The watch buzzes to be found, which every one can and somebody has just asked for
         val known = setOf(text(R.string.watch_finding), text(R.string.welcome_missing)) +
-            // The ways to the pages about newer versions, which are there for every watch, what they say of the setup
-            // helper, and the promise about them
+            // The ways to the pages about newer versions, which are there for every watch, what they say of the boot
+            // manager, and the promise about them
             setOf(
                 R.string.updates_app,
                 R.string.updates_watch,
@@ -333,6 +333,21 @@ class HiddenTest {
 
     @Test
     fun `what is looked for is what the page of the options says, in Chinese`() = allBehind("zh-rCN")
+
+    /** Up to 0.0.3 the boot manager had another name here than on the watch. One thing has one name. */
+    @Test
+    fun `no text has the old name of the boot manager`() {
+        for (language in listOf("en", "zh-rCN")) {
+            RuntimeEnvironment.setQualifiers("+$language")
+            val resources = RuntimeEnvironment.getApplication().resources
+            val texts = R.string::class.java.fields.associate { it.name to resources.getString(it.getInt(null)) } +
+                R.plurals::class.java.fields.associate { it.name to resources.getQuantityString(it.getInt(null), 2) }
+            assertTrue("about_helper" in texts)
+            for (old in listOf("setup helper", "install helper", "安装助手")) {
+                assertEquals(old, emptySet<String>(), texts.filterValues { it.contains(old, ignoreCase = true) }.keys)
+            }
+        }
+    }
 
     /** Before there is a watch nobody knows what it will have. */
     private fun nothingBefore(language: String) {

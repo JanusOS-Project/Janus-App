@@ -257,18 +257,27 @@ class UpdatesTest {
                 "Watch updates",
                 "JanusOS", "Version", "0.0.2", "0.0.3 is newer, from Dec 21, 2026.", "What is new",
                 "Update the watch",
-                "Setup helper", "A small program on the watch that installs, updates and repairs JanusOS.",
+                "Boot manager",
+                "A small program on the watch. It starts JanusOS, and also installs, updates and repairs it.",
                 "Version", "0.0.2", "0.0.3 is newer, from Dec 14, 2026.", "What is new",
                 "Update the watch",
             ) + end,
             read(),
         )
-        assertEquals(listOf("Watch updates", "JanusOS", "Setup helper"), headings())
+        assertEquals(listOf("Watch updates", "JanusOS", "Boot manager"), headings())
         rule.onAllNodesWithText("What is new")[0].performClick()
         rule.waitForIdle()
         assertTrue(
             "• The page of the week begins on the day you choose\n• The battery lasts longer at night" in read(),
         )
+    }
+
+    @Test
+    @Config(qualifiers = "+zh-rCN")
+    fun `in Chinese the boot manager has its other name too, where a page names it first`() {
+        open("behind")
+        assertEquals(listOf("手表更新", "JanusOS", "引导器（Janus Boot Manager）"), headings())
+        assertTrue("手表上的一个小程序：每次开机由它启动 JanusOS，安装、更新和修复也靠它。" in read())
     }
 
     @Test
@@ -285,7 +294,7 @@ class UpdatesTest {
     fun `a watch that does not say a version has no line for it, and the page says why`() {
         open("not-said")
         val read = read()
-        val helper = read.subList(read.indexOf("Setup helper"), read.indexOf("As of 10:09 AM"))
+        val helper = read.subList(read.indexOf("Boot manager"), read.indexOf("As of 10:09 AM"))
         assertFalse("$helper", "Version" in helper)
         assertEquals("The watch does not say which version it has. The setup web page can ask it.", helper[2])
         assertEquals("that of JanusOS", 1, read.count { it == "Version" })
@@ -579,7 +588,7 @@ class UpdatesTest {
         tap("Watch")
         tap("About this watch")
         rule.onNode(hasText("JanusOS") and hasText("0.0.2")).assertIsDisplayed()
-        rule.onNode(hasText("Setup helper") and hasText("0.0.1")).assertIsDisplayed()
+        rule.onNode(hasText("Boot manager") and hasText("0.0.1")).assertIsDisplayed()
         rule.onNodeWithText("Serial number").assertIsDisplayed()
         // Something is newer, and this is not the place to hear of it
         rule.onAllNodes(hasAnyAncestor(hasScrollAction()) and hasClickAction()).assertCountEquals(0)
@@ -590,7 +599,7 @@ class UpdatesTest {
                 center.watch.value = Connected.copy(identity = identity.copy(bootManager = silent))
             }
             rule.waitForIdle()
-            assertFalse(there("Setup helper"))
+            assertFalse(there("Boot manager"))
         }
         goBack()
         rule.reach(hasText("About this watch")).assertIsDisplayed()

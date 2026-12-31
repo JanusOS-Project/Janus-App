@@ -69,7 +69,7 @@ private val SolidDark = Look("solid-dark", dark = true, quality = GlassQuality.S
 private val FrostDark = Look("frost-dark", dark = true, quality = GlassQuality.FROST)
 private val Rtl = Look("rtl", rtl = true)
 
-/** With a JanusOS that says which setup helper is beside it. */
+/** With a JanusOS that says which boot manager is beside it. */
 private val Versions = Connected.copy(identity = Identity.copy(firmware = "0.0.2", bootManager = "0.0.2"))
 
 /** Each screen as a user finds it, by the way a user takes. */
@@ -708,7 +708,7 @@ class ScreenShots {
 
     @Test fun newsGroupsLarge() = news(Large, end = true)
 
-    /** A watch that says which setup helper it has. [about] is one that does not. */
+    /** A watch that says which boot manager it has. [about] is one that does not. */
     private fun versions(look: Look) = shot("about-helper", look, PlayCenter(Versions)) {
         open(look, R.string.watch_about)
     }

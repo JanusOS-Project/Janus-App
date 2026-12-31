@@ -49,7 +49,7 @@ internal class UpdatesActions(
 )
 
 /**
- * What is on the page of a group, in the order in which somebody looks for it: of the setup helper few have heard. The
+ * What is on the page of a group, in the order in which somebody looks for it: of the boot manager few have heard. The
  * app is alone on its page, whose title names it already.
  */
 private val Parts = mapOf(

@@ -473,8 +473,8 @@ the serial service that has the key, and asks it what it is.
 
 ## Updates
 
-The app can say that there is a newer version of itself, of JanusOS and of the boot manager, which users know as the
-setup helper. It only looks. A browser opens the page where the new version is, and the user installs it there.
+The app can say that there is a newer version of itself, of JanusOS and of the boot manager. It only looks. A browser
+opens the page where the new version is, and the user installs it there.
 
 ```mermaid
 flowchart LR
