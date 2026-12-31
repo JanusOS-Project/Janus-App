@@ -348,6 +348,8 @@ class Test:
         watch = self.phone.until('settings', lambda state: 'brightness' in state['watch'])['watch']
         for name in ('battery', 'brightness'):
             check(watch[name] == facts[name], f'{name}: {watch[name]} on the phone, {facts[name]} on the watch')
+        beside = (watch.get('bootManager'), facts['boot_manager'])
+        check(beside[0] == beside[1], f'the boot manager, on the phone and on the watch: {beside}')
         self.same_history()
 
     def step_the_phone_travels(self):

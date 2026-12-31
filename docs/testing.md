@@ -191,7 +191,8 @@ For [a program in RAM](architecture.md#a-program-in-ram) the watch also needs it
 `--program` give it one: after each reset the boot manager runs first, starts the JanusOS that is installed or
 shows its menu, and gives way to what it takes into the RAM. QEMU cannot run a program out of its own memory,
 so the test compares what came in with the build it is of, and starts that. It runs on the flash of the watch, and
-has to leave that as it was, to the last byte.
+has to leave that as it was, to the last byte. The boot manager is on that flash as well, as it is after it has taken
+a watch over: so JanusOS says which one is beside it, and the app has to know the same.
 
 The steps at the end then load the program from the installed JanusOS of the paired watch, from the menu of the
 boot manager, while another one runs, and on a watch that has the boot manager alone. They also restart the watch,
