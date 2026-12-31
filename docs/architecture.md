@@ -485,8 +485,8 @@ flowchart LR
 | Part | Does | Knows nothing of |
 | --- | --- | --- |
 | `platform:updates` | One request to one address, with limits. The only network code of the app | What is in the answer |
-| `core:updates` | Reads the list, compares, decides when to look and what is still to be told | Android, the network |
-| `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told, and the switch | |
+| `core:updates` | Reads the list, compares, decides when to look and what is still to be told and to be seen | Android, the network |
+| `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told and seen, and the switch | |
 | `app` | Says when the user opens the app, and when a watch is connected | |
 
 **The list** is the one that the install page goes by, `firmware/index.json` of Janus-WebOTA: every release of JanusOS
@@ -494,10 +494,11 @@ and of the boot manager, for which watches it has a package, and the newest rele
 it by the name it says itself. Pre-releases are passed over.
 
 **When it looks.** When the user asks for it, always. By itself only with the switch on, which is off until the user
-turns it on: when the app is opened and when the watch is connected, if more than 24 hours have passed since the last
-look, whatever that one brought. So nothing polls and nothing wakes the phone, and who neither opens the app nor
-connects a watch hears of nothing. The day goes by the clock on the wall. If that was put back, the last look lies
-ahead of it. Up to a day ahead it is waited for, and further ahead it does not count. There is one look at a time.
+turns it on: at that moment, when the app is opened and when the watch is connected, each time if more than 24 hours
+have passed since the last look, whatever that one brought. So nothing polls and nothing wakes the phone, and who
+neither opens the app nor connects a watch hears of nothing. The day goes by the clock on the wall. If that was put
+back, the last look lies ahead of it. Up to a day ahead it is waited for, and further ahead it does not count. There is
+one look at a time.
 
 **What stays.** The last list that could be read is kept, so that the app still knows it without a network, together
 with the time it is from. No answer, half an answer or another page never replaces it. The versions of the watch are the
@@ -520,8 +521,10 @@ or `0.0.2+debug`, is older than the release of its number.
 | `WATCH_NOT_LISTED` | The list has no watch of that name | |
 | `NO_RELEASE` | There is none yet, or none for this watch | |
 
-**What is told.** `Updates.untold` has each new version of each program until somebody calls `told`, and is empty while
-the switch is off. Whoever shows a notification calls `told` first: rather none than two of the same.
+**What is told and what is seen** are two things. `Updates.untold` has each new version of each program until somebody
+calls `told`, and is empty while the switch is off. Whoever shows a notification calls `told` first: rather none than two
+of the same. `Updates.unseen` has them until the user had them on the page, whatever the switch says and also if they were
+told: a notification can be wiped away unread, and the sign in the app stays. What was seen need not be told any more.
 
 ## Privacy
 

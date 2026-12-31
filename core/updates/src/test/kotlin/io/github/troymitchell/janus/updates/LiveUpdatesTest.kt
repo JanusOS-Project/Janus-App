@@ -84,6 +84,7 @@ class LiveUpdatesTest {
         fun of(program: Program) = state.programs.getValue(program)
         fun standings() = Program.entries.map { of(it).standing }
         suspend fun untold() = updates.untold.first()
+        suspend fun unseen() = updates.unseen.first()
 
         companion object {
             fun watch(janusos: String, jbm: String?, model: String = WATCH) =
@@ -314,16 +315,43 @@ class LiveUpdatesTest {
         world.open()
         assertEquals("off from the start", 0, world.source.asked)
         world.settings.setLooksForUpdates(true)
+        runCurrent()
+        assertEquals("who turns it on does not wait for a day", 1, world.source.asked)
         world.pass(Duration.ofDays(30))
-        assertEquals("no time makes it look", 0, world.source.asked)
+        assertEquals("no time makes it look", 1, world.source.asked)
         world.open()
-        assertEquals(1, world.source.asked)
+        assertEquals(2, world.source.asked)
         world.settings.setLooksForUpdates(false)
         world.pass(Duration.ofDays(2))
         world.open()
-        assertEquals(1, world.source.asked)
+        assertEquals(2, world.source.asked)
         world.look()
-        assertEquals("by hand it always does", 2, world.source.asked)
+        assertEquals("by hand it always does", 3, world.source.asked)
+    }
+
+    @Test
+    fun `to turn the switch on looks only if the last look is older than a day`() = runTest {
+        val world = World(this)
+        suspend fun turn(on: Boolean) {
+            world.settings.setLooksForUpdates(on)
+            runCurrent()
+        }
+        world.look()
+        world.pass(Duration.ofHours(23))
+        turn(on = true)
+        assertEquals("yesterday's is good enough", 1, world.source.asked)
+        turn(on = false)
+        world.pass(Duration.ofHours(2))
+        turn(on = true)
+        assertEquals(2, world.source.asked)
+        repeat(3) {
+            turn(on = false)
+            turn(on = true)
+        }
+        assertEquals("a switch that is played with asks once", 2, world.source.asked)
+        world.pass(Duration.ofDays(2))
+        world.restart()
+        assertEquals("a new start of the app turns nothing on", 2, world.source.asked)
     }
 
     @Test
@@ -506,6 +534,38 @@ class LiveUpdatesTest {
     }
 
     @Test
+    fun `a version stays unseen until somebody has seen it, told or not, whatever the switch says`() = runTest {
+        for (switch in listOf(false, true)) {
+            val world = World(this, switch)
+            assertEquals(emptySet<NewVersion>(), world.unseen())
+            world.look()
+            assertEquals(all, world.unseen())
+            world.updates.told(all)
+            assertEquals("a notification can be wiped away unread", all, world.unseen())
+            val app = setOf(NewVersion(Program.APP, "0.0.5"))
+            world.updates.seen(app)
+            assertEquals(all - app, world.unseen())
+            world.restart()
+            assertEquals(all - app, world.unseen())
+            world.updates.seen(all)
+            assertEquals(emptySet<NewVersion>(), world.unseen())
+            world.source.put(releases(jbm = "0.0.3", janusos = "0.0.4", app = "0.0.6"))
+            world.look()
+            assertEquals(setOf(NewVersion(Program.APP, "0.0.6")), world.unseen())
+        }
+    }
+
+    @Test
+    fun `what somebody has seen is not told any more`() = runTest {
+        val world = World(this, switch = true)
+        world.look()
+        world.updates.seen(all)
+        assertEquals(emptySet<NewVersion>(), world.untold())
+        world.restart()
+        assertEquals(emptySet<NewVersion>(), world.untold())
+    }
+
+    @Test
     fun `nothing is told of what is not known, or is the newest`() = runTest {
         val world = World(this, switch = true)
         world.watch.value = World.watch("0.0.4", null)
@@ -514,9 +574,11 @@ class LiveUpdatesTest {
         world.watch.value = null
         runCurrent()
         assertEquals(setOf(NewVersion(Program.APP, "0.0.5")), world.untold())
+        assertEquals(setOf(NewVersion(Program.APP, "0.0.5")), world.unseen())
         world.source.put(list(format = "3"))
         world.look()
         assertEquals(emptySet<NewVersion>(), world.untold())
+        assertEquals(emptySet<NewVersion>(), world.unseen())
     }
 
     @Test

@@ -27,11 +27,17 @@ interface Updates {
      */
     val untold: Flow<Set<NewVersion>>
 
-    /**
-     * These are told, or the user has seen them on a page. Returns once that is kept: who shows the notification after
-     * it never tells of a version twice.
-     */
+    /** These are told. Returns once that is kept: who shows the notification after it never tells of a version twice. */
     suspend fun told(versions: Set<NewVersion>)
+
+    /**
+     * What is newer, and what the user has not seen on the page yet: each version of each program once, whether told of
+     * or not, and whatever [AppSettings.looksForUpdates] says.
+     */
+    val unseen: Flow<Set<NewVersion>>
+
+    /** The user has these before them on the page, and need not be told of them any more either. */
+    suspend fun seen(versions: Set<NewVersion>)
 }
 
 /** What is released by itself. In this order somebody brings them up to date: JanusOS may need a newer boot manager. */
@@ -167,6 +173,7 @@ data class KnownUpdates(
     /** The last list that came was of this format, which was too new to be read. Null: it was read. */
     val newerFormat: Int? = null,
     val told: Set<NewVersion> = emptySet(),
+    val seen: Set<NewVersion> = emptySet(),
 )
 
 /** A platform keeps it (platform:storage). */

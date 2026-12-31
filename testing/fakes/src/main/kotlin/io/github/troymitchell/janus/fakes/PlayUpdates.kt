@@ -19,11 +19,12 @@ import kotlinx.coroutines.flow.update
 
 /**
  * [Updates] that play for screens. Nothing goes on by itself: a look begins and stays so until whoever shows it sets
- * [state]. [untold] is set in the same way.
+ * [state]. [untold] and [unseen] are set in the same way.
  */
 class PlayUpdates(state: UpdateState = NOT_LOOKED) : Updates {
     override val state = MutableStateFlow(state)
     override val untold = MutableStateFlow(emptySet<NewVersion>())
+    override val unseen = MutableStateFlow(state.newVersions())
 
     /** How often the user has asked for a look. */
     var looks = 0
@@ -36,7 +37,16 @@ class PlayUpdates(state: UpdateState = NOT_LOOKED) : Updates {
 
     override suspend fun told(versions: Set<NewVersion>) = untold.update { it - versions }
 
+    override suspend fun seen(versions: Set<NewVersion>) {
+        told(versions)
+        unseen.update { it - versions }
+    }
+
     companion object {
+        private fun UpdateState.newVersions() = programs.mapNotNull { (program, state) ->
+            state.newest?.takeIf { state.standing == Standing.Behind }?.let { NewVersion(program, it.version) }
+        }.toSet()
+
         private const val INSTALL_PAGE = "https://janusos-project.github.io/Janus-WebOTA/"
         private const val APP_PAGE = "https://github.com/JanusOS-Project/Janus-App/releases"
         private val PAGES = Program.entries.associateWith { if (it == Program.APP) APP_PAGE else INSTALL_PAGE }

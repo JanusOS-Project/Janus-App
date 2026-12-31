@@ -45,6 +45,7 @@ internal class PreferencesUpdateStore(private val store: DataStore<Preferences>)
 
         /** The name of the program, a space, and the version. */
         val TOLD = stringSetPreferencesKey("told")
+        val SEEN = stringSetPreferencesKey("seen")
 
         fun Preferences.toKnownUpdates() = KnownUpdates(
             list = this[LIST],
@@ -55,8 +56,13 @@ internal class PreferencesUpdateStore(private val store: DataStore<Preferences>)
                 LookProblem.entries.firstOrNull { it.name == name } ?: LookProblem.FAILED
             },
             newerFormat = this[NEWER_FORMAT],
-            told = this[TOLD].orEmpty().mapNotNull(::versionOf).toSet(),
+            told = this[TOLD].toVersions(),
+            seen = this[SEEN].toVersions(),
         )
+
+        private fun Set<String>?.toVersions() = orEmpty().mapNotNull(::versionOf).toSet()
+
+        private fun Set<NewVersion>.toTexts() = map { "${it.program.name} ${it.version}" }.toSet()
 
         private fun versionOf(text: String): NewVersion? {
             val program = Program.entries.firstOrNull { it.name == text.substringBefore(' ') }
@@ -73,7 +79,8 @@ internal class PreferencesUpdateStore(private val store: DataStore<Preferences>)
             put(LOOKED_AT, updates.lookedAt?.toEpochMilli())
             put(PROBLEM, updates.problem?.name)
             put(NEWER_FORMAT, updates.newerFormat)
-            put(TOLD, updates.told.map { "${it.program.name} ${it.version}" }.toSet())
+            put(TOLD, updates.told.toTexts())
+            put(SEEN, updates.seen.toTexts())
         }
     }
 }

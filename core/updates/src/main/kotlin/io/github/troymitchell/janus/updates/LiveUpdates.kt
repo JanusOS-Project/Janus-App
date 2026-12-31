@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.updateAndGet
@@ -73,7 +74,14 @@ class LiveUpdates(
             if (wanted) state.newVersions() - own.known.told else emptySet()
         }.distinctUntilChanged()
 
+    override val unseen: Flow<Set<NewVersion>> =
+        combine(shown, own) { state, own -> state.newVersions() - own.known.seen }.distinctUntilChanged()
+
     init {
+        // What the switch was at the start is no wish of now
+        scope.launch {
+            settings.looksForUpdates.distinctUntilChanged().drop(1).collect { if (it) look(byHand = false) }
+        }
         scope.launch {
             val known = store.load()
             // A list that an older version of this app could read this one can as well, unless the file is damaged
@@ -142,6 +150,11 @@ class LiveUpdates(
     override suspend fun told(versions: Set<NewVersion>) {
         loaded.await()
         change { it.copy(known = it.known.copy(told = it.known.told + versions)) }
+    }
+
+    override suspend fun seen(versions: Set<NewVersion>) {
+        loaded.await()
+        change { it.copy(known = it.known.copy(told = it.known.told + versions, seen = it.known.seen + versions)) }
     }
 
     private suspend fun change(change: (Own) -> Own) = writing.withLock { save(own.updateAndGet(change).known) }

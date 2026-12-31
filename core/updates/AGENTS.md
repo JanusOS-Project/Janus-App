@@ -6,7 +6,7 @@ together and what each reason means.
 
 | File | Owns |
 | --- | --- |
-| `LiveUpdates.kt` | `Updates`: when to look, what is kept, what is still to be told |
+| `LiveUpdates.kt` | `Updates`: when to look, what is kept, what is still to be told and to be seen |
 | `Standings.kt` | How one program stands, and the page for it |
 | `ReleaseList.kt` | `firmware/index.json` in format 2 |
 | `Version.kt` | Which of two versions is the older one |
@@ -23,6 +23,7 @@ together and what each reason means.
 - Only `look()` of the user looks whatever the switch says. All else goes through `lookNowAndThen`: the switch, and a
   day by the clock on the wall. That a look has begun is kept before the request, or an app that ends in the middle
   would ask at each start.
+- `told` is for a notification and `seen` for the page. What was seen is told too, and never the other way round.
 - Nothing polls and nothing wakes the phone. There is no timer here, and there shall be none.
 - The address of a page comes from here. The list may only choose among the releases of this app, as the user opens it.
 - The log says what came of a look, and nothing of the watch.

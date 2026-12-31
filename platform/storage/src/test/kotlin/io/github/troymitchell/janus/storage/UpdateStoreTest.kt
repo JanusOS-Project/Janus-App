@@ -47,6 +47,7 @@ class UpdateStoreTest {
             NewVersion(Program.JANUS_OS, "0.0.3"),
             NewVersion(Program.BOOT_MANAGER, "0.0.3-1a2b3c4+debug"),
         ),
+        seen = setOf(NewVersion(Program.JANUS_OS, "0.0.3")),
     )
 
     /** Open the file as a new process would, and let go of it afterwards. */
@@ -94,6 +95,7 @@ class UpdateStoreTest {
                     "",
                     "APP",
                 )
+                it[stringSetPreferencesKey("seen")] = setOf("JANUS_OS 0.0.3", "BOOT_LOADER 0.0.3")
             }
         }
         assertEquals(full, opened { it.load() })
