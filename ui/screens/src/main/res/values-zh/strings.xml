@@ -179,7 +179,8 @@
     <string name="about_synced">上次同步</string>
     <string name="about_never">还没有</string>
 
-    <string name="updates">更新</string>
+    <string name="updates_app">App 更新</string>
+    <string name="updates_watch">手表更新</string>
     <string name="updates_sign">有新版本</string>
     <string name="updates_behind">有新版本 %1$s，%2$s发布。</string>
     <string name="updates_newest">已经是最新版本。</string>

@@ -183,13 +183,15 @@ class Trial:
         self.back()
 
     def step_every_page(self):
+        self.page('Watch updates', 'Look once a day')
+        self.back()
         self.page('About this watch', 'Model')
         self.back()
         self.page('Music on your watch', 'Why Android asks about notifications')
         self.back()
         self.reach('Version')
         self.see(self.version)
-        self.page('Updates', 'Look once a day')
+        self.page('App updates', 'Look once a day')
         # Whatever it brings, on this computer's network or none: the app goes on, and the button is there again
         self.phone.tap(self.reach('Look now'))
         time.sleep(1)

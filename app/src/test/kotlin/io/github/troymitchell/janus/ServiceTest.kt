@@ -69,8 +69,8 @@ class ServiceTest {
             assertEquals(emptyList<String>(), texts.filter { features in it || versions in it })
             // There are new versions for every watch. What one of them has is not said
             val news = texts("new_version_") +
-                (1..2).map { app.resources.getQuantityString(R.plurals.new_version_title, it) }
-            assertTrue("$news", news.size == 4 && news.all { versions in it })
+                (1..2).map { app.resources.getQuantityString(R.plurals.new_version_watch, it) }
+            assertTrue("$news", news.size == 5 && news.all { versions in it })
             assertEquals(emptyList<String>(), news.filter { features in it })
         }
     }

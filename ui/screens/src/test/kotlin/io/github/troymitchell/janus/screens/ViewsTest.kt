@@ -9,6 +9,7 @@ import io.github.troymitchell.janus.model.PairingStep
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.SyncState
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.WatchId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -133,12 +134,11 @@ class ViewsTest {
     fun `back leads up step by step`() {
         assertEquals(listOf(Route.TODAY), routes(null, Route.TODAY, null))
         assertEquals(listOf(Route.TODAY, Route.WATCH, Route.SETTINGS), routes(null, Route.WATCH, Route.SETTINGS))
-        // The page about newer versions leads back to where one came from
-        assertEquals(listOf(Route.TODAY, Route.WATCH, Route.UPDATES), routes(null, Route.WATCH, Route.UPDATES))
-        assertEquals(
-            listOf(Route.TODAY, Route.WATCH, Route.ABOUT, Route.WATCH_UPDATES),
-            routes(null, Route.WATCH, Route.WATCH_UPDATES),
-        )
+        // Newer versions of the app and of the watch are two pages, each one step from the watch
+        for (page in setOf(Route.UPDATES, Route.WATCH_UPDATES)) {
+            assertEquals(listOf(Route.TODAY, Route.WATCH, page), routes(null, Route.WATCH, page))
+        }
+        assertEquals(listOf(Route.UPDATES, Route.WATCH_UPDATES), UpdateGroup.entries.map { it.route })
         assertEquals(
             listOf(Route.WELCOME, Route.APP, Route.UPDATES),
             routes(PairingView.Welcome(), Route.TODAY, Route.UPDATES),

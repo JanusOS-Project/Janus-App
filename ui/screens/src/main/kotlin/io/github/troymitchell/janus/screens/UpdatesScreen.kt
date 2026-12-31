@@ -33,34 +33,44 @@ import io.github.troymitchell.janus.glass.theme.Janus
 import io.github.troymitchell.janus.glass.theme.Space
 import io.github.troymitchell.janus.model.Program
 import io.github.troymitchell.janus.model.Release
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.UpdateState
 import java.time.LocalDate
 
-/** What the user can do on the page. */
+/** What the user can do on one of the pages. */
 internal class UpdatesActions(
     val look: () -> Unit,
     val daily: (Boolean) -> Unit,
     /** The page that needs the watch is open, here or soon somewhere else. */
     val lend: () -> Unit,
+    /** To the page about this app. */
+    val toApp: () -> Unit,
     val pages: PageAccess,
 )
 
-/** The three in the order in which somebody looks for them. Of the setup helper few have heard. */
-private val Parts = listOf(
-    Program.APP to R.string.this_app,
-    Program.JANUS_OS to R.string.about_firmware,
-    Program.BOOT_MANAGER to R.string.about_helper,
+/**
+ * What is on the page of a group, in the order in which somebody looks for it: of the setup helper few have heard. The
+ * app is alone on its page, whose title names it already.
+ */
+private val Parts = mapOf(
+    UpdateGroup.APP to listOf(Program.APP to null),
+    UpdateGroup.WATCH to listOf(
+        Program.JANUS_OS to R.string.about_firmware,
+        Program.BOOT_MANAGER to R.string.about_helper,
+    ),
 )
 
 /** The page behind a button, once it was tapped. [closed]: no browser on this phone has opened it. */
 private data class Going(val page: String, val way: Way, val closed: Boolean = false)
 
 /**
- * Whether there is something newer of this app and of what runs on the watch. [condition] is that of the known watch,
- * null without one. Nothing is downloaded or installed here: a button leads to a page in the browser.
+ * Whether there is something newer of what is in [group], and of nothing else. [condition] is that of the known watch,
+ * and null on the page of the app, which has nothing to do with it. Nothing is downloaded or installed here: a button
+ * leads to a page in the browser.
  */
 @Composable
 internal fun UpdatesScreen(
+    group: UpdateGroup,
     state: UpdateState,
     daily: Boolean,
     condition: Condition?,
@@ -69,32 +79,38 @@ internal fun UpdatesScreen(
     actions: UpdatesActions,
     notice: Actions,
 ) {
-    val views = Program.entries.associateWith { partView(it, state.programs.getValue(it)) }
+    val parts = Parts.getValue(group)
+    val views = parts.associate { (program, _) -> program to partView(program, state.programs.getValue(program)) }
     val lent = condition == Condition.WithBrowser
     // One button stands out: the way back, or the first with which something gets newer, or else the one that finds out
-    val main = Parts.map { it.first }.takeUnless { lent }
-        ?.firstOrNull { views.getValue(it).way in setOf(Way.DOWNLOAD, Way.INSTALL) }
+    val main = parts.map { it.first }.takeUnless { lent }
+        ?.firstOrNull { views.getValue(it).way in setOf(Way.DOWNLOAD, Way.INSTALL, Way.APP) }
     var going by remember { mutableStateOf<Going?>(null) }
     val scroll = rememberScrollState()
     // Whoever comes back from the browser finds the way to go on, wherever on the page they were
     LaunchedEffect(lent) { if (lent) scroll.scrollTo(0) }
 
-    Page(stringResource(R.string.updates), scroll = scroll) {
+    Page(stringResource(group.title), scroll = scroll) {
         if (condition != null && lent) Notice(condition, notice)
         Column(Modifier.padding(top = Space.small), verticalArrangement = Arrangement.spacedBy(Space.large)) {
-            Parts.forEach { (program, title) ->
+            parts.forEach { (program, title) ->
                 val page = state.programs.getValue(program).page
                 val about = R.string.about_helper_what.takeIf { program == Program.BOOT_MANAGER }
                 Part(
-                    stringResource(title),
+                    title?.let { stringResource(it) },
                     about?.let { stringResource(it) },
                     views.getValue(program),
                     formats,
                     program == main,
                 ) { way ->
-                    // The way to the watch says first what will happen
-                    val opened = way == Way.DOWNLOAD && actions.pages.open(page)
-                    if (!opened) going = Going(page, way, closed = way == Way.DOWNLOAD)
+                    when (way) {
+                        Way.APP -> actions.toApp()
+
+                        Way.DOWNLOAD -> if (!actions.pages.open(page)) going = Going(page, way, closed = true)
+
+                        // The way to the watch says first what will happen
+                        Way.INSTALL, Way.ASK -> going = Going(page, way)
+                    }
                 }
             }
             Look(lookView(state), today, formats, main == null && !lent, actions.look)
@@ -111,10 +127,10 @@ internal fun UpdatesScreen(
     GoingSheet(going, condition, formats, actions) { going = it }
 }
 
-/** One of the three: which version there is, how it stands, what is new, and what one can do. */
+/** One of them: which version there is, how it stands, what is new, and what one can do. */
 @Composable
 private fun Part(
-    title: String,
+    title: String?,
     /** What it is, if that needs to be said. */
     about: String?,
     view: PartView,

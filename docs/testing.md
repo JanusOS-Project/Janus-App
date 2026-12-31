@@ -88,8 +88,9 @@ what only some watches have: no music, quiet hours, choice of vibration or remin
 has not said yet what it has. `boot-manager` has a JanusOS that says which boot manager is beside it,
 `boot-manager-unknown` one that cannot tell. All others have one from before 0.0.2, which says nothing of it.
 
-`--es updates behind` is what the page *Updates* has to say. The names are in `PlayUpdates.named`. With
-`-a io.github.troymitchell.janus.debug.UPDATES` the app opens on that page, as by the notification.
+`--es updates behind` is what the pages *App updates* and *Watch updates* have to say. The names are in
+`PlayUpdates.named`. With `-a io.github.troymitchell.janus.debug.UPDATES` the app opens on the first, as by its
+notification, and with `-a io.github.troymitchell.janus.debug.WATCH_UPDATES` on the second.
 
 `--es firmware sending` adds the developer options, with a [program for the watch's
 RAM](architecture.md#a-program-in-ram) in that step of its way. The names of the steps are in
@@ -268,24 +269,25 @@ all of it.
 | 9 | Unpair the watch on both sides, and load the package by *About this app*. Refuse the number on the watch, then try again and allow it. Once it runs, load it again to that *JanusOS* and stop in the middle, then a third time to the end. Pair the phone with what runs, and restart the watch | After the refusal the app does not ask again by itself. After the stop it finds the installed JanusOS and says that it runs. What runs from RAM pairs as a new watch, and is gone with the restart. Once it is unpaired, the installed JanusOS pairs as ever |
 | 10 | Take a watch of a model that nobody knows, with the boot manager alone, and load a program made for it | The model as the package has it. A number, and the program runs. After a restart the watch is in its boot manager again |
 
-What no emulator shows of the page [Updates](architecture.md#updates). Here the watch is written to, by the web page and
-not by the app. It takes a phone with Chrome, on battery and with a screen that goes off as always, a watch with a
-release that is older than the newest one, and the app with that watch paired:
+What no emulator shows of the two pages about [updates](architecture.md#updates). Here the watch is written to, by the
+web page and not by the app. It takes a phone with Chrome, on battery and with a screen that goes off as always, a watch
+with a release that is older than the newest one, and the app with that watch paired:
 
 | | Do | Look for |
 | --- | --- | --- |
-| 1 | Open *Updates* on the page of the watch, by the row in the app's group and by *About this watch*. *Look now* | Both ways back lead to where you came from. The three versions are those of the app and the watch, and the newer ones those of the install page |
-| 2 | *Update the watch*, read the steps, *Open the page* | Chrome opens, also if another browser is the phone's own. The watch says that no phone is connected |
+| 1 | On the page of the watch open *Watch updates*, and *App updates* in the app's group. *Look now* on one of them | The first has the two versions of the watch and the second that of the app. The newer ones are those of the install page. Both pages have the time of the one look, and the mark of a row goes once its own page was open |
+| 2 | *Watch updates*, *Update the watch*, read the steps, *Open the page* | Chrome opens, also if another browser is the phone's own. The watch says that no phone is connected |
 | 3 | On the page *Update or repair*, and choose the watch | The page finds it at once, on the first try |
-| 4 | Let it install to the end, with the screen going off once. Then back to Janus, and *Connect again* | The card says that the watch is with the browser. The watch is connected within a few seconds, without a new pairing, and *Updates* has its new version |
+| 4 | Let it install to the end, with the screen going off once. Then back to Janus, and *Connect again* | The card says that the watch is with the browser. The watch is connected within a few seconds, without a new pairing, and *Watch updates* has its new version |
 | 5 | Go to the page once more, and take the watch back by *Connect again* in the notification | The same |
 | 6 | The same way again, but do not come back. Leave the phone alone for 40 minutes | The watch is connected again by itself after half an hour, or later if the phone slept: the timer stands still while its processor does. Note how much later |
 | 7 | The same way again. *Force stop* Janus on its page in Android's settings, and open it | The watch is connected again without a word |
 | 8 | Turn off *Stay connected*, go to the page and come back | The page finds the watch. The app does not connect by itself afterwards, and shows no card |
 | 9 | Turn off Chrome in Android's settings, and go to the page | Another browser opens, or the app says that none did and has the address to share. In the second case the watch stays connected |
 | 10 | *Share the address* | It arrives as text, in whatever app you choose |
-| 11 | With a fresh installation turn on *Look once a day* | Android asks for notifications only now. With *No* the switch stays on, and the page and the dot still work |
-| 12 | With the switch on and something newer that you have not seen: close the app, and let the watch connect a day later | One notification, without a sound. It opens the page, and is not there again tomorrow |
+| 11 | With a fresh installation turn on *Look once a day* on one of the pages | Android asks for notifications only now. With *No* the switch stays on, and the pages and the dot still work. The switch of the other page is still off |
+| 12 | With both switches on and something newer of both that you have not seen: close the app, and let the watch connect a day later | Two notifications, without a sound, one for Janus and one for the watch. Each opens its own page and leaves the other one there, and neither is there again tomorrow |
+| 13 | Install 0.0.3, turn on *Look once a day*, and update to this version | The switch is on on both pages, and each can be turned off alone |
 
 ## In continuous integration
 

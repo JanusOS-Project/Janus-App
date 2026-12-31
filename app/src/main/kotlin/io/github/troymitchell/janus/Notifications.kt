@@ -19,6 +19,7 @@ import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.NewVersion
 import io.github.troymitchell.janus.model.Program
 import io.github.troymitchell.janus.model.RadioState
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.WatchSnapshot
 import io.github.troymitchell.janus.screens.R as Marks
 import java.text.NumberFormat
@@ -26,7 +27,8 @@ import java.text.NumberFormat
 internal object Notifications {
     const val STATUS = 1
     const val RING = 2
-    const val NEW_VERSION = 3
+    const val NEW_APP_VERSION = 3
+    const val NEW_WATCH_VERSION = 4
     const val STATUS_CHANNEL = "connection"
     const val RING_CHANNEL = "ring"
     const val NEW_VERSION_CHANNEL = "versions"
@@ -150,6 +152,13 @@ internal fun ringNotification(context: Context, watch: String?): Notification {
         .build()
 }
 
+/** Which notification tells of newer versions of what is in a group. */
+internal val UpdateGroup.notification: Int
+    get() = when (this) {
+        UpdateGroup.APP -> Notifications.NEW_APP_VERSION
+        UpdateGroup.WATCH -> Notifications.NEW_WATCH_VERSION
+    }
+
 /** In the order of the page. */
 private val Names = listOf(
     Program.APP to R.string.app_name,
@@ -157,19 +166,23 @@ private val Names = listOf(
     Program.BOOT_MANAGER to Marks.string.about_helper,
 )
 
-/** [versions] are all that the user has not seen. It leads to the page that has more about them. */
-internal fun newVersionNotification(context: Context, versions: Set<NewVersion>): Notification {
+/** [versions] are all of [group] that the user has not seen. It leads to the page that has more about them. */
+internal fun newVersionNotification(context: Context, group: UpdateGroup, versions: Set<NewVersion>): Notification {
     val names = Names.flatMap { (program, name) ->
         versions.filter { it.program == program }.map { "${context.getString(name)} ${it.version}" }
     }
     val text = ListFormatter.getInstance(context.resources.configuration.locales[0]).format(names)
+    val title = when (group) {
+        UpdateGroup.APP -> context.getString(R.string.new_version_app)
+        UpdateGroup.WATCH -> context.resources.getQuantityString(R.plurals.new_version_watch, names.size)
+    }
     return NotificationCompat.Builder(context, Notifications.NEW_VERSION_CHANNEL)
         .setSmallIcon(Marks.drawable.janus_mark)
-        .setContentTitle(context.resources.getQuantityString(R.plurals.new_version_title, names.size))
+        .setContentTitle(title)
         .setContentText(text)
         .setStyle(NotificationCompat.BigTextStyle().bigText(text))
         .setContentIntent(
-            PendingIntent.getActivity(context, 0, MainActivity.updates(context), PendingIntent.FLAG_IMMUTABLE),
+            PendingIntent.getActivity(context, 0, MainActivity.updates(context, group), PendingIntent.FLAG_IMMUTABLE),
         )
         .setAutoCancel(true)
         .setOnlyAlertOnce(true)

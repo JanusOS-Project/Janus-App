@@ -145,7 +145,7 @@ internal class DebugProvider : ContentProvider() {
 
             "history" -> scope.launch { days = read() }
 
-            // What the pages about newer versions do. "updates" is their button, and "updates-daily" both switches
+            // What the pages about newer versions do. "updates" is their button, and "updates-daily" the switch of both
             "updates" -> graph.updates.look()
 
             "updates-daily" -> scope.launch {

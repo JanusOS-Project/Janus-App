@@ -16,7 +16,7 @@ The screens, the way between them, and every text of the app. It sees `core:mode
 | `SettingsScreen.kt`, `AboutScreen.kt` | The pages behind the watch: its settings, about it, privacy, licences |
 | `DeveloperScreens.kt`, `FirmwareModel.kt`, `FilePicker.kt` | Developer options, and a program for the watch's RAM: the page, its steps, the file |
 | `MusicScreen.kt` | Music on the watch: what it is, the access it needs, the way to give it |
-| `UpdatesScreen.kt`, `UpdatesModel.kt` | Whether something newer is there, a sentence for every answer, and the way to the page that installs it |
+| `UpdatesScreen.kt`, `UpdatesModel.kt` | Whether something newer is there, on one page for the app and one for the watch, a sentence for every answer, and the way to the page that installs it |
 | `PairingScreens.kt`, `PairFigure.kt` | The pages before there is a watch, on their `Stage` |
 | `Licences.kt` | What the app is made of and the texts of the licences, from `src/main/assets/licences` |
 | `RingScreen.kt` | The phone that is looked for |
@@ -36,8 +36,11 @@ do not, but for those of the pages before a watch, below.
   setting is there if the watch has sent a value for it.
 - What the watch does not have is hidden, and nothing tells that: no line, no number, no hint that it is older or
   that an update would bring something. `HiddenTest` reads every screen for it, and has the words. The one
-  exception is a watch whose major version the app does not speak. The page *Updates* may say that a version is newer,
-  to every watch alike, and never what this watch would have after it.
+  exception is a watch whose major version the app does not speak. The page *Watch updates* may say that a version is
+  newer, to every watch alike, and never what this watch would have after it.
+- The app's updates and the watch's are never on one page. `UpdateGroup` has a route, a mark and a switch for each, and
+  *About this watch* has facts only.
+- Do not rename a `Route`: the page that was open is kept by its name, also over an update of the app.
 - `partView` in `UpdatesModel.kt` has the sentence for every `Standing`. Only `Standing.Newest` may say that
   something is the newest. A reason why nobody knows has its own words, without a code, and says what helps.
 - A page that needs the watch is opened by the sheet in `UpdatesScreen.kt`, which says first what will happen. The

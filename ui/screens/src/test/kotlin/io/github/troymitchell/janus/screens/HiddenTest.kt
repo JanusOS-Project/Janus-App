@@ -32,6 +32,7 @@ import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.PairingStep
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +64,7 @@ private val Behind = mapOf(
 )
 
 /**
- * What the page about newer versions has to say, whatever watch there is. It is the same for all of them, and says
+ * What the pages about newer versions have to say, whatever watch there is. It is the same for all of them, and says
  * nothing of what a newer version could do: no other word of [Lacking] and [Behind], and none of [Others].
  */
 private val Newer = mapOf(
@@ -182,9 +183,10 @@ class HiddenTest {
             goBack()
         }
         val pages = mapOf(
+            Route.WATCH_UPDATES to R.string.updates_watch,
             Route.ABOUT to R.string.watch_about,
             Route.MUSIC to R.string.music,
-            Route.UPDATES to R.string.updates,
+            Route.UPDATES to R.string.updates_app,
             Route.PRIVACY to R.string.this_app_privacy,
             Route.LICENCES to R.string.this_app_licences,
             Route.DEVELOPER to R.string.developer,
@@ -198,15 +200,9 @@ class HiddenTest {
                 read(Route.LICENCE)
                 goBack()
             }
-            if (route == Route.UPDATES) {
+            if (route == Route.WATCH_UPDATES) {
                 assertTrue(open(text(R.string.updates_install)))
                 read(route)
-                goBack()
-            }
-            if (route == Route.ABOUT) {
-                assertTrue(open(text(R.string.updates)))
-                unfold()
-                read(Route.WATCH_UPDATES)
                 goBack()
             }
             goBack()
@@ -220,7 +216,7 @@ class HiddenTest {
         rule.waitForIdle()
         read(Route.APP)
         val pages = mapOf(
-            Route.UPDATES to R.string.updates,
+            Route.UPDATES to R.string.updates_app,
             Route.PRIVACY to R.string.this_app_privacy,
             Route.LICENCES to R.string.this_app_licences,
             Route.DEVELOPER to R.string.developer,
@@ -252,10 +248,15 @@ class HiddenTest {
     private fun assertNothing(language: String) {
         // The watch buzzes to be found, which every one can and somebody has just asked for
         val known = setOf(text(R.string.watch_finding), text(R.string.welcome_missing)) +
-            // The way to the page about newer versions, which is there for every watch, what it says of the setup
-            // helper, and the promise about it
-            setOf(R.string.updates, R.string.updates_sign, R.string.about_helper_what, R.string.privacy_network_text)
-                .map(::text)
+            // The ways to the pages about newer versions, which are there for every watch, what they say of the setup
+            // helper, and the promise about them
+            setOf(
+                R.string.updates_app,
+                R.string.updates_watch,
+                R.string.updates_sign,
+                R.string.about_helper_what,
+                R.string.privacy_network_text,
+            ).map(::text)
         for ((route, words) in said) {
             // A licence speaks of programs
             val behind = Behind.getValue(language).takeIf { route != Route.LICENCE }.orEmpty()
@@ -282,12 +283,15 @@ class HiddenTest {
         }
         rule.runOnIdle { center.radio.value = RadioState.READY }
         place(R.string.place_watch)
-        assertTrue(open(text(R.string.updates)))
-        for (state in states.values) {
-            rule.runOnIdle { updates.state.value = state }
-            rule.waitForIdle()
-            unfold()
-            read(Route.UPDATES)
+        for (group in UpdateGroup.entries) {
+            assertTrue(open(text(group.title)))
+            for (state in states.values) {
+                rule.runOnIdle { updates.state.value = state }
+                rule.waitForIdle()
+                unfold()
+                read(group.route)
+            }
+            goBack()
         }
         val before = setOf(Route.WELCOME, Route.FIND, Route.PAIRING, Route.APP)
         assertEquals(Route.entries.toSet() - before - Route.MUSIC - Route.FIRMWARE, said.keys)

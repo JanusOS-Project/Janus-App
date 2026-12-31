@@ -10,8 +10,12 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import io.github.troymitchell.janus.glass.theme.Springs
+import io.github.troymitchell.janus.model.UpdateGroup
 
-/** Every screen there is. The three places stand in the order of the bar. */
+/**
+ * Every screen there is. The three places stand in the order of the bar. Android keeps the open one by its name, for a
+ * process that has ended: do not rename one.
+ */
 internal enum class Route {
     WELCOME,
     FIND,
@@ -22,9 +26,11 @@ internal enum class Route {
     SETTINGS,
     ABOUT,
 
-    /** The same page as [UPDATES], for who comes from [ABOUT]. */
+    /** Newer versions of what runs on the watch. */
     WATCH_UPDATES,
     MUSIC,
+
+    /** Newer versions of this app, and of nothing else. */
     UPDATES,
     PRIVACY,
     LICENCES,
@@ -47,8 +53,14 @@ internal val Route.above: Route?
     get() = when (this) {
         Route.LICENCE -> Route.LICENCES
         Route.FIRMWARE -> Route.DEVELOPER
-        Route.WATCH_UPDATES -> Route.ABOUT
         else -> null
+    }
+
+/** The page about newer versions of what is in a group. */
+internal val UpdateGroup.route: Route
+    get() = when (this) {
+        UpdateGroup.APP -> Route.UPDATES
+        UpdateGroup.WATCH -> Route.WATCH_UPDATES
     }
 
 /** One step back from a page below a place, or below the welcome while there is no watch. */

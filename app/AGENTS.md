@@ -8,11 +8,11 @@ and what there is has its own small class.
 | `Graph.kt` | Builds every object by hand, once |
 | `JanusApplication.kt` | The process: its scope, and the parts that live as long |
 | `Background.kt`, `WatchService.kt` | The foreground service, which runs while a connection is wanted or a program is sent |
-| `Notifications.kt` | The state of the connection, the phone that rings, and newer versions |
-| `NewVersions.kt` | When there is a notification about newer versions, and that there is never a second one |
+| `Notifications.kt` | The state of the connection, the phone that rings, and newer versions of the app and of the watch |
+| `NewVersions.kt` | When there is a notification about newer versions, one for each `UpdateGroup`, and that there is never a second one of the same |
 | `Ringer.kt`, `AndroidAlarm.kt` | Find my phone: may it make a sound, and the sound |
 | `Receivers.kt` | After a restart of the phone or an update; the buttons in notifications |
-| `MainActivity.kt` | The window for `JanusApp` of `ui:screens`, or for the demo mode. The notification about newer versions opens it on their page |
+| `MainActivity.kt` | The window for `JanusApp` of `ui:screens`, or for the demo mode. A notification about newer versions opens it on the page of its group |
 | `BluetoothQuestions.kt`, `ActivityDialogs.kt` | Permissions, system dialogs and the system's pages for the app, over the open activity. The first is the `BluetoothAccess` of the screens, and has their `MusicAccess` and their `PageAccess`, which opens a browser |
 | `AndroidPhoneClock.kt` | The time and the zone, and the word of the system that one was changed |
 | `AndroidPhoneLanguage.kt` | The system's first language, not this app's own, and the word that it was changed |

@@ -78,6 +78,7 @@ import io.github.troymitchell.janus.model.FirmwareRunner
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.Updates
 import io.github.troymitchell.janus.model.WatchCenter
 import io.github.troymitchell.janus.model.WatchSnapshot
@@ -94,9 +95,9 @@ import kotlinx.coroutines.launch
  * The whole interface. It fills the window, edge to edge, and brings its own theme.
  *
  * [center] must know already whether there is a watch: no watch at the first look is the first
- * start, and shows the welcome. [updatesWanted]: whoever opens the app wants the page about newer versions. It is
- * opened as soon as there is a way back from it, and then [onUpdatesOpened] is called, once. [now] is the clock of the
- * phone, for tests to stop.
+ * start, and shows the welcome. [updatesWanted]: whoever opens the app wants the page about newer versions of that. It
+ * is opened as soon as there is a way back from it, and then [onUpdatesOpened] is called, once. Without a watch there is
+ * none about the watch, and the app stays where it is. [now] is the clock of the phone, for tests to stop.
  */
 @Composable
 fun JanusApp(
@@ -108,7 +109,7 @@ fun JanusApp(
     browser: BrowserLoan,
     access: BluetoothAccess,
     modifier: Modifier = Modifier,
-    updatesWanted: Boolean = false,
+    updatesWanted: UpdateGroup? = null,
     onUpdatesOpened: () -> Unit = {},
     now: () -> ZonedDateTime = ZonedDateTime::now,
 ) = JanusTheme {
@@ -138,7 +139,7 @@ internal fun JanusContent(
     browser: BrowserLoan,
     access: BluetoothAccess,
     modifier: Modifier = Modifier,
-    updatesWanted: Boolean = false,
+    updatesWanted: UpdateGroup? = null,
     onUpdatesOpened: () -> Unit = {},
     now: () -> ZonedDateTime,
 ) {
@@ -162,11 +163,11 @@ internal fun JanusContent(
         detail = null
     }
     // After the one above, which would take the page away again
-    val opens = updatesWanted && (home || pairing is PairingView.Welcome)
+    val opens = updatesWanted?.takeIf { home || pairing is PairingView.Welcome }
     LaunchedEffect(opens) {
-        if (!opens) return@LaunchedEffect
+        if (opens == null) return@LaunchedEffect
         if (home) place = Route.WATCH
-        detail = Route.UPDATES
+        if (home || opens == UpdateGroup.APP) detail = opens.route
         onUpdatesOpened()
     }
     val leaves = !home && pairing is PairingView.Welcome && detail != null
@@ -325,7 +326,9 @@ private fun Screen(
 
         Route.APP -> AppScreen(news(model), access::openNotifications, access.openLanguage, onDetail)
 
-        Route.UPDATES, Route.WATCH_UPDATES -> Updates(model, access, today, formats, actions)
+        Route.UPDATES -> Updates(UpdateGroup.APP, model, access, today, formats, actions, onDetail)
+
+        Route.WATCH_UPDATES -> Updates(UpdateGroup.WATCH, model, access, today, formats, actions, onDetail)
 
         Route.DEVELOPER -> {
             val on by model.firmware.developer.collectAsStateWithLifecycle()
@@ -407,53 +410,58 @@ private fun Screen(
                     SettingsScreen(watch.settings, wishes, condition.connected, formats, model.watch::change)
                 }
 
-                else -> AboutScreen(watch, today, formats, news(model)) { onDetail(Route.WATCH_UPDATES) }
+                else -> AboutScreen(watch, today, formats)
             }
         }
     }
 }
 
-/** Whether there is something newer that the user has not seen. */
+/** The groups in which there is something newer that the user has not seen. */
 @Composable
-private fun news(model: JanusModel): Boolean {
+private fun news(model: JanusModel): Set<UpdateGroup> {
     val unseen by model.updates.unseen.collectAsStateWithLifecycle()
-    return unseen.isNotEmpty()
+    return unseen.map { it.program.group }.toSet()
 }
 
-/** The page about newer versions. What it shows is seen, as long as somebody looks at it. */
+/** The page about newer versions of what is in [group]. What it shows is seen, as long as somebody looks at it. */
 @Composable
 private fun Updates(
+    group: UpdateGroup,
     model: JanusModel,
     access: BluetoothAccess,
     today: LocalDate,
     formats: Formats,
     actions: Actions,
+    onDetail: (Route) -> Unit,
 ) {
     val state by model.updates.state.collectAsStateWithLifecycle()
-    val daily by model.updates.daily.collectAsStateWithLifecycle()
+    val daily by model.updates.daily(group).collectAsStateWithLifecycle()
     val watch by model.center.watch.collectAsStateWithLifecycle()
     val radio by model.center.radio.collectAsStateWithLifecycle()
     val unseen by model.updates.unseen.collectAsStateWithLifecycle()
+    val here = unseen.filter { it.program.group == group }.toSet()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(unseen, lifecycle) {
-        if (unseen.isNotEmpty()) lifecycle.withStarted { model.updates.seen(unseen) }
+    LaunchedEffect(here, lifecycle) {
+        if (here.isNotEmpty()) lifecycle.withStarted { model.updates.seen(here) }
     }
     val pages = access.pages
     UpdatesScreen(
+        group,
         state,
         daily,
-        watch?.let { condition(radio, it) },
+        watch?.takeIf { group == UpdateGroup.WATCH }?.let { condition(radio, it) },
         today,
         formats,
-        remember(model, access) {
+        remember(group, model, access) {
             UpdatesActions(
                 look = model.updates::look,
                 daily = {
-                    model.updates.setDaily(it)
+                    model.updates.setDaily(group, it)
                     // Only now it is plain what for
                     if (it) access.allowNotifications()
                 },
                 lend = model.updates::lend,
+                toApp = { onDetail(UpdateGroup.APP.route) },
                 pages = pages,
             )
         },
@@ -538,7 +546,7 @@ private fun BoxScope.WayBack(
     )
 }
 
-/** [news]: there is something newer to see. The way to it is on the last one. */
+/** [news]: there is something newer to see. The way to it is on the last one, whatever it is of. */
 @Composable
 private fun places(news: Boolean = false) = listOf(
     Place(stringResource(R.string.place_today), Symbols.Today),
@@ -612,7 +620,7 @@ private fun BoxScope.Floating(
     }
 
     GlassBar(
-        places(news(model)),
+        places(news(model).isNotEmpty()),
         Places.indexOf(place),
         { onPlace(Places[it]) },
         modifier.then(

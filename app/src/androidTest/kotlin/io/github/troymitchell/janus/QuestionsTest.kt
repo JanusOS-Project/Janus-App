@@ -16,13 +16,12 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Condition
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiScrollable
-import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import io.github.troymitchell.janus.bluetooth.AndroidRadio
 import io.github.troymitchell.janus.media.AndroidPhoneMedia
 import io.github.troymitchell.janus.model.NewVersion
 import io.github.troymitchell.janus.model.Program
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.screens.BluetoothAccess.Answer
 import io.github.troymitchell.janus.screens.R as Marks
 import java.util.regex.Pattern
@@ -151,10 +150,10 @@ class QuestionsTest {
         // Not its title: the page behind it has a row of that name
         val page = By.text(context.getString(Marks.string.updates_not_looked))
         assertFalse("nobody has asked before", notified())
-        activity.onActivity { it.startActivity(MainActivity.updates(it)) }
+        activity.onActivity { it.startActivity(MainActivity.updates(it, UpdateGroup.APP)) }
         assertTrue("the page", device.wait(Until.hasObject(page), WAIT))
+        // The page of the app is short enough to have it on the screen at once
         val switch = context.getString(Marks.string.updates_daily)
-        UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(switch)
         device.wait(Until.findObject(By.text(switch)), WAIT).click()
         val yes = device.wait(Until.findObject(By.res(YES)), WAIT)
         assertNotNull("the question", yes)
@@ -164,8 +163,9 @@ class QuestionsTest {
 
         device.pressBack()
         assertTrue("the page is closed", device.wait(Until.gone(By.text(switch)), WAIT))
-        val versions = setOf(NewVersion(Program.JANUS_OS, "9.9.9"))
-        post(context, Notifications.NEW_VERSION, newVersionNotification(context, versions))
+        val versions = setOf(NewVersion(Program.APP, "9.9.9"))
+        val notice = newVersionNotification(context, UpdateGroup.APP, versions)
+        post(context, Notifications.NEW_APP_VERSION, notice)
         device.openNotification()
         val notification = device.wait(Until.findObject(By.textContains("9.9.9")), WAIT)
         assertNotNull("the notification", notification)

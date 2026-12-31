@@ -204,9 +204,12 @@
     <string name="about_synced">Last sync</string>
     <string name="about_never">Not yet</string>
 
-    <!-- Updates: whether there are newer versions. Only "updates_newest" may say that there is nothing newer -->
-    <string name="updates">Updates</string>
-    <!-- Beside "Updates", and for TalkBack after "Watch" in the bar, until the page was opened -->
+    <!-- Updates: whether there are newer versions. Only "updates_newest" may say that there is nothing newer.
+         These two are the titles of the two pages, and the rows that lead there. The first is also a button on the
+         page about the watch, while the app has to be newer first -->
+    <string name="updates_app">App updates</string>
+    <string name="updates_watch">Watch updates</string>
+    <!-- Beside those rows, and for TalkBack after "Watch" in the bar, until the page was opened -->
     <string name="updates_sign">New version</string>
     <!-- "0.0.3 is newer, from Dec 21, 2026." -->
     <string name="updates_behind">%1$s is newer, from %2$s.</string>
@@ -276,7 +279,7 @@
     <string name="privacy_here">Only on your phone and watch</string>
     <string name="privacy_here_text">Your data stays on your phone and your watch, and goes into no backup.</string>
     <string name="privacy_network">When Janus uses the network</string>
-    <!-- "Look now" is the button on the page about updates -->
+    <!-- "Look now" is the button on the pages about updates, and "once a day" their switch -->
     <string name="privacy_network_text">Only to look for newer versions: when you tap \"Look now\", and once a day if you turn that on. Janus then reads one public list on GitHub, the same for everybody, and sends nothing of you, your phone or your watch. As with every web page, the other side sees your network address.</string>
     <string name="privacy_kept">What is kept</string>
     <string name="privacy_kept_text">Your steps, the last values from the watch, and what identifies it: name, model, serial number, Bluetooth address. Also the last list of versions.</string>

@@ -29,6 +29,7 @@ import io.github.troymitchell.janus.glass.control.Text
 import io.github.troymitchell.janus.glass.theme.Janus
 import io.github.troymitchell.janus.glass.theme.Space
 import io.github.troymitchell.janus.model.Ability
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.LocalDate
 
@@ -43,8 +44,8 @@ internal fun WatchScreen(
     onDetail: (Route) -> Unit,
     /** Whether the app may see what plays. */
     music: Boolean,
-    /** Something is newer, and the user has not seen it yet. */
-    news: Boolean,
+    /** The groups in which something is newer that the user has not seen yet. */
+    news: Set<UpdateGroup>,
     onNotifications: () -> Unit,
     onLanguage: (() -> Unit)?,
     onUnpair: () -> Unit,
@@ -92,6 +93,7 @@ internal fun WatchScreen(
                 if (settings != Feature.NOT_SUPPORTED) {
                     FeatureRow(stringResource(R.string.watch_settings), settings) { onDetail(Route.SETTINGS) }
                 }
+                UpdatesRow(UpdateGroup.WATCH, news, onDetail)
                 LinkRow(stringResource(R.string.watch_about), { onDetail(Route.ABOUT) })
             }
             ThisApp(onNotifications, onLanguage, onDetail, news, title = stringResource(R.string.this_app)) {
