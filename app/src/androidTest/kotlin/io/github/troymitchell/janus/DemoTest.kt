@@ -81,10 +81,10 @@ class DemoTest {
 
     private fun says(text: Int) = By.text(context.getString(text))
 
-    /** Scroll to it, and press it. */
+    /** Scroll to it if it is not there yet, and press it. A sheet that fits on the screen has nothing to scroll. */
     private fun press(text: Int) {
         val said = context.getString(text)
-        UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(said)
+        if (!device.hasObject(By.text(said))) UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(said)
         val button = device.wait(Until.findObject(By.text(said)), WAIT)
         assertNotNull(said, button)
         button.click()

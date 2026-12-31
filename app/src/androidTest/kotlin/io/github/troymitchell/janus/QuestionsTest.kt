@@ -148,7 +148,8 @@ class QuestionsTest {
     private fun newerVersions(activity: ActivityScenario<MainActivity>) {
         val notify = Manifest.permission.POST_NOTIFICATIONS
         fun notified() = context.checkSelfPermission(notify) == PackageManager.PERMISSION_GRANTED
-        val page = By.text(context.getString(Marks.string.updates))
+        // Not its title: the page behind it has a row of that name
+        val page = By.text(context.getString(Marks.string.updates_not_looked))
         assertFalse("nobody has asked before", notified())
         activity.onActivity { it.startActivity(MainActivity.updates(it)) }
         assertTrue("the page", device.wait(Until.hasObject(page), WAIT))
@@ -162,7 +163,7 @@ class QuestionsTest {
         assertTrue(notified())
 
         device.pressBack()
-        assertTrue("the page is closed", device.wait(Until.gone(page), WAIT))
+        assertTrue("the page is closed", device.wait(Until.gone(By.text(switch)), WAIT))
         val versions = setOf(NewVersion(Program.JANUS_OS, "9.9.9"))
         post(context, Notifications.NEW_VERSION, newVersionNotification(context, versions))
         device.openNotification()
