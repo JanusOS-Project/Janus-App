@@ -261,6 +261,67 @@ class LifeTest {
     }
 
     @Test
+    fun `to open the app cuts the waiting short, and to leave it does not`() = runTest {
+        val world = World(this).paired()
+        world.radio.connecting = kotlin.time.Duration.ZERO
+        world.radio.failure = Problem.NOT_REACHED
+        world.watch.lose()
+        // From then on it waits for five minutes each time
+        world.attempts(this, 10)
+        val opened = world.radio.opened
+        world.pass(10.seconds)
+        world.visible.value = false
+        world.pass(10.seconds)
+        assertEquals(opened, world.radio.opened)
+        world.visible.value = true
+        runCurrent()
+        assertEquals(opened + 1, world.radio.opened)
+        // And it starts over: 1, 2, 4
+        val times = listOf(currentTime / 1000) + world.attempts(this, 3)
+        assertEquals(listOf<Long>(1, 2, 4), times.zipWithNext { a, b -> b - a })
+        world.radio.failure = null
+        world.visible.value = false
+        runCurrent()
+        world.visible.value = true
+        runCurrent()
+        world.assertConnected()
+    }
+
+    @Test
+    fun `whoever opens the app while it is trying does not wait for minutes after that has failed`() = runTest {
+        val world = World(this).paired()
+        world.radio.connecting = 10.seconds
+        world.radio.failure = Problem.NOT_REACHED
+        world.visible.value = false
+        world.watch.lose()
+        world.attempts(this, 10)
+        val opened = world.radio.opened
+        world.pass(5.seconds)
+        world.visible.value = true
+        world.pass(5.seconds)
+        assertEquals("the attempt goes on", opened, world.radio.opened)
+        world.pass(1.seconds)
+        assertEquals(opened + 1, world.radio.opened)
+    }
+
+    @Test
+    fun `a watch that is blocked is not tried again as the app is opened`() = runTest {
+        val world = World(this).paired()
+        world.watch.knowsPhone = false
+        world.watch.lose()
+        world.pass(5.seconds)
+        val opened = world.radio.opened
+        repeat(5) {
+            world.visible.value = false
+            world.pass(1.minutes)
+            world.visible.value = true
+            world.pass(1.minutes)
+        }
+        assertEquals(LinkState.Blocked(Problem.KEY_REFUSED), world.link)
+        assertEquals(opened, world.radio.opened)
+    }
+
+    @Test
     fun `Bluetooth off ends the connection, and its return starts it at once`() = runTest {
         val world = World(this).paired()
         world.radio.failure = Problem.NOT_REACHED

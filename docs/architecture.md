@@ -123,7 +123,8 @@ owner of the radio](#one-owner-of-the-radio), [a browser on this phone](#a-brows
   another mode, the scan that runs goes on until there is: for half a minute after some quick changes between
   apps the phone may listen harder than it needs to, but it never stops.
 - A failure waits 1 s, then twice as long each time up to 5 min, and starts over
-  after a session of a minute, when Bluetooth comes back, and when the user asks.
+  after a session of a minute, when Bluetooth comes back, when the user asks, and when
+  they open the app.
 - *Blocked* waits for the user alone. A refused key and a version that does not fit do
   not get better by trying. After [a program in RAM](#how-it-ends) a key does, with the next restart.
 - After Hello the order is: time, battery, today, settings, events, history.

@@ -381,8 +381,14 @@ class LiveWatchCenter(
     }
 
     /** Keep a connection for as long as this runs, beginning with [first] if there is one. */
-    private suspend fun keep(id: WatchId, first: WatchSession?, onReady: () -> Unit = {}): Nothing {
+    private suspend fun keep(id: WatchId, first: WatchSession?, onReady: () -> Unit = {}): Nothing = coroutineScope {
         val backoff = Backoff()
+        // Also if it is just being tried: nobody who looks waits for minutes after that has failed
+        launch { opened().collect { backoff.reset() } }
+        keep(id, first, backoff, onReady)
+    }
+
+    private suspend fun keep(id: WatchId, first: WatchSession?, backoff: Backoff, onReady: () -> Unit): Nothing {
         var searching = LinkState.Searching(clock.now())
         var session = first
         while (true) {
@@ -421,12 +427,15 @@ class LiveWatchCenter(
         }
     }
 
+    /** The user opens the app, from now on. */
+    private fun opened(): Flow<Unit> = visible.drop(1).filter { it }.map { }
+
     /** Wait for the user. With [look] the time or a look at the app is enough, which is no wish: false. */
     private suspend fun hurried(look: Boolean): Boolean {
         hurry.tryReceive()
         val wished = hurry.receiveAsFlow().map { true }
         if (!look) return wished.first()
-        val looked = visible.drop(1).filter { it }.map { false }
+        val looked = opened().map { false }
         return withTimeoutOrNull(LOOK) { merge(wished, looked).first() } ?: false
     }
 
@@ -444,6 +453,7 @@ class LiveWatchCenter(
         val hurried = withTimeoutOrNull(backoff.next()) {
             merge(
                 hurry.receiveAsFlow(),
+                opened(),
                 bluetooth.state.drop(1).filter { it == RadioState.READY }.map { },
             ).first()
         }
