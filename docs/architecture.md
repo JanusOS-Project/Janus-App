@@ -535,10 +535,11 @@ any more.
 **The notification**, `NewVersions` in `app`, is one for all that the user has not seen, on a channel of its own that
 makes no sound. It comes only with the switch on and while the app is not open, as the sign is there then. Where
 notifications or this channel are not allowed it does not call `told`, so that nothing is lost if the user allows them
-later. Android's question for them comes with the switch, never before. It goes away once the page was open, and leads
-to that page: `MainActivity` hears of it by an action of its own and hands it on once, not again when the phone is
-turned or the app comes back from the list of recent apps. There is one `MainActivity`, however it was opened: who goes
-to the browser from there and comes back by the icon is on the same page.
+later. Android's question for them comes with the first pairing, and with the switch as long as they are not allowed,
+but never by the page alone. It goes away once the page was open, and leads to that page: `MainActivity` hears of it by
+an action of its own and hands it on once, not again when the phone is turned or the app comes back from the list of
+recent apps. There is one `MainActivity`, however it was opened: who goes to the browser from there and comes back by
+the icon is on the same page.
 
 ### A browser on this phone
 
