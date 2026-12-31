@@ -13,7 +13,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -271,18 +274,25 @@ private fun Places(
         }
         places.forEachIndexed { index, place ->
             val here = index == chosen
-            Column(
-                Modifier.weight(1f).fillMaxHeight().padding(Inset).clip(Capsule)
-                    .selectable(here, enabled = enabled, role = Role.Tab, onClick = { onChoose(index) })
+            val touched = remember { MutableInteractionSource() }
+            Box(
+                Modifier.weight(1f).fillMaxHeight().padding(Inset)
+                    .selectable(here, touched, null, enabled, Role.Tab, onClick = { onChoose(index) })
                     // Beside the name, which a description would replace
-                    .semantics { place.mark?.let { stateDescription = it } }
-                    .padding(horizontal = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+                    .semantics { place.mark?.let { stateDescription = it } },
+                contentAlignment = Alignment.Center,
             ) {
-                val ink = if (index == under) Janus.colors.ink else Janus.colors.quietOnGlass
-                Symbol(place.symbol, null, Modifier.marked(place.mark != null), color = ink)
-                Text(place.name, style = style, color = ink, align = TextAlign.Center, maxLines = 1)
+                // Only this is cut to the round ends: with large text the dot is up where they begin
+                Box(Modifier.matchParentSize().clip(Capsule).indication(touched, LocalIndication.current))
+                Column(
+                    Modifier.padding(horizontal = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    val ink = if (index == under) Janus.colors.ink else Janus.colors.quietOnGlass
+                    Symbol(place.symbol, null, Modifier.marked(place.mark != null), color = ink)
+                    Text(place.name, style = style, color = ink, align = TextAlign.Center, maxLines = 1)
+                }
             }
         }
     }

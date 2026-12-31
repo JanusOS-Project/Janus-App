@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -30,10 +32,12 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
@@ -57,6 +61,7 @@ import io.github.troymitchell.janus.glass.control.SwitchRow
 import io.github.troymitchell.janus.glass.control.Symbols
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.theme.JanusTheme
+import kotlin.math.PI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -66,6 +71,7 @@ import org.junit.Test
 class ControlsTest : Bench() {
     private val places =
         listOf(Place("Today", Symbols.Today), Place("Activity", Symbols.Activity), Place("Watch", Symbols.Watch))
+    private val sync = BarAction("Sync", Symbols.Sync) {}
 
     @Test
     fun `places are tabs that say which one is chosen`() {
@@ -174,6 +180,42 @@ class ControlsTest : Bench() {
         new = null
         rule.waitForIdle()
         assertEquals(null, state("Watch"))
+    }
+
+    @Test
+    fun `the dot at the last place is whole, however large the text and in either language`() {
+        var names by mutableStateOf(places.map { it.name })
+        var font by mutableFloatStateOf(1f)
+        var mark by mutableStateOf<String?>(null)
+        show {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, font)) {
+                val all = places.mapIndexed { index, it -> it.copy(name = names[index]) }
+                // The width that a phone of 411 dp has for it
+                GlassBar(all.dropLast(1) + all.last().copy(mark = mark), 0, {}, Modifier.width(371.dp), sync)
+            }
+        }
+
+        fun picture(new: String?): PixelMap {
+            rule.runOnIdle { mark = new }
+            rule.waitForIdle()
+            return rule.onRoot().captureToImage().toPixelMap()
+        }
+        val whole = with(rule.density) { PI * (3.5.dp.toPx() * 3.5.dp.toPx()) }
+        for (language in listOf(listOf("Today", "Activity", "Watch"), listOf("今天", "活动", "手表"))) {
+            for (scale in listOf(1f, 1.3f, 1.5f, 2f)) {
+                rule.runOnIdle {
+                    names = language
+                    font = scale
+                }
+                val without = picture(null)
+                val with = picture("Something new")
+                val drawn = (0 until with.width * with.height).count {
+                    val (x, y) = it % with.width to it / with.width
+                    with[x, y] != without[x, y]
+                }
+                assertTrue("$language at $scale: $drawn of ${whole.toInt()} pixels", drawn >= whole)
+            }
+        }
     }
 
     @Test
