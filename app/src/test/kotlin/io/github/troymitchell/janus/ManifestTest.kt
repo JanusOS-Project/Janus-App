@@ -91,6 +91,16 @@ class ManifestTest {
         assertEquals(listOf("io.github.troymitchell.janus.MainActivity"), exported.map { it.android("name") })
     }
 
+    /** Else Android puts a second one on top of one that the notification has opened. */
+    @Test
+    fun `the icon leads back to the page that is open, whatever has opened it`() {
+        for (variant in variants) {
+            val main = manifest(variant).all("activity")
+                .single { it.android("name") == "io.github.troymitchell.janus.MainActivity" }
+            assertEquals(variant, "singleTop", main.android("launchMode"))
+        }
+    }
+
     @Test
     fun `the access to music is a door for the system alone, and wants no notification`() {
         for (variant in variants) {
