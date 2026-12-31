@@ -189,6 +189,13 @@ class Trial:
         self.back()
         self.reach('Version')
         self.see(self.version)
+        self.page('Updates', 'Look once a day')
+        # Whatever it brings, on this computer's network or none: the app goes on, and the button is there again
+        self.phone.tap(self.reach('Look now'))
+        time.sleep(1)
+        self.see('Look now', 60)
+        self.picture('looked')
+        self.back()
         self.page('Privacy', 'What is kept')
         self.back()
         self.page('Licences', 'Instrument Sans')

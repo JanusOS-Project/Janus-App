@@ -150,10 +150,12 @@ tools/emulator.sh start
 It takes about six minutes. It pairs, refuses and pairs again at once, copies the time and the history,
 travels to another time zone, leaves the clock to the watch's user for a while, speaks another language,
 changes settings, plays music and steers it from the watch, finds the watch and the phone, loses the
-connection in every way, restarts and updates the app, replaces a key, and unpairs. Without `--player` nothing
-plays, and the steps with music do nothing. `--reboot` also restarts the phone. `--serial` names another
-emulator than the one on port 5554. The screen has half its resolution meanwhile, as an emulator without a
-graphics card needs a second for a whole one.
+connection in every way, lets go of the watch for a browser and takes it back, looks for newer versions without a
+network, restarts and updates the app, replaces a key, and unpairs. Without `--player` nothing plays, and the steps
+with music do nothing. `--live` also reads the real list of versions, with the one request the app has, so the emulator
+needs the network then. `--reboot` also restarts the phone. `--serial` names another emulator than the one on port
+5554. The screen has half its resolution meanwhile, as an emulator without a graphics card needs a second for a whole
+one.
 
 The step for the language changes that of the whole phone, to Chinese, to French and back to English. Android has
 no command for it. The debug build has a small program, `SystemLanguage`, that the shell of adb runs out of the
@@ -264,6 +266,25 @@ all of it.
 | 8 | Pair again, and have the watch forget the phone again. Put the watch into its boot manager with the web page on a computer, then load to *Janus Boot Manager* in the list | Android asks a program for a key that has no code for keys. Either the connection holds and there is a number, or the app says the same as in 7. Nothing hangs |
 | 9 | Unpair the watch on both sides, and load the package by *About this app*. Refuse the number on the watch, then try again and allow it. Once it runs, load it again to that *JanusOS* and stop in the middle, then a third time to the end. Pair the phone with what runs, and restart the watch | After the refusal the app does not ask again by itself. After the stop it finds the installed JanusOS and says that it runs. What runs from RAM pairs as a new watch, and is gone with the restart. Once it is unpaired, the installed JanusOS pairs as ever |
 | 10 | Take a watch of a model that nobody knows, with the boot manager alone, and load a program made for it | The model as the package has it. A number, and the program runs. After a restart the watch is in its boot manager again |
+
+What no emulator shows of the page [Updates](architecture.md#updates). Here the watch is written to, by the web page and
+not by the app. It takes a phone with Chrome, on battery and with a screen that goes off as always, a watch with a
+release that is older than the newest one, and the app with that watch paired:
+
+| | Do | Look for |
+| --- | --- | --- |
+| 1 | Open *Updates* on the page of the watch, by the row in the app's group and by *About this watch*. *Look now* | Both ways back lead to where you came from. The three versions are those of the app and the watch, and the newer ones those of the install page |
+| 2 | *Update the watch*, read the steps, *Open the page* | Chrome opens, also if another browser is the phone's own. The watch says that no phone is connected |
+| 3 | On the page *Update or repair*, and choose the watch | The page finds it at once, on the first try |
+| 4 | Let it install to the end, with the screen going off once. Then back to Janus, and *Connect again* | The card says that the watch is with the browser. The watch is connected within a few seconds, without a new pairing, and *Updates* has its new version |
+| 5 | Go to the page once more, and take the watch back by *Connect again* in the notification | The same |
+| 6 | The same way again, but do not come back. Leave the phone alone for 40 minutes | The watch is connected again by itself after half an hour, or a few minutes later if the phone slept |
+| 7 | The same way again. *Force stop* Janus on its page in Android's settings, and open it | The watch is connected again without a word |
+| 8 | Turn off *Stay connected*, go to the page and come back | The page finds the watch. The app does not connect by itself afterwards, and shows no card |
+| 9 | Turn off Chrome in Android's settings, and go to the page | Another browser opens, or the app says that none did and has the address to share. In the second case the watch stays connected |
+| 10 | *Share the address* | It arrives as text, in whatever app you choose |
+| 11 | With a fresh installation turn on *Look once a day* | Android asks for notifications only now. With *No* the switch stays on, and the page and the dot still work |
+| 12 | With the switch on and something newer that you have not seen: close the app, and let the watch connect a day later | One notification, without a sound. It opens the page, and is not there again tomorrow |
 
 ## In continuous integration
 
