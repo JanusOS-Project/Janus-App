@@ -269,6 +269,16 @@ all of it.
 | 9 | Unpair the watch on both sides, and load the package by *About this app*. Refuse the number on the watch, then try again and allow it. Once it runs, load it again to that *JanusOS* and stop in the middle, then a third time to the end. Pair the phone with what runs, and restart the watch | After the refusal the app does not ask again by itself. After the stop it finds the installed JanusOS and says that it runs. What runs from RAM pairs as a new watch, and is gone with the restart. Once it is unpaired, the installed JanusOS pairs as ever |
 | 10 | Take a watch of a model that nobody knows, with the boot manager alone, and load a program made for it | The model as the package has it. A number, and the program runs. After a restart the watch is in its boot manager again |
 
+What no emulator shows of [the search](architecture.md#the-life-of-a-connection) for a watch that saves power. It takes
+a paired watch with a dark screen:
+
+| | Do | Look for |
+| --- | --- | --- |
+| 1 | Turn Bluetooth of the phone off for a minute and on again, with the app open and the watch dark | Connected within a few seconds. Note how long, ten times |
+| 2 | The same with the app closed | Connected too, but it may take half a minute |
+| 3 | Take the watch away until it is lost, and wait for ten minutes with the app closed. Bring it back, dark, and open the app | Connected within a few seconds of opening it |
+| 4 | With the watch away open and leave the app ten times in half a minute, then bring the watch back with the app open | Connected within a few seconds. `adb logcat` has no word of the system that Janus scans too frequently |
+
 What no emulator shows of the two pages about [updates](architecture.md#updates). Here the watch is written to, by the
 web page and not by the app. It takes a phone with Chrome, on battery and with a screen that goes off as always, a watch
 with a release that is older than the newest one, and the app with that watch paired:

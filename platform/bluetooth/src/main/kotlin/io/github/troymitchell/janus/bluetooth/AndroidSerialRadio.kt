@@ -20,7 +20,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -48,8 +50,10 @@ class AndroidSerialRadio internal constructor(
         if (state == RadioState.READY) pictures(::scan) else flowOf(emptyList())
     }.map { it.mapNotNull(::program) }.distinctUntilChanged()
 
-    private fun scan() = scanner.results(ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build())
-        .onEach { seen[it.device.address] = it.device }
+    private fun scan() = flow {
+        radio.starts.take(eager = true)
+        emitAll(scanner.results(ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()))
+    }.onEach { seen[it.device.address] = it.device }
         .catch { radio.permitted { throw it } }
 
     /** The firmware of the watch's maker advertises the same service. It is none of ours. */

@@ -434,7 +434,7 @@ class LiveWatchCenter(
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun awaitNearby(id: WatchId, backoff: Backoff) {
         bluetooth.state.mapLatest { state ->
-            if (state == RadioState.READY) bluetooth.awaitNearby(id) else backoff.reset()
+            if (state == RadioState.READY) bluetooth.awaitNearby(id, visible) else backoff.reset()
             state == RadioState.READY
         }.first { it }
     }

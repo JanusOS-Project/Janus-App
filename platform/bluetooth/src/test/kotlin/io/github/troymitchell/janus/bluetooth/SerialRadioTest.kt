@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
@@ -62,7 +63,7 @@ class SerialRadioTest {
 
     @Test
     fun `a program is known by its name, and the firmware of the maker is none of ours`() = runTest {
-        val scanner = PlayScanner(adapter)
+        val scanner = PlayScanner(adapter) { currentTime }
         var found = emptyList<FoundProgram>()
         backgroundScope.launch { radio(scanner).programs().collect { found = it } }
         runCurrent()

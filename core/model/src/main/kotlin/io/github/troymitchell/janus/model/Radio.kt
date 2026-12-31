@@ -15,8 +15,11 @@ interface Radio {
     /** Watches that advertise the companion service. Looks while collected. */
     fun nearby(): Flow<List<FoundWatch>>
 
-    /** Wait until this watch advertises the companion service. Gentle on the battery. */
-    suspend fun awaitNearby(id: WatchId)
+    /**
+     * Wait until this watch advertises the companion service. Looks hard at first while the app is [visible], as
+     * somebody waits for it, and is gentle on the battery else.
+     */
+    suspend fun awaitNearby(id: WatchId, visible: StateFlow<Boolean>)
 
     /**
      * Connect and get ready to exchange packets, pairing first if the watch does not know this

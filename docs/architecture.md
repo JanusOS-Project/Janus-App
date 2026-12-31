@@ -114,6 +114,14 @@ owner of the radio](#one-owner-of-the-radio), [a browser on this phone](#a-brows
 - One coroutine owns this machine. Nothing else opens or closes a pipe.
 - *Searching* waits for an advertisement that has the companion service. It never
   connects by address alone: the same address may be the watch's boot manager.
+- A watch with a dark screen advertises about once a second, and a phone that listens now and then hears few of these.
+  So the phone listens all the time while the app is open, for a minute at most, and then in the balanced mode of
+  Android. In the background it is the one with low power. A watch that is near is found by one of the next things it
+  says, and whoever has left it at home pays for that minute alone.
+- Another mode is another scan, and Android takes five of an app in half a minute. The app begins four at most,
+  whichever part of it wants them. The fourth is kept for a scan that somebody waits for. If there is no room for
+  another mode, the scan that runs goes on until there is: for half a minute after some quick changes between
+  apps the phone may listen harder than it needs to, but it never stops.
 - A failure waits 1 s, then twice as long each time up to 5 min, and starts over
   after a session of a minute, when Bluetooth comes back, and when the user asks.
 - *Blocked* waits for the user alone. A refused key and a version that does not fit do

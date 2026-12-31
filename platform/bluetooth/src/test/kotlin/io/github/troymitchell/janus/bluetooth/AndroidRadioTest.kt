@@ -21,10 +21,12 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -80,7 +82,7 @@ class AndroidRadioTest {
     @Test
     fun `it looks for the service and nothing else, gently in the background`() = runTest {
         val radio = AndroidRadio(app, backgroundScope, 1) { false }
-        val waiting = launch { radio.awaitNearby(WatchId("00:11:22:33:44:55")) }
+        val waiting = launch { radio.awaitNearby(WATCH, MutableStateFlow(false)) }
         runCurrent()
         val scan = shadowOf(adapter.bluetoothLeScanner).activeScans.single()
         assertEquals(COMPANION.service, scan.scanFilters().single().serviceUuid?.uuid)
@@ -105,7 +107,7 @@ class AndroidRadioTest {
             "awaitNearby" to awaited.apply {
                 begin = {
                     backgroundScope.launch {
-                        radio.awaitNearby(WATCH)
+                        radio.awaitNearby(WATCH, MutableStateFlow(false))
                         found = true
                     }
                 }
@@ -126,7 +128,7 @@ class AndroidRadioTest {
     @Test
     fun `a scan that is refused in silence is asked for again`() = runTest {
         for (way in listOf("nearby", "awaitNearby")) {
-            val scanner = PlayScanner(adapter).apply { silent = 2 }
+            val scanner = PlayScanner(adapter) { currentTime }.apply { silent = 2 }
             val look = looks(scanner).getValue(way)
             val job = look.begin()
             runCurrent()
@@ -147,7 +149,7 @@ class AndroidRadioTest {
     @Test
     fun `a scan that was started already goes on and is not asked for any more`() = runTest {
         for (way in listOf("nearby", "awaitNearby")) {
-            val scanner = PlayScanner(adapter)
+            val scanner = PlayScanner(adapter) { currentTime }
             val look = looks(scanner).getValue(way)
             val job = look.begin()
             pass(5.minutes)
@@ -165,7 +167,7 @@ class AndroidRadioTest {
     @Test
     fun `a result proves that the scan runs`() = runTest {
         for (way in listOf("nearby", "awaitNearby")) {
-            val scanner = PlayScanner(adapter)
+            val scanner = PlayScanner(adapter) { currentTime }
             val job = looks(scanner).getValue(way).begin()
             pass(1.seconds)
             scanner.see(WatchId("00:11:22:33:44:66"))
@@ -181,7 +183,7 @@ class AndroidRadioTest {
     fun `nothing is asked for once nobody looks any more`() = runTest {
         for (way in listOf("nearby", "awaitNearby")) {
             // Refused, so that it would ask again
-            val scanner = PlayScanner(adapter).apply { silent = 1 }
+            val scanner = PlayScanner(adapter) { currentTime }.apply { silent = 1 }
             val job = looks(scanner).getValue(way).begin()
             pass(5.seconds)
             job.cancel()
@@ -194,7 +196,7 @@ class AndroidRadioTest {
 
     @Test
     fun `a scan that fails is begun anew for the list, and told to who waits for one watch`() = runTest {
-        val scanner = PlayScanner(adapter)
+        val scanner = PlayScanner(adapter) { currentTime }
         val list = looks(scanner).getValue("nearby")
         val job = list.begin()
         runCurrent()
@@ -212,7 +214,7 @@ class AndroidRadioTest {
         val radio = AndroidRadio(app, backgroundScope, 1, { false }, scanner)
         val waiting = async {
             try {
-                radio.awaitNearby(WATCH)
+                radio.awaitNearby(WATCH, MutableStateFlow(false))
                 null
             } catch (e: LinkException) {
                 e.problem
@@ -242,11 +244,22 @@ class AndroidRadioTest {
     }
 }
 
-/** The system's scanner, which may refuse without a word. */
-internal class PlayScanner(private val adapter: BluetoothAdapter) : Scanner {
+/** The system's scanner, which may refuse without a word. [time] is in ms. */
+internal class PlayScanner(private val adapter: BluetoothAdapter, private val time: () -> Long) : Scanner {
     /** Refuse the next this many times. */
     var silent = 0
 
+    /** Bluetooth is off, which whoever starts a scan hears at once. */
+    var off = false
+
+    /** How often it has refused as there were too many. */
+    var refused = 0
+        private set
+
+    data class Begun(val mode: Int, val at: Long)
+
+    /** All that ran, and the one that runs. */
+    val begun = mutableListOf<Begun>()
     var asked = 0
         private set
     var stopped = 0
@@ -254,13 +267,22 @@ internal class PlayScanner(private val adapter: BluetoothAdapter) : Scanner {
 
     private var callback: ScanCallback? = null
     val runs get() = callback != null
+    val mode get() = begun.last().mode.takeIf { runs }
 
     override fun start(settings: ScanSettings, callback: ScanCallback) {
+        if (off) throw LinkException(Problem.NOT_REACHED, "scripted: off")
         asked++
         when {
             this.callback === callback -> callback.onScanFailed(ScanCallback.SCAN_FAILED_ALREADY_STARTED)
+
             silent > 0 -> silent--
-            else -> this.callback = callback
+
+            begun.count { time() - it.at < 30_000 } >= 5 -> refused++
+
+            else -> {
+                begun += Begun(settings.scanMode, time())
+                this.callback = callback
+            }
         }
     }
 

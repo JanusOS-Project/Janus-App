@@ -22,17 +22,23 @@ import io.github.troymitchell.janus.model.Radio
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.WatchId
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.transformLatest
 
 /**
  * Bluetooth LE of this phone. One object per process, living in [scope]. A [WatchId] is a Bluetooth
@@ -47,6 +53,7 @@ class AndroidRadio internal constructor(
     private val oldestMajor: Int,
     private val dialogs: SystemDialogs,
     scanner: Scanner?,
+    internal val starts: ScanStarts = ScanStarts(),
 ) : Radio {
     constructor(context: Context, scope: CoroutineScope, oldestMajor: Int, dialogs: SystemDialogs) :
         this(context, scope, oldestMajor, dialogs, null)
@@ -99,16 +106,45 @@ class AndroidRadio internal constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun nearby(): Flow<List<FoundWatch>> = state.flatMapLatest { state ->
-        if (state == RadioState.READY) pictures { scan(ScanSettings.SCAN_MODE_LOW_LATENCY) } else flowOf(emptyList())
+        if (state == RadioState.READY) pictures(::look) else flowOf(emptyList())
     }.distinctUntilChanged()
 
-    override suspend fun awaitNearby(id: WatchId) {
-        // Not a filter for the address: it would have to say of which kind it is, and an app may not.
-        // Low power, with the filter in the controller where there is one: the phone can sleep
-        scan(ScanSettings.SCAN_MODE_LOW_POWER).first { it.device.address == id.value }
+    private fun look() = flow {
+        starts.take(eager = true)
+        emitAll(scan(ScanSettings.SCAN_MODE_LOW_LATENCY))
     }
 
-    /** What advertises the companion service. Fails with a [LinkException]. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override suspend fun awaitNearby(id: WatchId, visible: StateFlow<Boolean>) {
+        var running: Int? = null
+        // Another mode is another scan. Until that one may begin, the one before it goes on
+        val scans = visible.modes().transformLatest { mode ->
+            if (mode == running) return@transformLatest
+            starts.take(eager = mode == ScanSettings.SCAN_MODE_LOW_LATENCY)
+            running = mode
+            emit(mode)
+        }
+        // Not a filter for the address: it would have to say of which kind it is, and an app may not
+        scans.flatMapLatest(::scan).first { it.device.address == id.value }
+    }
+
+    /**
+     * How hard to look. A watch with a dark screen says a word every second and no more, and a gentle scan hears only
+     * some of them. In the background it is low power, with the filter in the controller where there is one: the phone
+     * can sleep.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun StateFlow<Boolean>.modes(): Flow<Int> = transformLatest { visible ->
+        if (visible) {
+            emit(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            delay(EAGER)
+            emit(ScanSettings.SCAN_MODE_BALANCED)
+        } else {
+            emit(ScanSettings.SCAN_MODE_LOW_POWER)
+        }
+    }
+
+    /** What advertises the companion service. Fails with a [LinkException]. Only after [ScanStarts.take]. */
     private fun scan(mode: Int): Flow<ScanResult> =
         scanner.results(ScanSettings.Builder().setScanMode(mode).build())
             .onEach { seen[it.device.address] = it.device }
@@ -148,5 +184,8 @@ class AndroidRadio internal constructor(
     companion object {
         /** What the user is asked for, once, before the first look around. */
         val PERMISSIONS = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+
+        /** A watch that is here is found long before. Whoever looks longer has it away, and the battery counts. */
+        internal val EAGER = 60.seconds
     }
 }
