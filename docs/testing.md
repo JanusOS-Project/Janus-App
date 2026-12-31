@@ -279,7 +279,7 @@ release that is older than the newest one, and the app with that watch paired:
 | 3 | On the page *Update or repair*, and choose the watch | The page finds it at once, on the first try |
 | 4 | Let it install to the end, with the screen going off once. Then back to Janus, and *Connect again* | The card says that the watch is with the browser. The watch is connected within a few seconds, without a new pairing, and *Updates* has its new version |
 | 5 | Go to the page once more, and take the watch back by *Connect again* in the notification | The same |
-| 6 | The same way again, but do not come back. Leave the phone alone for 40 minutes | The watch is connected again by itself after half an hour, or a few minutes later if the phone slept |
+| 6 | The same way again, but do not come back. Leave the phone alone for 40 minutes | The watch is connected again by itself after half an hour, or later if the phone slept: the timer stands still while its processor does. Note how much later |
 | 7 | The same way again. *Force stop* Janus on its page in Android's settings, and open it | The watch is connected again without a word |
 | 8 | Turn off *Stay connected*, go to the page and come back | The page finds the watch. The app does not connect by itself afterwards, and shows no card |
 | 9 | Turn off Chrome in Android's settings, and go to the page | Another browser opens, or the app says that none did and has the address to share. In the second case the watch stays connected |

@@ -9,7 +9,7 @@ breaks a line where this file does: each point is one line.
 
 - **Updates**, a page that says whether there is a newer version of Janus, of JanusOS or of the setup helper on your watch, and what is new in it. Its buttons lead to the web page where you get it. The app installs nothing by itself.
 - **Look once a day**, off by default. With it Janus tells you once, without a sound, when something newer is there.
-- **Chrome on this phone can reach your watch.** On the way to the setup web page Janus lets go of the watch. It connects again with a tap on "Connect again", or by itself after half an hour.
+- **Chrome on this phone can reach your watch.** On the way to the setup web page Janus lets go of the watch. It connects again with a tap on "Connect again", or by itself after half an hour, later if the phone is asleep.
 - **About this watch** also shows the version of the setup helper, the small program that installs and repairs JanusOS. The watch says it from JanusOS 0.0.2 on.
 
 ### Better
