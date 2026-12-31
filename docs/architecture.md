@@ -490,7 +490,7 @@ flowchart LR
 | --- | --- | --- |
 | `platform:updates` | One request to one address, with limits. The only network code of the app | What is in the answer |
 | `core:updates` | Reads the list, compares, decides when to look and what is still to be told and to be seen | Android, the network |
-| `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told and seen, and the switch | |
+| `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told and seen, and the switches | |
 | `app` | Says when the user opens the app, and when a watch is connected. Shows the notification, and opens the browser | |
 | `ui:screens` | The page [Updates](design.md#screens), the sign that leads there, and the switch | When it looks by itself |
 
@@ -498,12 +498,16 @@ flowchart LR
 and of the boot manager, for which watches it has a package, and the newest release of this app. The watch is found in
 it by the name it says itself. Pre-releases are passed over.
 
-**When it looks.** When the user asks for it, always. By itself only with the switch on, which is off until the user
-turns it on: at that moment, when the app is opened and when the watch is connected, each time if more than 24 hours
-have passed since the last look, whatever that one brought. So nothing polls and nothing wakes the phone, and who
+**Two groups.** The app and the watch are brought up to date in different ways, so `UpdateGroup` keeps them apart
+wherever the user is: `APP` is this app, `WATCH` is JanusOS and its boot manager. Each has a switch, both off until the
+user turns them on. Below that all is one: one list, one look, one day.
+
+**When it looks.** When the user asks for it, always. By itself only with one of the switches on: at the moment when it
+is turned on, when the app is opened and when the watch is connected, each time if more than 24 hours have passed since
+the last look, whatever that one brought and whoever wanted it. So nothing polls and nothing wakes the phone, and who
 neither opens the app nor connects a watch hears of nothing. The day goes by the clock on the wall. If that was put
 back, the last look lies ahead of it. Up to a day ahead it is waited for, and further ahead it does not count. There is
-one look at a time.
+one look at a time. Version 0.0.3 had one switch for both: whoever had it on has the two on.
 
 **What stays.** The last list that could be read is kept, so that the app still knows it without a network, together
 with the time it is from. No answer, half an answer or another page never replaces it. The versions of the watch are the
@@ -527,8 +531,8 @@ or `0.0.2+debug`, is older than the release of its number.
 | `NO_RELEASE` | There is none yet, or none for this watch | |
 
 **What is told and what is seen** are two things. `Updates.untold` has each new version of each program until somebody
-calls `told`, and is empty while the switch is off. Whoever shows a notification calls `told` first: rather none than
-two of the same. `Updates.unseen` has them until the user had them on the page, whatever the switch says and also if
+calls `told`, and nothing of a group whose switch is off. Whoever shows a notification calls `told` first: rather none
+than two of the same. `Updates.unseen` has them until the user had them on the page, whatever the switch says and also if
 they were told: a notification can be wiped away unread, and the sign in the app stays. What was seen need not be told
 any more.
 
@@ -573,8 +577,8 @@ confirmed.
 
 **The network.** The app has the permission for one request to one address: the list of releases that the install page
 has as well, `https://janusos-project.github.io/Janus-WebOTA/firmware/index.json`. It only looks, and downloads and
-installs nothing. Until the user turns the switch on it asks only when the user taps for it, and then once a day at
-most. The request is the same on every phone: no name, no number, no version, nothing of the phone, the watch or the
+installs nothing. Until the user turns one of the two switches on it asks only when the user taps for it, and then once a
+day at most, for both together. The request is the same on every phone: no name, no number, no version, nothing of the phone, the watch or the
 user. GitHub, which has the page, sees the address of the phone's connection as any web server does. The
 [rules](../platform/updates/AGENTS.md) are held by tests, by the app's rules for the network, which trust no other
 host, and by the list of permissions.

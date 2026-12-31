@@ -11,6 +11,7 @@ import io.github.troymitchell.janus.model.KnownUpdates
 import io.github.troymitchell.janus.model.KnownWatch
 import io.github.troymitchell.janus.model.KnownWatchStore
 import io.github.troymitchell.janus.model.StepBucket
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.UpdateStore
 import io.github.troymitchell.janus.model.WatchId
 import java.io.IOException
@@ -18,21 +19,25 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /** The settings of the app, gone with the process. */
-class InMemoryAppSettings(developer: Boolean = false, looksForUpdates: Boolean = false) : AppSettings {
+class InMemoryAppSettings(developer: Boolean = false, looksFor: Set<UpdateGroup> = emptySet()) : AppSettings {
     override val developer = MutableStateFlow(developer)
-    override val looksForUpdates = MutableStateFlow(looksForUpdates)
+
+    /** Whose switch is on. */
+    val looksFor = MutableStateFlow(looksFor)
 
     override suspend fun setDeveloper(on: Boolean) {
         developer.value = on
     }
 
-    override suspend fun setLooksForUpdates(on: Boolean) {
-        looksForUpdates.value = on
-    }
+    override fun looksForUpdates(group: UpdateGroup) = looksFor.map { group in it }.distinctUntilChanged()
+
+    override suspend fun setLooksForUpdates(group: UpdateGroup, on: Boolean) =
+        looksFor.update { if (on) it + group else it - group }
 }
 
 /** The rule for days and hours in a few lines, to compare a real store with. */

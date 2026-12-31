@@ -17,8 +17,9 @@ The app promises its users what is here. Each of these is a promise:
 - **The request is the same on every phone.** The User-Agent is `Janus`, without a version. Android's own names the
   phone and its version, so never leave it out. No language, no cookie, no number, nothing of the watch.
 - **Nothing is left behind**: no cache, no connection that is kept.
-- **It looks only when somebody wants that**: the user each time, or the switch, which is off until the user turns it
-  on. `core:updates` decides that, and nobody else calls `fetch`.
+- **It looks only when somebody wants that**: the user each time, or one of the two switches, which are off until the
+  user turns them on. With both on it is still one request a day. `core:updates` decides that, and nobody else calls
+  `fetch`.
 
 And these keep a bad network from doing harm:
 

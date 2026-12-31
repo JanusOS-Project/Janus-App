@@ -13,6 +13,7 @@ import io.github.troymitchell.janus.model.NewVersion
 import io.github.troymitchell.janus.model.Program
 import io.github.troymitchell.janus.model.Standing
 import io.github.troymitchell.janus.model.Unknown
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchIdentity
 import java.time.Duration
@@ -41,11 +42,13 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveUpdatesTest {
     /** A phone with the app on it, a watch, and the list on the network. */
-    private class World(private val test: TestScope, switch: Boolean = false) {
+    private class World(private val test: TestScope, switches: Set<UpdateGroup> = emptySet()) {
+        constructor(test: TestScope, switch: Boolean) : this(test, if (switch) BOTH else emptySet())
+
         val clock = FakePhoneClock { test.currentTime }
         val source = FakeReleaseSource(releases(jbm = "0.0.3", janusos = "0.0.4", app = "0.0.5"))
         val store = InMemoryUpdateStore()
-        val settings = InMemoryAppSettings(looksForUpdates = switch)
+        val settings = InMemoryAppSettings(looksFor = switches)
         val watch = MutableStateFlow<WatchIdentity?>(watch("0.0.3", "0.0.2"))
         val log = mutableListOf<String>()
         private var process = newProcess()
@@ -83,10 +86,17 @@ class LiveUpdatesTest {
         val state get() = updates.state.value
         fun of(program: Program) = state.programs.getValue(program)
         fun standings() = Program.entries.map { of(it).standing }
+        suspend fun turn(on: Boolean, groups: Set<UpdateGroup> = BOTH) {
+            for (group in groups) settings.setLooksForUpdates(group, on)
+            test.runCurrent()
+        }
+
         suspend fun untold() = updates.untold.first()
         suspend fun unseen() = updates.unseen.first()
 
         companion object {
+            val BOTH = UpdateGroup.entries.toSet()
+
             fun watch(janusos: String, jbm: String?, model: String = WATCH) =
                 WatchIdentity(WatchId("a"), "Janus", model, janusos, null, jbm)
         }
@@ -314,14 +324,13 @@ class LiveUpdatesTest {
         world.pass(Duration.ofDays(30))
         world.open()
         assertEquals("off from the start", 0, world.source.asked)
-        world.settings.setLooksForUpdates(true)
-        runCurrent()
+        world.turn(on = true)
         assertEquals("who turns it on does not wait for a day", 1, world.source.asked)
         world.pass(Duration.ofDays(30))
         assertEquals("no time makes it look", 1, world.source.asked)
         world.open()
         assertEquals(2, world.source.asked)
-        world.settings.setLooksForUpdates(false)
+        world.turn(on = false)
         world.pass(Duration.ofDays(2))
         world.open()
         assertEquals(2, world.source.asked)
@@ -332,21 +341,17 @@ class LiveUpdatesTest {
     @Test
     fun `to turn the switch on looks only if the last look is older than a day`() = runTest {
         val world = World(this)
-        suspend fun turn(on: Boolean) {
-            world.settings.setLooksForUpdates(on)
-            runCurrent()
-        }
         world.look()
         world.pass(Duration.ofHours(23))
-        turn(on = true)
+        world.turn(on = true)
         assertEquals("yesterday's is good enough", 1, world.source.asked)
-        turn(on = false)
+        world.turn(on = false)
         world.pass(Duration.ofHours(2))
-        turn(on = true)
+        world.turn(on = true)
         assertEquals(2, world.source.asked)
         repeat(3) {
-            turn(on = false)
-            turn(on = true)
+            world.turn(on = false)
+            world.turn(on = true)
         }
         assertEquals("a switch that is played with asks once", 2, world.source.asked)
         world.pass(Duration.ofDays(2))
@@ -373,6 +378,32 @@ class LiveUpdatesTest {
             world.updates.watchConnected()
             runCurrent()
             assertEquals(2, world.source.asked)
+        }
+    }
+
+    @Test
+    fun `one switch is enough to look, and one look is for both`() = runTest {
+        for (group in UpdateGroup.entries) {
+            val world = World(this, setOf(group))
+            world.open()
+            assertEquals("$group", 1, world.source.asked)
+            assertEquals("all of the list is read", List(3) { Standing.Behind }, world.standings())
+            world.pass(Duration.ofHours(23))
+            // The other one as well, and no second look for it on the same day
+            world.turn(on = true)
+            world.open()
+            world.updates.watchConnected()
+            runCurrent()
+            assertEquals("$group, and then both", 1, world.source.asked)
+            world.pass(Duration.ofHours(2))
+            world.open()
+            world.updates.watchConnected()
+            runCurrent()
+            assertEquals("a day later there is one for both", 2, world.source.asked)
+            world.turn(on = false, groups = setOf(group))
+            world.pass(Duration.ofDays(2))
+            world.open()
+            assertEquals("the other one is still on", 3, world.source.asked)
         }
     }
 
@@ -506,7 +537,7 @@ class LiveUpdatesTest {
         val world = World(this)
         world.look()
         assertEquals("the switch is off", emptySet<NewVersion>(), world.untold())
-        world.settings.setLooksForUpdates(true)
+        world.turn(on = true)
         assertEquals(all, world.untold())
         world.updates.told(setOf(NewVersion(Program.APP, "0.0.5")))
         assertEquals(all - NewVersion(Program.APP, "0.0.5"), world.untold())
@@ -531,6 +562,19 @@ class LiveUpdatesTest {
         world.source.put(releases(jbm = "0.0.4", janusos = "0.0.4", app = "0.0.5"))
         world.look()
         assertEquals(emptySet<NewVersion>(), world.untold())
+    }
+
+    @Test
+    fun `each switch is for its own versions`() = runTest {
+        val world = World(this)
+        world.look()
+        for (group in UpdateGroup.entries) {
+            world.turn(on = true, groups = setOf(group))
+            assertEquals(all.filter { it.program.group == group }.toSet(), world.untold())
+            assertEquals("the sign in the app is for all", all, world.unseen())
+            world.turn(on = false)
+            assertEquals(emptySet<NewVersion>(), world.untold())
+        }
     }
 
     @Test

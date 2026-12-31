@@ -41,6 +41,7 @@ import io.github.troymitchell.janus.model.ProgramState
 import io.github.troymitchell.janus.model.Release
 import io.github.troymitchell.janus.model.Standing
 import io.github.troymitchell.janus.model.Unknown
+import io.github.troymitchell.janus.model.UpdateGroup
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -360,11 +361,11 @@ class UpdatesTest {
         rule.reach(switch).assertIsOff()
         assertEquals("nobody is asked before", emptyList<String>(), access.asked)
         tap("Look once a day")
-        assertTrue(settings.looksForUpdates.value)
+        assertEquals(UpdateGroup.entries.toSet(), settings.looksFor.value)
         rule.onNode(switch).assertIsOn()
         assertEquals(listOf("allow notifications"), access.asked)
         tap("Look once a day")
-        assertFalse(settings.looksForUpdates.value)
+        assertEquals(emptySet<UpdateGroup>(), settings.looksFor.value)
         assertEquals("not to turn it off", listOf("allow notifications"), access.asked)
     }
 

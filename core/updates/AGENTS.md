@@ -21,9 +21,10 @@ together and what each reason means.
   The number of the one that could not be read is kept, so that the next version of the app is not held by it.
 - `Version` and the install page have to say the same of a watch: `compareVersions` in `lib/manifest.js` of
   Janus-WebOTA. Change both or none.
-- Only `look()` of the user looks whatever the switch says. All else goes through `lookNowAndThen`: the switch, and a
-  day by the clock on the wall. That a look has begun is kept before the request, or an app that ends in the middle
-  would ask at each start.
+- Only `look()` of the user looks whatever the switches say. All else goes through `lookNowAndThen`: one of the
+  switches, and a day by the clock on the wall. There is one list, one look and one day for all of `UpdateGroup`: a
+  second switch never brings a second look. That a look has begun is kept before the request, or an app that ends in
+  the middle would ask at each start.
 - `told` is for a notification and `seen` for the page. What was seen is told too, and never the other way round.
 - Nothing polls and nothing wakes the phone. There is no timer here, and there shall be none.
 - The address of a page comes from here. The list may only choose among the releases of this app, as the user opens it.

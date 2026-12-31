@@ -13,6 +13,7 @@ import io.github.troymitchell.janus.model.ProgramState
 import io.github.troymitchell.janus.model.ReleaseSource
 import io.github.troymitchell.janus.model.Standing
 import io.github.troymitchell.janus.model.Unknown
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.UpdateState
 import io.github.troymitchell.janus.model.UpdateStore
 import io.github.troymitchell.janus.model.Updates
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -69,18 +71,25 @@ class LiveUpdates(
 
     override val state: StateFlow<UpdateState> = shown.asStateFlow()
 
+    /** The groups whose switch is on. */
+    private val wanted: Flow<Set<UpdateGroup>> = UpdateGroup.entries
+        .map { group -> settings.looksForUpdates(group).map { if (it) setOf(group) else emptySet() } }
+        .let { switches -> combine(switches) { on -> on.flatMap { it }.toSet() } }
+
     override val untold: Flow<Set<NewVersion>> =
-        combine(settings.looksForUpdates, shown, own) { wanted, state, own ->
-            if (wanted) state.newVersions() - own.known.told else emptySet()
+        combine(wanted, shown, own) { wanted, state, own ->
+            (state.newVersions() - own.known.told).filter { it.program.group in wanted }.toSet()
         }.distinctUntilChanged()
 
     override val unseen: Flow<Set<NewVersion>> =
         combine(shown, own) { state, own -> state.newVersions() - own.known.seen }.distinctUntilChanged()
 
     init {
-        // What the switch was at the start is no wish of now
-        scope.launch {
-            settings.looksForUpdates.distinctUntilChanged().drop(1).collect { if (it) look(byHand = false) }
+        // What a switch was at the start is no wish of now
+        for (group in UpdateGroup.entries) {
+            scope.launch {
+                settings.looksForUpdates(group).distinctUntilChanged().drop(1).collect { if (it) look(byHand = false) }
+            }
         }
         scope.launch {
             val known = store.load()
@@ -108,7 +117,7 @@ class LiveUpdates(
     fun watchConnected() = lookNowAndThen()
 
     private fun lookNowAndThen() {
-        scope.launch { if (settings.looksForUpdates.first()) look(byHand = false) }
+        scope.launch { if (wanted.first().isNotEmpty()) look(byHand = false) }
     }
 
     private suspend fun look(byHand: Boolean) {

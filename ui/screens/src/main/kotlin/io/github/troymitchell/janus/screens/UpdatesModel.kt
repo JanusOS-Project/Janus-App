@@ -12,6 +12,7 @@ import io.github.troymitchell.janus.model.ProgramState
 import io.github.troymitchell.janus.model.Release
 import io.github.troymitchell.janus.model.Standing
 import io.github.troymitchell.janus.model.Unknown
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.UpdateState
 import io.github.troymitchell.janus.model.Updates
 import java.time.Instant
@@ -34,12 +35,13 @@ internal class UpdatesModel(
     val unseen: StateFlow<Set<NewVersion>> = updates.unseen.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     /** Whether it looks once a day. */
-    val daily: StateFlow<Boolean> = settings.looksForUpdates.stateIn(scope, SharingStarted.Eagerly, false)
+    val daily: StateFlow<Boolean> =
+        settings.looksForUpdates(UpdateGroup.APP).stateIn(scope, SharingStarted.Eagerly, false)
 
     fun look() = updates.look()
 
     fun setDaily(on: Boolean) {
-        scope.launch { settings.setLooksForUpdates(on) }
+        scope.launch { UpdateGroup.entries.forEach { settings.setLooksForUpdates(it, on) } }
     }
 
     fun seen(versions: Set<NewVersion>) {

@@ -12,6 +12,7 @@ import io.github.troymitchell.janus.model.LookState
 import io.github.troymitchell.janus.model.Program
 import io.github.troymitchell.janus.model.Standing
 import io.github.troymitchell.janus.model.Unknown
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.updates.LiveUpdates
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -65,7 +66,7 @@ class GraphTest {
             scope = backgroundScope,
             releases = source,
             store = InMemoryUpdateStore(),
-            settings = InMemoryAppSettings(looksForUpdates = true),
+            settings = InMemoryAppSettings(looksFor = UpdateGroup.entries.toSet()),
             clock = clock,
             app = "0.0.2",
             watch = watch.map { it?.identity },
@@ -122,7 +123,7 @@ class GraphTest {
             val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName
             assertEquals(version, graph.updates.state.value.programs[Program.APP]?.installed)
 
-            graph.settings.setLooksForUpdates(true)
+            graph.settings.setLooksForUpdates(UpdateGroup.APP, true)
             // Closed and opened, until somebody has seen it
             while (source.asked == 0) {
                 visible.value = !visible.value
