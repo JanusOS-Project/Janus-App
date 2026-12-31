@@ -348,6 +348,7 @@ With *remove animations* a new state is simply there, and what goes on without a
 | To a page below and back | It comes from the side over a third of the width, and what it covers shrinks to 94 % | `travel` |
 | A row that opens in its place | What it says comes out from under it and pushes down what is below, while its symbol turns over | `travel`, closing the text fades with `answer` |
 | A sheet | Comes up from below the edge while the page behind it gets darker, by 22 % in light and 45 % in dark. It follows a pull, and the back gesture by getting up to 8 % smaller | `travel` |
+| The dot at a place | Grows out of its middle, and goes back into it | `travel` |
 | The bar under a sheet | Goes down and fades as far as the sheet is open | That of the sheet |
 | The capsule | Comes from above and goes there. A new word fades in and the capsule takes its width | `travel`, the old word fades with `answer` |
 | The drop of a pull | Leaves the capsule with the finger, the harder the further, and the page follows by less than half of that. Let go, it goes back in | `travel` |
@@ -408,7 +409,7 @@ Every one has a role, a state and a value for TalkBack, works with a keyboard, f
 | `GlassButton` | An action that floats over what scrolls or over the sky | Rest, pressed, not to be used | 56 × 56 | [Buttons](#buttons) |
 | `SolidButton` | An action in a card or a sheet, where there is glass or solid ground already | The same | 56 × 56 | [Buttons](#buttons) |
 | `RoundButton` | One step back or on, beside what it changes. Always with a name for TalkBack | Rest, pressed, not to be used | 48 × 48 | [Round button](#round-button) |
-| `GlassBar` | Once, at the lower edge: the places, the one action of the place, the way back | Rest, held, under way, not to be used, without an action, on a page below | 64 high | [Bar](#bar) |
+| `GlassBar` | Once, at the lower edge: the places, the one action of the place, the way back | Rest, held, under way, not to be used, without an action, on a page below, with something to be seen | 64 high | [Bar](#bar) |
 | `StatusCapsule` | Once, at the top of Today: how the watch is, in a word. For five seconds also what has failed, on every page | A word, a battery, under way, needs the user, pulled | 48 high | [Capsule](#capsule) |
 | `SwitchRow` | Something is on or off | Off, on, asked for, not to be used | 56 high, the whole row | [Switch](#switch) |
 | `Slider` | An amount one judges by eye, such as brightness | Rest, held, asked for, not to be used | 48 high | [Slider](#slider) |
@@ -448,7 +449,11 @@ to be used. Below, `BEGIN` in the sky of the first steps.
 
 ### Bar
 
-![The bar in its six states, in light and dark](../ui/glass/src/test/screenshots/control-bar.png)
+A place where something waits to be seen has a dot of 7 dp in ink beside its symbol, and nothing else: no color, no
+number, no movement. It is there for what the user need not do now. What does need them has a card. TalkBack hears it in
+words after the name. The place that has it takes it away once it was seen.
+
+![The bar in its seven states, in light and dark](../ui/glass/src/test/screenshots/control-bar.png)
 
 ### Capsule
 

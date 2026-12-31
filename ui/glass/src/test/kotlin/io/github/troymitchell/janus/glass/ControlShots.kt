@@ -154,7 +154,7 @@ class ControlShots {
     }
 
     @Test
-    fun bar() = both("control-bar", 660, { hold("Activity", 1) }) {
+    fun bar() = both("control-bar", 770, { hold("Activity", 1) }) {
         Rows {
             State("With what there is to do") { GlassBar(Places, 0, {}, action = BarAction("Sync", Symbols.Sync) {}) }
             State("Under a finger") { GlassBar(Places, 0, {}, action = BarAction("Sync", Symbols.Sync) {}) }
@@ -166,6 +166,9 @@ class ControlShots {
             }
             State("There is nothing to do") { GlassBar(Places, 1, {}) }
             State("On a page below") { GlassBar(Places, 2, {}, back = {}) }
+            State("Something new is there") {
+                GlassBar(Places.dropLast(1) + Places.last().copy(mark = "Something new"), 0, {})
+            }
         }
     }
 

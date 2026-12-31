@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -154,6 +156,24 @@ class ControlsTest : Bench() {
                 }
             }
         }
+    }
+
+    @Test
+    fun `a place with something new says so beside its name, and no other does`() {
+        var new by mutableStateOf<String?>("Something new")
+        var chosen by mutableIntStateOf(0)
+        show { GlassBar(places.dropLast(1) + places.last().copy(mark = new), chosen, { chosen = it }) }
+
+        fun state(name: String) =
+            rule.onNodeWithText(name).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+        assertEquals(listOf(null, null, "Something new"), places.map { state(it.name) })
+        rule.onNodeWithText("Watch").assertIsNotSelected().performClick()
+        assertEquals(2, chosen)
+        rule.onNodeWithText("Watch").assertIsSelected()
+        assertEquals("until whoever shows it takes it away", "Something new", state("Watch"))
+        new = null
+        rule.waitForIdle()
+        assertEquals(null, state("Watch"))
     }
 
     @Test

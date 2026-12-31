@@ -80,8 +80,9 @@ import io.github.troymitchell.janus.glass.theme.continuousPath
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/** [mark] with the words for it: something there waits to be seen. A dot shows it, and nothing more is said of it. */
 @Immutable
-data class Place(val name: String, val symbol: ImageVector)
+data class Place(val name: String, val symbol: ImageVector, val mark: String? = null)
 
 /** The one thing to do on a place. [busy] with the words for it: it is under way. */
 @Immutable
@@ -273,17 +274,34 @@ private fun Places(
             Column(
                 Modifier.weight(1f).fillMaxHeight().padding(Inset).clip(Capsule)
                     .selectable(here, enabled = enabled, role = Role.Tab, onClick = { onChoose(index) })
+                    // Beside the name, which a description would replace
+                    .semantics { place.mark?.let { stateDescription = it } }
                     .padding(horizontal = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
             ) {
                 val ink = if (index == under) Janus.colors.ink else Janus.colors.quietOnGlass
-                Symbol(place.symbol, null, color = ink)
+                Symbol(place.symbol, null, Modifier.marked(place.mark != null), color = ink)
                 Text(place.name, style = style, color = ink, align = TextAlign.Center, maxLines = 1)
             }
         }
     }
 }
+
+/** A dot above the end of a symbol, outside of it, so that the two do not grow together. */
+@Composable
+private fun Modifier.marked(on: Boolean): Modifier {
+    val there by animateFloatAsState(if (on) 1f else 0f, Springs.travel(), label = "mark")
+    val ink = Janus.colors.ink
+    return drawBehind {
+        if (there <= 0f) return@drawBehind
+        val out = if (layoutDirection == LayoutDirection.Rtl) -MarkGap.toPx() else size.width + MarkGap.toPx()
+        drawCircle(ink, MarkSize.toPx() / 2 * there, Offset(out, MarkSize.toPx() / 2))
+    }
+}
+
+private val MarkSize = 7.dp
+private val MarkGap = 4.dp
 
 /**
  * As large as the user wants, up to what the longest name has room for. All names have the same
