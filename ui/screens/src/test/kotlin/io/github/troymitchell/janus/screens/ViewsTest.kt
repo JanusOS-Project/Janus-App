@@ -133,6 +133,16 @@ class ViewsTest {
     fun `back leads up step by step`() {
         assertEquals(listOf(Route.TODAY), routes(null, Route.TODAY, null))
         assertEquals(listOf(Route.TODAY, Route.WATCH, Route.SETTINGS), routes(null, Route.WATCH, Route.SETTINGS))
+        // The page about newer versions leads back to where one came from
+        assertEquals(listOf(Route.TODAY, Route.WATCH, Route.UPDATES), routes(null, Route.WATCH, Route.UPDATES))
+        assertEquals(
+            listOf(Route.TODAY, Route.WATCH, Route.ABOUT, Route.WATCH_UPDATES),
+            routes(null, Route.WATCH, Route.WATCH_UPDATES),
+        )
+        assertEquals(
+            listOf(Route.WELCOME, Route.APP, Route.UPDATES),
+            routes(PairingView.Welcome(), Route.TODAY, Route.UPDATES),
+        )
         assertEquals(listOf(Route.WELCOME), routes(PairingView.Welcome(), Route.TODAY, null))
         assertEquals(listOf(Route.WELCOME, Route.FIND), routes(PairingView.Find, Route.TODAY, null))
         assertEquals(

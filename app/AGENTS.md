@@ -12,7 +12,7 @@ and what there is has its own small class.
 | `Ringer.kt`, `AndroidAlarm.kt` | Find my phone: may it make a sound, and the sound |
 | `Receivers.kt` | After a restart of the phone or an update; the buttons in notifications |
 | `MainActivity.kt` | The window for `JanusApp` of `ui:screens`, or for the demo mode |
-| `BluetoothQuestions.kt`, `ActivityDialogs.kt` | Permissions, system dialogs and the system's pages for the app, over the open activity. The first is the `BluetoothAccess` of the screens, and has their `MusicAccess` |
+| `BluetoothQuestions.kt`, `ActivityDialogs.kt` | Permissions, system dialogs and the system's pages for the app, over the open activity. The first is the `BluetoothAccess` of the screens, and has their `MusicAccess` and their `PageAccess`, which opens a browser |
 | `AndroidPhoneClock.kt` | The time and the zone, and the word of the system that one was changed |
 | `AndroidPhoneLanguage.kt` | The system's first language, not this app's own, and the word that it was changed |
 | `Broadcasts.kt` | Such a word of the system, as a flow |
@@ -25,6 +25,7 @@ and what there is has its own small class.
   takes out what only a debugger reads: to read a crash inside the engine, take the library's own file.
 - What may lead to a look for newer versions without a word of the user is in `attend` of `Graph.kt`: the app is
   opened, and a watch is connected. Never add a job, an alarm or a timer for it.
+- The app opens a page on the web only in a browser, and only at a tap. It never loads one itself.
 - The service holds no connection. It keeps the process alive for the one in `core:watch`.
 - A permission is a decision for the user: `permissions.txt` has the whole list of both variants, and
   `ManifestTest` compares it. `INTERNET` is there for [one request](../platform/updates/AGENTS.md) and only to look:

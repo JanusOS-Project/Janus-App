@@ -482,7 +482,7 @@ flowchart LR
     P -->|ReleaseSource| U["core:updates"]
     U <-->|UpdateStore| S["platform:storage"]
     W["the known watch"] -->|its two versions| U
-    U -->|Updates| screens["ui:screens, notification"]
+    U -->|Updates| screens["ui:screens"]
 ```
 
 | Part | Does | Knows nothing of |
@@ -490,7 +490,8 @@ flowchart LR
 | `platform:updates` | One request to one address, with limits. The only network code of the app | What is in the answer |
 | `core:updates` | Reads the list, compares, decides when to look and what is still to be told and to be seen | Android, the network |
 | `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told and seen, and the switch | |
-| `app` | Says when the user opens the app, and when a watch is connected | |
+| `app` | Says when the user opens the app, and when a watch is connected. Opens the browser | |
+| `ui:screens` | The page [Updates](design.md#screens), the sign that leads there, and the switch | When it looks by itself |
 
 **The list** is the one that the install page goes by, `firmware/index.json` of Janus-WebOTA: every release of JanusOS
 and of the boot manager, for which watches it has a package, and the newest release of this app. The watch is found in
@@ -548,6 +549,10 @@ of which the borrower does nothing.
   not come back is without the watch no longer than that. To go to the page again begins the time anew.
 - **The time is over by the clock on the wall or by that of the process**, whichever comes first. The second stands
   still while the phone sleeps, and the first can be put back.
+- **First the browser, then the loan.** The page of the app says what will happen, and lets go of the watch only once a
+  browser has opened the other page. Without a browser nothing happens to the watch. On a phone only few browsers can
+  use Bluetooth, so Chrome is asked first, and then whatever the user has for web pages. Whoever sends the address to a
+  computer needs the watch there, and it is let go of too.
 - **What the user wants meanwhile counts**, such as to disconnect or to unpair, and so does a program from the developer
   options. The other way round nothing is lent while such a program is on its way: it would be cut off.
 

@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.withStarted
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import io.github.troymitchell.janus.glass.control.GlassBar
@@ -72,13 +73,16 @@ import io.github.troymitchell.janus.glass.theme.Springs
 import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.AppSettings
+import io.github.troymitchell.janus.model.BrowserLoan
 import io.github.troymitchell.janus.model.FirmwareRunner
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
+import io.github.troymitchell.janus.model.Updates
 import io.github.troymitchell.janus.model.WatchCenter
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.Duration
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -90,7 +94,9 @@ import kotlinx.coroutines.launch
  * The whole interface. It fills the window, edge to edge, and brings its own theme.
  *
  * [center] must know already whether there is a watch: no watch at the first look is the first
- * start, and shows the welcome. [now] is the clock of the phone, for tests to stop.
+ * start, and shows the welcome. [updatesWanted]: whoever opens the app wants the page about newer versions. It is
+ * opened as soon as there is a way back from it, and then [onUpdatesOpened] is called, once. [now] is the clock of the
+ * phone, for tests to stop.
  */
 @Composable
 fun JanusApp(
@@ -98,10 +104,28 @@ fun JanusApp(
     history: ActivityHistory,
     settings: AppSettings,
     firmware: FirmwareRunner,
+    updates: Updates,
+    browser: BrowserLoan,
     access: BluetoothAccess,
     modifier: Modifier = Modifier,
+    updatesWanted: Boolean = false,
+    onUpdatesOpened: () -> Unit = {},
     now: () -> ZonedDateTime = ZonedDateTime::now,
-) = JanusTheme { JanusContent(center, history, settings, firmware, access, modifier, now) }
+) = JanusTheme {
+    JanusContent(
+        center,
+        history,
+        settings,
+        firmware,
+        updates,
+        browser,
+        access,
+        modifier,
+        updatesWanted,
+        onUpdatesOpened,
+        now,
+    )
+}
 
 /** The interface inside a theme that a test has chosen. */
 @Composable
@@ -110,12 +134,16 @@ internal fun JanusContent(
     history: ActivityHistory,
     settings: AppSettings,
     firmware: FirmwareRunner,
+    updates: Updates,
+    browser: BrowserLoan,
     access: BluetoothAccess,
     modifier: Modifier = Modifier,
+    updatesWanted: Boolean = false,
+    onUpdatesOpened: () -> Unit = {},
     now: () -> ZonedDateTime,
 ) {
     val time by minutes(now)
-    val model = viewModel { JanusModel(center, history, settings, firmware, now) }
+    val model = viewModel { JanusModel(center, history, settings, firmware, updates, browser, now) }
     LaunchedEffect(time.toLocalDate()) { model.today.value = time.toLocalDate() }
 
     val pairing by model.pairing.view.collectAsStateWithLifecycle()
@@ -133,6 +161,14 @@ internal fun JanusContent(
         place = Route.TODAY
         detail = null
     }
+    // After the one above, which would take the page away again
+    val opens = updatesWanted && (home || pairing is PairingView.Welcome)
+    LaunchedEffect(opens) {
+        if (!opens) return@LaunchedEffect
+        if (home) place = Route.WATCH
+        detail = Route.UPDATES
+        onUpdatesOpened()
+    }
     val leaves = !home && pairing is PairingView.Welcome && detail != null
 
     val sheets = remember { SheetHost() }
@@ -148,6 +184,7 @@ internal fun JanusContent(
         Actions(
             sync = model.watch::sync,
             connect = model.watch::connect,
+            takeBack = model.updates::takeBack,
             pairAgain = { center.watch.value?.identity?.let { model.pairing.pair(it.id, it.name) } },
             allow = { scope.launch { if (access.allow() == BluetoothAccess.Answer.NOT_ASKED) access.openSettings() } },
             turnOn = { scope.launch { access.turnOn() } },
@@ -286,7 +323,9 @@ private fun Screen(
             model.pairing.begin(access)
         }, access::openSettings) { onDetail(Route.APP) }
 
-        Route.APP -> AppScreen(access::openNotifications, access.openLanguage, onDetail)
+        Route.APP -> AppScreen(news(model), access::openNotifications, access.openLanguage, onDetail)
+
+        Route.UPDATES, Route.WATCH_UPDATES -> Updates(model, access, today, formats, actions)
 
         Route.DEVELOPER -> {
             val on by model.firmware.developer.collectAsStateWithLifecycle()
@@ -356,6 +395,7 @@ private fun Screen(
                         actions,
                         onDetail,
                         music,
+                        news(model),
                         access::openNotifications,
                         access.openLanguage,
                         model.watch::forget,
@@ -367,10 +407,58 @@ private fun Screen(
                     SettingsScreen(watch.settings, wishes, condition.connected, formats, model.watch::change)
                 }
 
-                else -> AboutScreen(watch, today, formats)
+                else -> AboutScreen(watch, today, formats, news(model)) { onDetail(Route.WATCH_UPDATES) }
             }
         }
     }
+}
+
+/** Whether there is something newer that the user has not seen. */
+@Composable
+private fun news(model: JanusModel): Boolean {
+    val unseen by model.updates.unseen.collectAsStateWithLifecycle()
+    return unseen.isNotEmpty()
+}
+
+/** The page about newer versions. What it shows is seen, as long as somebody looks at it. */
+@Composable
+private fun Updates(
+    model: JanusModel,
+    access: BluetoothAccess,
+    today: LocalDate,
+    formats: Formats,
+    actions: Actions,
+) {
+    val state by model.updates.state.collectAsStateWithLifecycle()
+    val daily by model.updates.daily.collectAsStateWithLifecycle()
+    val watch by model.center.watch.collectAsStateWithLifecycle()
+    val radio by model.center.radio.collectAsStateWithLifecycle()
+    val unseen by model.updates.unseen.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(unseen, lifecycle) {
+        if (unseen.isNotEmpty()) lifecycle.withStarted { model.updates.seen(unseen) }
+    }
+    val pages = access.pages
+    UpdatesScreen(
+        state,
+        daily,
+        watch?.let { condition(radio, it) },
+        today,
+        formats,
+        remember(model, access) {
+            UpdatesActions(
+                look = model.updates::look,
+                daily = {
+                    model.updates.setDaily(it)
+                    // Only now it is plain what for
+                    if (it) access.allowNotifications()
+                },
+                lend = model.updates::lend,
+                pages = pages,
+            )
+        },
+        actions,
+    )
 }
 
 /** The page with what only an activity has: the way to a file. */
@@ -399,8 +487,9 @@ private fun Firmware(
     )
 }
 
+/** [value], or the last one that there was: what leaves the screen still shows what it did. */
 @Composable
-private fun <T : Any> kept(value: T?): T? {
+internal fun <T : Any> kept(value: T?): T? {
     var last by remember { mutableStateOf(value) }
     if (value != null) last = value
     return value ?: last
@@ -449,11 +538,16 @@ private fun BoxScope.WayBack(
     )
 }
 
+/** [news]: there is something newer to see. The way to it is on the last one. */
 @Composable
-private fun places() = listOf(
+private fun places(news: Boolean = false) = listOf(
     Place(stringResource(R.string.place_today), Symbols.Today),
     Place(stringResource(R.string.place_activity), Symbols.Activity),
-    Place(stringResource(R.string.place_watch), Symbols.Watch),
+    Place(
+        stringResource(R.string.place_watch),
+        Symbols.Watch,
+        mark = if (news) stringResource(R.string.updates_sign) else null,
+    ),
 )
 
 /** The glass above the pages: how the watch is, and what the thumb needs. */
@@ -518,7 +612,7 @@ private fun BoxScope.Floating(
     }
 
     GlassBar(
-        places(),
+        places(news(model)),
         Places.indexOf(place),
         { onPlace(Places[it]) },
         modifier.then(

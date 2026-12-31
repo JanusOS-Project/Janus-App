@@ -548,11 +548,13 @@ flowchart LR
     Today <--> Activity
     Today <--> Watch
     Watch --> Settings
-    Watch --> About["About this watch"]
+    Watch --> About["About this watch"] --> Updates
+    Watch --> Updates
     Watch --> Music["Music on your watch"]
     Watch --> Privacy
     Watch --> Licences
     Watch --> Developer["Developer options"]
+    App --> Updates
     App --> Privacy
     App --> Licences
     App --> Developer
@@ -593,7 +595,7 @@ it. Below are two groups, and their headings say whose the thing is that one cha
 | Group | Rows |
 | --- | --- |
 | Watch | Settings, About this watch |
-| This app | Stay connected, Music on your watch, Notifications, Language, Version, Privacy, Licences, Developer options |
+| This app | Stay connected, Music on your watch, Notifications, Language, Version, Updates, Privacy, Licences, Developer options |
 
 Last and apart, without a heading: unpair.
 
@@ -607,10 +609,11 @@ Last and apart, without a heading: unpair.
   While that one is away the row steps back like the settings, without a value.
 - What only some watches have is not mentioned before the watch has said that it has it. It is simply not there, on
   no page and in no notification: no row that cannot be used, no line that something is missing or how much, no hint
-  at an update. What the watch said last also counts while it is away. The one page that asks for an update is for a
-  watch and an app that do not understand each other at all.
-- About this watch has what the watch says of itself. What is about the app is in the app's group:
-  its version in the row, its privacy and its licences on a page each.
+  that an update would bring it. What the watch said last also counts while it is away. *Updates* is there for every
+  watch and says the same of each: which version is newer, and what its release says of itself.
+- About this watch has what the watch says of itself, with the versions of JanusOS and of the setup helper. A watch
+  that does not say the second has no row for it, and *Updates* says why. What is about the app is in the app's group:
+  its version in the row, its updates, its privacy and its licences on a page each.
 
 **Settings.** What this watch lets one change, in groups: the screen, time and language, peace and quiet, the
 reminder to get up, you and your watch. If the connection goes while the page is open, the last known values
@@ -650,8 +653,31 @@ button is what to do if Android does not let the switch be turned on, with the w
 settings. That it is not allowed yet nobody needs to be told beside such a button. When it is allowed, the
 line, the button and the help are gone, and the row *Access* leads to Android.
 
-**Privacy.** A row for each promise, closed: where the data is, what is kept, what plays, how it is deleted. The
-one about what plays is there only for a watch that takes music.
+**Updates.** Whether there is something newer, in three groups that look alike: this app, JanusOS, the setup helper with
+one sentence of what it is. Each has the version there is, one sentence, and a button only where there is something to
+do.
+
+| The sentence | When | Button |
+| --- | --- | --- |
+| Which version is newer, and of which day. What is new is in a row that opens | There is one | *Open the download page* for the app, *Update the watch* for the others |
+| *This is the newest version.* | Only if it was compared | |
+| Why nobody can tell, and what helps: look first, look again, update the app first, pair a watch | Else | *Look on the setup web page* where that page knows more, and for an app that cannot read the list its download page |
+
+- Below them stands the day all of it is from, and why the last look brought nothing. What was read before stays, with
+  its day. While it looks the button says so and waits, and nothing else on the page moves.
+- *Look now* is always there. One button of the page stands out: the first that makes something newer, or else this one.
+- *Look once a day* is off at first. Its second line is the promise: it reads one public list and sends nothing. As it
+  is turned on Android asks whether the app may notify, if it has not asked yet.
+- The app installs nothing. The way to the page that does is a sheet that says step by step what will happen: the watch
+  disconnects, the browser opens and has to be Chrome on a phone, what to choose there, and how to come back. Then one
+  button, and below it the address for a computer, which can be shared. The page of the app needs no such sheet.
+- While the browser has the watch, a card says so with *Connect again*: on Today, on the watch's page, and at the top of
+  this one, where whoever comes back finds it.
+- Something newer that the user has not seen is a dot at the last place of the [bar](#bar), and *New version* in the
+  row that leads here. Both are gone once this page was open.
+
+**Privacy.** A row for each promise, closed: where the data is, when the app uses the network, what is kept, what plays,
+how it is deleted. The one about what plays is there only for a watch that takes music.
 
 **Licences.** What the app is made of, a row each with the name of its licence: Janus and its typeface, then
 the libraries. A row leads to a page that says who made it, for those two with a sentence in the
@@ -660,8 +686,9 @@ counts. The texts were broken into lines for a terminal. Here they are paragraph
 that they can be read at 200 % too. The way back leads to the list.
 
 **About this app.** What of the app's group does not need a watch, on a page of its own: notifications, language,
-version, privacy, licences, developer options. The way there is a quiet link on the first page, below everything
-else. On a small phone the two figures of that page stand lower, so that all of its text has room above the link.
+version, updates, privacy, licences, developer options. The way there is a quiet link on the first page, below
+everything else. On a small phone the two figures of that page stand lower, so that all of its text has room above the
+link.
 
 **Developer options.** The last row of the app's group, for whoever makes the watch's software. Its page has one
 switch, off at first, with one sentence that says who it is for and nothing of what is behind it. While it is off

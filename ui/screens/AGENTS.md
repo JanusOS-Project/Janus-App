@@ -2,7 +2,7 @@
 
 The screens, the way between them, and every text of the app. It sees `core:model` and
 `ui:glass`, never the protocol, Bluetooth or the database. The app calls one function,
-`JanusApp`, and implements `BluetoothAccess`, with the `MusicAccess` in it.
+`JanusApp`, and implements `BluetoothAccess`, with the `MusicAccess` and the `PageAccess` in it.
 
 | File | Owns |
 | --- | --- |
@@ -16,11 +16,12 @@ The screens, the way between them, and every text of the app. It sees `core:mode
 | `SettingsScreen.kt`, `AboutScreen.kt` | The pages behind the watch: its settings, about it, privacy, licences |
 | `DeveloperScreens.kt`, `FirmwareModel.kt`, `FilePicker.kt` | Developer options, and a program for the watch's RAM: the page, its steps, the file |
 | `MusicScreen.kt` | Music on the watch: what it is, the access it needs, the way to give it |
+| `UpdatesScreen.kt`, `UpdatesModel.kt` | Whether something newer is there, a sentence for every answer, and the way to the page that installs it |
 | `PairingScreens.kt`, `PairFigure.kt` | The pages before there is a watch, on their `Stage` |
 | `Licences.kt` | What the app is made of and the texts of the licences, from `src/main/assets/licences` |
 | `RingScreen.kt` | The phone that is looked for |
 | `WatchFigure.kt` | The watch as a drawing, with the user's own day on it |
-| `BluetoothAccess.kt` | What only an activity can ask the system for |
+| `BluetoothAccess.kt`, `PageAccess.kt` | What only an activity can ask the system for, and the way to a page on the web |
 
 All of it is one package with one set of rules. A screen is one or two files, and none has rules that the others
 do not, but for those of the pages before a watch, below.
@@ -35,7 +36,12 @@ do not, but for those of the pages before a watch, below.
   setting is there if the watch has sent a value for it.
 - What the watch does not have is hidden, and nothing tells that: no line, no number, no hint that it is older or
   that an update would bring something. `HiddenTest` reads every screen for it, and has the words. The one
-  exception is a watch whose major version the app does not speak.
+  exception is a watch whose major version the app does not speak. The page *Updates* may say that a version is newer,
+  to every watch alike, and never what this watch would have after it.
+- `partView` in `UpdatesModel.kt` has the sentence for every `Standing`. Only `Standing.Newest` may say that
+  something is the newest. A reason why nobody knows has its own words, without a code, and says what helps.
+- A page that needs the watch is opened by the sheet in `UpdatesScreen.kt`, which says first what will happen. The
+  watch is let go of after a browser was there, never before.
 - While the developer options are off, only their own page tells of them. `HiddenTest` has the words for that too.
   A new one gets its row behind the switch, and its words into the test.
 - The display of the pages keeps an open page as it was first made. What changes meanwhile,
@@ -57,7 +63,8 @@ do not, but for those of the pages before a watch, below.
   this Android never has is absent, and no text speaks of it.
 - A page is for one thing and says it in one sentence. The rest is in a `FoldRow`, closed. What is as it should be
   is not mentioned.
-- Each sentence on the privacy page is a promise, and so is what the page about music says of notifications.
+- Each sentence on the privacy page is a promise, and so are what the page about music says of notifications and the
+  line below *Look once a day*.
   What the app keeps, and the libraries of a release on the licences page, change together with their texts.
   Software that is inside a library has an entry of its own in `list.json`, with `within` for the library.
 - Texts are in `values` and `values-zh`, short, and as a person would say them. A new one

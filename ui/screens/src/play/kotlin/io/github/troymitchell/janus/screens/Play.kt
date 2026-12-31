@@ -4,6 +4,7 @@ package io.github.troymitchell.janus.screens
 import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.Battery
+import io.github.troymitchell.janus.model.BrowserLoan
 import io.github.troymitchell.janus.model.Charge
 import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.DaySteps
@@ -87,7 +88,9 @@ internal fun plain(settings: WatchSettings) = settings.copy(
 )
 
 /** A center a test drives by hand. What is asked of it is written down, and answered with [answer]. */
-internal class PlayCenter(watch: WatchSnapshot? = null, radio: RadioState = RadioState.READY) : WatchCenter {
+internal class PlayCenter(watch: WatchSnapshot? = null, radio: RadioState = RadioState.READY) :
+    WatchCenter,
+    BrowserLoan {
     override val radio = MutableStateFlow(radio)
     override val watch = MutableStateFlow(watch)
     override val ringUntil = MutableStateFlow<Instant?>(null)
@@ -123,6 +126,16 @@ internal class PlayCenter(watch: WatchSnapshot? = null, radio: RadioState = Radi
 
     override fun keepConnected(on: Boolean) {
         asked += "keep $on"
+    }
+
+    override fun lend() {
+        asked += "lend"
+        if (watch.value?.link != LinkState.Off) watch.update { it?.copy(link = LinkState.WithBrowser) }
+    }
+
+    override fun takeBack() {
+        asked += "take back"
+        watch.update { it?.copy(link = Connected.link) }
     }
 
     /** The watch says so meanwhile, as a real one does. */
@@ -216,6 +229,24 @@ internal class PlayAccess(
     override val openLanguage: (() -> Unit)? = if (languages) ({ asked += "language" }) else null
 
     override val music = PlayMusic()
+
+    override fun allowNotifications() {
+        asked += "allow notifications"
+    }
+
+    /** There is a browser on this phone. */
+    var browser = true
+
+    override val pages = object : PageAccess {
+        override fun open(page: String, bluetooth: Boolean): Boolean {
+            asked += "open $page" + if (bluetooth) " with Bluetooth" else ""
+            return browser
+        }
+
+        override fun share(page: String) {
+            asked += "share $page"
+        }
+    }
 
     /** The user has not decided yet. */
     inner class PlayMusic : MusicAccess {

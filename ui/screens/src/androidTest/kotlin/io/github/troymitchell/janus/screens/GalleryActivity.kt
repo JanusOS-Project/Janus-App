@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import io.github.troymitchell.janus.fakes.InMemoryAppSettings
 import io.github.troymitchell.janus.fakes.PlayFirmware
+import io.github.troymitchell.janus.fakes.PlayUpdates
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Outcome
@@ -66,7 +67,15 @@ class GalleryActivity : ComponentActivity() {
                 center.found.value += FoundWatch(WatchId("2"), "HK10 Pro Max+", -66, false)
                 center.found.value += FoundWatch(WatchId("3"), "Janus 4F2A", -79, true)
             }
-            JanusApp(center, PlayHistory(today = now), InMemoryAppSettings(), PlayFirmware(), PlayAccess())
+            JanusApp(
+                center,
+                PlayHistory(today = now),
+                InMemoryAppSettings(),
+                PlayFirmware(),
+                PlayUpdates(),
+                center,
+                PlayAccess(),
+            )
         }
     }
 

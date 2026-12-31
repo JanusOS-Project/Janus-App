@@ -21,7 +21,11 @@ internal enum class Route {
     WATCH,
     SETTINGS,
     ABOUT,
+
+    /** The same page as [UPDATES], for who comes from [ABOUT]. */
+    WATCH_UPDATES,
     MUSIC,
+    UPDATES,
     PRIVACY,
     LICENCES,
 
@@ -43,6 +47,7 @@ internal val Route.above: Route?
     get() = when (this) {
         Route.LICENCE -> Route.LICENCES
         Route.FIRMWARE -> Route.DEVELOPER
+        Route.WATCH_UPDATES -> Route.ABOUT
         else -> null
     }
 

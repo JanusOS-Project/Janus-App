@@ -16,11 +16,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import io.github.troymitchell.janus.bluetooth.AndroidRadio
 import io.github.troymitchell.janus.media.AndroidPhoneMedia
 import io.github.troymitchell.janus.screens.BluetoothAccess
 import io.github.troymitchell.janus.screens.BluetoothAccess.Answer
 import io.github.troymitchell.janus.screens.MusicAccess
+import io.github.troymitchell.janus.screens.PageAccess
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -110,20 +112,36 @@ internal class BluetoothQuestions(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::openSettings else null
     }
 
+    override val pages = object : PageAccess {
+        override fun open(page: String, bluetooth: Boolean): Boolean {
+            val view = Intent(Intent.ACTION_VIEW, page.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+                // Not on top of this app: the way back is the list of recent apps
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // Whatever the user has for pages otherwise, this one of them surely finds the watch
+            return (bluetooth && start(Intent(view).setPackage(CHROME))) || start(view)
+        }
+
+        override fun share(page: String) {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, page)
+            start(Intent.createChooser(send, null))
+        }
+    }
+
     /** Android does not promise that every phone has one of [pages]. That of the whole app leads on from there. */
     private fun open(vararg pages: Intent) {
-        for (page in pages) {
-            try {
-                return activity.startActivity(page)
-            } catch (_: ActivityNotFoundException) {
-                // The next one
-            }
-        }
-        openSettings()
+        if (pages.none(::start)) openSettings()
+    }
+
+    /** Whether there was something for it. Which apps there are nobody needs to ask before. */
+    private fun start(page: Intent) = try {
+        activity.startActivity(page)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
 
     /** For the state of the connection and for the way to stop the ringing. Nothing depends on it. */
-    fun allowNotifications() {
+    override fun allowNotifications() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !has(Manifest.permission.POST_NOTIFICATIONS)) {
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -134,6 +152,7 @@ internal class BluetoothQuestions(
 
     internal companion object {
         private const val REFUSED = "refused"
+        private const val CHROME = "com.android.chrome"
 
         /** Nobody reads a question and answers it in less. */
         private val READ = 1.seconds

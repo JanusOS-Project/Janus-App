@@ -29,6 +29,8 @@ import io.github.troymitchell.janus.model.Problem
 internal class Actions(
     val sync: () -> Unit,
     val connect: (Boolean) -> Unit,
+    /** The browser needs the watch no more. */
+    val takeBack: () -> Unit,
     /** Pair with the known watch again. */
     val pairAgain: () -> Unit,
     val allow: () -> Unit,
@@ -65,6 +67,13 @@ internal fun Notice(condition: Condition, actions: Actions, modifier: Modifier =
             text = stringResource(R.string.link_off_text)
         }
 
+        Condition.WithBrowser -> {
+            symbol = Symbols.Off
+            title = stringResource(R.string.link_with_browser_title)
+            text = stringResource(R.string.link_with_browser_text)
+            button = R.string.link_take_back to actions.takeBack
+        }
+
         is Condition.Blocked -> {
             symbol =
                 if (condition.problem == Problem.APP_TOO_OLD || condition.problem == Problem.WATCH_TOO_OLD) {
@@ -94,7 +103,7 @@ internal fun Notice(condition: Condition, actions: Actions, modifier: Modifier =
                 null,
                 Modifier.padding(top = 1.dp),
                 24.dp,
-                if (condition == Condition.Off) Janus.colors.ink else Janus.colors.warning,
+                if (condition.warns) Janus.colors.warning else Janus.colors.ink,
             )
             Column(verticalArrangement = Arrangement.spacedBy(Space.hair)) {
                 Text(title, style = Janus.type.headline)
@@ -157,8 +166,7 @@ internal fun status(condition: Condition, battery: Battery?, formats: Formats): 
         battery = shown?.percent,
         batteryText = shown?.let { formats.percent(it.percent) },
         charging = shown?.charge == Charge.CHARGING,
-        // What the user has done is nothing to be warned of
-        alert = condition.needsUser && condition != Condition.Off && condition != Condition.WithBrowser,
+        alert = condition.warns,
         busy = condition == Condition.Syncing,
     )
 }

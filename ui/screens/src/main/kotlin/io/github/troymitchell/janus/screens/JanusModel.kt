@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.AppSettings
+import io.github.troymitchell.janus.model.BrowserLoan
 import io.github.troymitchell.janus.model.FirmwareRunner
 import io.github.troymitchell.janus.model.HourSteps
+import io.github.troymitchell.janus.model.Updates
 import io.github.troymitchell.janus.model.WatchCenter
 import java.time.ZonedDateTime
 import java.time.temporal.WeekFields
@@ -27,6 +29,8 @@ internal class JanusModel(
     history: ActivityHistory,
     settings: AppSettings,
     runner: FirmwareRunner,
+    updates: Updates,
+    browser: BrowserLoan,
     now: () -> ZonedDateTime,
 ) : ViewModel() {
     /** The day on the phone. The interface moves it on at midnight. */
@@ -35,6 +39,7 @@ internal class JanusModel(
     val pairing = PairingModel(center, viewModelScope)
     val watch = WatchModel(center, viewModelScope)
     val firmware = FirmwareModel(settings, runner, viewModelScope) { now().toInstant() }
+    val updates = UpdatesModel(updates, browser, settings, viewModelScope)
     val activity = ActivityModel(history, today, { WeekFields.of(Locale.getDefault()).firstDayOfWeek }, viewModelScope)
 
     /** The hours of the day the watch shows. */

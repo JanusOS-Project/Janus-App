@@ -43,6 +43,8 @@ internal fun WatchScreen(
     onDetail: (Route) -> Unit,
     /** Whether the app may see what plays. */
     music: Boolean,
+    /** Something is newer, and the user has not seen it yet. */
+    news: Boolean,
     onNotifications: () -> Unit,
     onLanguage: (() -> Unit)?,
     onUnpair: () -> Unit,
@@ -92,7 +94,7 @@ internal fun WatchScreen(
                 }
                 LinkRow(stringResource(R.string.watch_about), { onDetail(Route.ABOUT) })
             }
-            ThisApp(onNotifications, onLanguage, onDetail, title = stringResource(R.string.this_app)) {
+            ThisApp(onNotifications, onLanguage, onDetail, news, title = stringResource(R.string.this_app)) {
                 SwitchRow(
                     stringResource(R.string.watch_keep),
                     condition != Condition.Off,

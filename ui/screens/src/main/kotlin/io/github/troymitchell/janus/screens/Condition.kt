@@ -41,6 +41,9 @@ internal sealed interface Condition {
     val needsUser: Boolean
         get() = this is NotAllowed || this is BluetoothOff || this is Off || this is WithBrowser || this is Blocked
 
+    /** Something is wrong. What the user has done themselves is not. */
+    val warns: Boolean get() = needsUser && this !is Off && this !is WithBrowser
+
     /** The watch hears what one asks of it. */
     val connected: Boolean get() = this is Connected || this is Syncing
 }

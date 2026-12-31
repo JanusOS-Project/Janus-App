@@ -23,6 +23,7 @@ import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import io.github.troymitchell.janus.fakes.InMemoryAppSettings
 import io.github.troymitchell.janus.fakes.PlayFirmware
+import io.github.troymitchell.janus.fakes.PlayUpdates
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.theme.JanusTheme
 import io.github.troymitchell.janus.model.FirmwareEnd
@@ -68,7 +69,7 @@ class DeveloperTest {
             }
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
                 JanusTheme(false, GlassQuality.SOLID, motion = true) {
-                    JanusContent(center, PlayHistory(), settings, firmware, access) { Now }
+                    JanusContent(center, PlayHistory(), settings, firmware, PlayUpdates(), center, access) { Now }
                 }
             }
         }

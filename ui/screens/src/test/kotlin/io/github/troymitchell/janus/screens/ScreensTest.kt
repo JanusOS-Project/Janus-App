@@ -51,6 +51,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.test.core.app.ApplicationProvider
 import io.github.troymitchell.janus.fakes.InMemoryAppSettings
 import io.github.troymitchell.janus.fakes.PlayFirmware
+import io.github.troymitchell.janus.fakes.PlayUpdates
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.theme.JanusTheme
 import io.github.troymitchell.janus.model.Ability
@@ -96,6 +97,7 @@ class ScreensTest {
     private var access = PlayAccess()
     private val settings = InMemoryAppSettings()
     private val firmware = PlayFirmware()
+    private val updates = PlayUpdates()
     private val back = DirectNavigationEventInput()
     private lateinit var view: View
 
@@ -113,7 +115,7 @@ class ScreensTest {
         }
         view = LocalView.current
         JanusTheme(dark, GlassQuality.LENS, motion = true) {
-            JanusContent(center, history, settings, firmware, access) { now }
+            JanusContent(center, history, settings, firmware, updates, center, access) { now }
         }
     }
 
@@ -193,6 +195,7 @@ class ScreensTest {
             "Settings" to "Brightness",
             "About this watch" to "Serial number",
             "Music on your watch" to "Allow in Android's settings",
+            "Updates" to "Look now",
             "Privacy" to "What is kept",
             "Licences" to "Instrument Sans",
         )
@@ -244,6 +247,7 @@ class ScreensTest {
             hasText("Notifications"),
             hasText("Language"),
             hasText("Version") and hasText("1.2.3"),
+            hasText("Updates"),
             hasText("Privacy"),
             hasText("Licences"),
             hasText("Developer options"),
@@ -786,6 +790,11 @@ class ScreensTest {
         rule.onNodeWithText("Disconnected by you").assertIsDisplayed()
         rule.onNodeWithContentDescription("Connect").performClick()
         assertEquals("keep true", center.asked.last())
+
+        rule.runOnIdle { center.watch.value = Connected.copy(link = LinkState.WithBrowser) }
+        rule.waitForIdle()
+        tap("Connect again")
+        assertEquals("the user's own setting is not touched", "take back", center.asked.last())
 
         rule.runOnIdle { center.radio.value = RadioState.OFF }
         rule.waitForIdle()

@@ -73,6 +73,9 @@ internal class Formats(private val locale: Locale, private val hours24: Boolean,
 
     fun shortDay(day: LocalDate): String = pattern("MMMd").format(day)
 
+    /** "Dec 14, 2026": for a day that may be long ago. */
+    fun date(day: LocalDate): String = pattern("yMMMd").format(day)
+
     fun month(day: LocalDate): String = pattern("yyyyMMMM").format(day)
 
     /** "Dec 14 – 20", with the month once if it is the same. */
