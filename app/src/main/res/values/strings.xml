@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- A name here replaces the same name in another module. The prefixes status_ and phone_ring_ are
+<!-- A name here replaces the same name in another module. The prefixes status_, phone_ring_ and new_version_ are
      used nowhere else -->
 <resources>
     <string name="app_name" translatable="false">Janus</string>
@@ -12,6 +12,7 @@
     <string name="status_connecting">Connecting</string>
     <string name="status_searching">Not nearby. It connects by itself</string>
     <string name="status_lent">Loading a program on the watch</string>
+    <string name="status_with_browser">With the browser</string>
     <string name="status_blocked">Needs you. Tap to see why</string>
     <string name="status_bluetooth_off">Bluetooth is off</string>
     <!-- "Connected, battery 80%" -->
@@ -19,6 +20,8 @@
     <string name="status_disconnect">Disconnect</string>
     <!-- In place of "Disconnect" while a program is loaded -->
     <string name="status_stop">Stop</string>
+    <!-- In place of "Disconnect" while a browser has the watch -->
+    <string name="status_take_back">Connect again</string>
 
     <!-- The watch has this phone ring -->
     <string name="phone_ring_channel">Find this phone</string>
@@ -26,4 +29,12 @@
     <string name="phone_ring_title">Here I am</string>
     <string name="phone_ring_text">%1$s is looking for this phone.</string>
     <string name="phone_ring_stop">Found it</string>
+
+    <!-- Something is newer, and the user looks once a day. The text is the names with their versions -->
+    <string name="new_version_channel">New versions</string>
+    <string name="new_version_channel_about">Tells you once when there is a new version, if Janus looks once a day.</string>
+    <plurals name="new_version_title">
+        <item quantity="one">New version</item>
+        <item quantity="other">New versions</item>
+    </plurals>
 </resources>

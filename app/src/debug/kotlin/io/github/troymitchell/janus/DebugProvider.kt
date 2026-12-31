@@ -14,9 +14,12 @@ import io.github.troymitchell.janus.model.FirmwareStep
 import io.github.troymitchell.janus.model.FirmwareTarget
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.LinkState
+import io.github.troymitchell.janus.model.LookState
 import io.github.troymitchell.janus.model.Outcome
 import io.github.troymitchell.janus.model.PairingStep
 import io.github.troymitchell.janus.model.SettingsChange
+import io.github.troymitchell.janus.model.Standing
+import io.github.troymitchell.janus.model.UpdateState
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.io.File
@@ -141,6 +144,15 @@ internal class DebugProvider : ContentProvider() {
 
             "history" -> scope.launch { days = read() }
 
+            // What the page about newer versions does. "updates" is its button
+            "updates" -> graph.updates.look()
+
+            "updates-daily" -> scope.launch { graph.settings.setLooksForUpdates(arg != "off") }
+
+            "lend" -> graph.browser.lend()
+
+            "take-back" -> graph.browser.takeBack()
+
             else -> throw IllegalArgumentException("no method $method")
         }
         return Bundle().apply { putString("json", state().toString()) }
@@ -177,6 +189,7 @@ internal class DebugProvider : ContentProvider() {
         .put("days", days)
         .put("file", (file as? FirmwareFile.Refused)?.why?.name)
         .put("run", graph.firmware.run.value?.let(::json))
+        .put("updates", json(graph.updates.state.value))
         .put(
             "programs",
             JSONArray().apply {
@@ -216,9 +229,25 @@ internal class DebugProvider : ContentProvider() {
         }
     }
 
+    private fun json(updates: UpdateState) = JSONObject()
+        .put("look", updates.look.title)
+        .put("problem", (updates.look as? LookState.Failed)?.problem?.name)
+        .put("read", updates.readAt?.toString())
+        .put(
+            "programs",
+            JSONObject().apply {
+                updates.programs.forEach { (program, it) ->
+                    val why = (it.standing as? Standing.NotKnown)?.why?.name
+                    put(program.name, JSONObject().put("standing", why ?: it.standing.title).put("page", it.page))
+                }
+            },
+        )
+
     private fun json(watch: WatchSnapshot) = JSONObject()
         .put("id", watch.identity.id.value)
         .put("name", watch.identity.name)
+        .put("firmware", watch.identity.firmware)
+        .put("bootManager", watch.identity.bootManager)
         .put("link", watch.link.title)
         .put("problem", (watch.link as? LinkState.Blocked)?.reason?.name)
         .put("battery", watch.battery?.percent)

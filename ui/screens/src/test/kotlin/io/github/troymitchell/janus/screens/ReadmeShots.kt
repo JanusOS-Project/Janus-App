@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.core.graphics.createBitmap
 import io.github.troymitchell.janus.fakes.InMemoryAppSettings
 import io.github.troymitchell.janus.fakes.PlayFirmware
+import io.github.troymitchell.janus.fakes.PlayUpdates
 import io.github.troymitchell.janus.glass.PHONE
 import io.github.troymitchell.janus.glass.compare
 import io.github.troymitchell.janus.glass.material.GlassQuality
@@ -61,7 +62,15 @@ class ReadmeShots {
     ) {
         rule.setContent {
             JanusTheme(dark, GlassQuality.LENS, motion = true) {
-                JanusContent(center, PlayHistory(now), InMemoryAppSettings(), PlayFirmware(), PlayAccess()) { now }
+                JanusContent(
+                    center,
+                    PlayHistory(now),
+                    InMemoryAppSettings(),
+                    PlayFirmware(),
+                    PlayUpdates(),
+                    center,
+                    PlayAccess(),
+                ) { now }
             }
         }
         rule.waitForIdle()

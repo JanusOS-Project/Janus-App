@@ -22,17 +22,21 @@ flowchart TB
     model["core:model: types and interfaces"]
     watch["core:watch: connection, sync, adapter"]
     firmware["core:firmware: programs for the RAM"]
+    updates["core:updates: newer versions"]
     protocol["core:protocol: wire format"]
     ble["platform:bluetooth"]
     store["platform:storage"]
     media["platform:media"]
-    app --> screens & watch & firmware & ble & store & media
+    net["platform:updates: the network"]
+    app --> screens & watch & firmware & updates & ble & store & media & net
     screens --> glass & model
     watch --> model & protocol
     firmware --> model
+    updates --> model
     ble --> model
     store --> model
     media --> model
+    net --> model
 ```
 
 Arrows are dependencies at compile time. `app` builds the objects by hand in one
@@ -47,11 +51,14 @@ All are in [`core:model`](../core/model/src/main/kotlin/io/github/troymitchell/j
 | --- | --- | --- |
 | `WatchCenter` | What the interface may see and want | `core:watch`; a play watch in `testing:fakes` |
 | `WatchLoan` | The watch's one connection, for somebody else for a while | `core:watch` |
+| `BrowserLoan` | The same for a browser on this phone, until the user is back | `core:updates`; a play watch in `testing:fakes` |
 | `WatchDriver`, `WatchSession` | What a protocol can do with an open pipe | `JanusDriver` in `core:watch` |
 | `Radio`, `PacketPipe` | Find a watch, get an encrypted pipe to it | `platform:bluetooth`; a pipe in memory |
 | `FirmwareRunner` | A program into the RAM of a watch | `core:firmware`; a played one in `testing:fakes` |
 | `SerialRadio` | Which programs answer near by, and a pipe over their serial service | `platform:bluetooth`; one in memory |
-| `HistoryStore`, `KnownWatchStore`, `AppSettings` | What outlives the process | `platform:storage`; maps in memory |
+| `Updates` | Whether there are newer versions, and a look for them | `core:updates`; a played one in `testing:fakes` |
+| `ReleaseSource` | The list of all releases, from the network | `platform:updates`; one in memory |
+| `HistoryStore`, `KnownWatchStore`, `AppSettings`, `UpdateStore` | What outlives the process | `platform:storage`; maps in memory |
 | `PhoneClock` | The time and the zone the watch is set by, and when they were changed | `app`; a clock in virtual time |
 | `PhoneLanguage` | The first language of the phone, and when it was changed | `app`; one that a test changes |
 | `PhoneMedia` | What the phone plays, and its buttons | `platform:media`; a player in memory |
@@ -93,14 +100,16 @@ stateDiagram-v2
     Connected --> Searching: lost
     Connected --> Lent: somebody borrows it
     Lent --> Searching: given back
+    Connected --> WithBrowser: the user goes to the install page
+    WithBrowser --> Searching: the user is back, or half an hour
     Connecting --> Blocked: key refused, versions
     Connected --> Blocked: forgotten by the watch
     Blocked --> Connecting: the user pairs again
     Blocked --> Searching: the user tries again
 ```
 
-*Stay connected* off leads from everywhere to *Off*. *Lent* can begin anywhere: [one owner of the
-radio](#one-owner-of-the-radio).
+*Stay connected* off leads from everywhere to *Off*. *Lent* and *WithBrowser* can begin anywhere but in *Off*: [one
+owner of the radio](#one-owner-of-the-radio), [a browser on this phone](#a-browser-on-this-phone).
 
 - One coroutine owns this machine. Nothing else opens or closes a pipe.
 - *Searching* waits for an advertisement that has the companion service. It never
@@ -462,10 +471,113 @@ the serial service that has the key, and asks it what it is.
   page says at the end that the installed JanusOS has to be paired again then. It does not say so of one that is made to
   be installed: that is the known watch.
 
+## Updates
+
+The app can say that there is a newer version of itself, of JanusOS and of the boot manager, which users know as the
+setup helper. It only looks. A browser opens the page where the new version is, and the user installs it there.
+
+```mermaid
+flowchart LR
+    N["one address"] -->|the list| P["platform:updates"]
+    P -->|ReleaseSource| U["core:updates"]
+    U <-->|UpdateStore| S["platform:storage"]
+    W["the known watch"] -->|its two versions| U
+    U -->|Updates| screens["ui:screens"]
+    U -->|Updates| told["the notification in app"]
+```
+
+| Part | Does | Knows nothing of |
+| --- | --- | --- |
+| `platform:updates` | One request to one address, with limits. The only network code of the app | What is in the answer |
+| `core:updates` | Reads the list, compares, decides when to look and what is still to be told and to be seen | Android, the network |
+| `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told and seen, and the switch | |
+| `app` | Says when the user opens the app, and when a watch is connected. Shows the notification, and opens the browser | |
+| `ui:screens` | The page [Updates](design.md#screens), the sign that leads there, and the switch | When it looks by itself |
+
+**The list** is the one that the install page goes by, `firmware/index.json` of Janus-WebOTA: every release of JanusOS
+and of the boot manager, for which watches it has a package, and the newest release of this app. The watch is found in
+it by the name it says itself. Pre-releases are passed over.
+
+**When it looks.** When the user asks for it, always. By itself only with the switch on, which is off until the user
+turns it on: at that moment, when the app is opened and when the watch is connected, each time if more than 24 hours
+have passed since the last look, whatever that one brought. So nothing polls and nothing wakes the phone, and who
+neither opens the app nor connects a watch hears of nothing. The day goes by the clock on the wall. If that was put
+back, the last look lies ahead of it. Up to a day ahead it is waited for, and further ahead it does not count. There is
+one look at a time.
+
+**What stays.** The last list that could be read is kept, so that the app still knows it without a network, together
+with the time it is from. No answer, half an answer or another page never replaces it. The versions of the watch are the
+last it has said, also while it is away. A watch that goes back to JanusOS 0.0.1 no longer says which boot manager it
+has, and then the app does not know it any more either.
+
+**Newer** is what the install page takes for newer: by the three numbers, and a build that is no release, `0.0.2-1a2b3c4`
+or `0.0.2+debug`, is older than the release of its number.
+
+**Not known is an answer of its own**, with a reason, and never "the newest version":
+
+| `Unknown` | Because | What helps |
+| --- | --- | --- |
+| `NOT_LOOKED` | Nobody has looked yet | To look |
+| `LOOK_FAILED` | No look has ever brought a list | To look again later |
+| `APP_TOO_OLD` | The list has a format that a later app reads. That holds for all three | A newer app, from its page |
+| `NO_WATCH` | No watch is known | To pair one |
+| `NOT_SAID` | JanusOS from before 0.0.2 does not say its boot manager | The install page, which asks the watch |
+| `NOT_READABLE` | What the watch or the app says is no version | The install page |
+| `WATCH_NOT_LISTED` | The list has no watch of that name | |
+| `NO_RELEASE` | There is none yet, or none for this watch | |
+
+**What is told and what is seen** are two things. `Updates.untold` has each new version of each program until somebody
+calls `told`, and is empty while the switch is off. Whoever shows a notification calls `told` first: rather none than
+two of the same. `Updates.unseen` has them until the user had them on the page, whatever the switch says and also if
+they were told: a notification can be wiped away unread, and the sign in the app stays. What was seen need not be told
+any more.
+
+**The notification**, `NewVersions` in `app`, is one for all that the user has not seen, on a channel of its own that
+makes no sound. It comes only with the switch on and while the app is not open, as the sign is there then. Where
+notifications or this channel are not allowed it does not call `told`, so that nothing is lost if the user allows them
+later. Android's question for them comes with the first pairing, and with the switch as long as they are not allowed,
+but never by the page alone. It goes away once the page was open, and leads to that page: `MainActivity` hears of it by
+an action of its own and hands it on once, not again when the phone is turned or the app comes back from the list of
+recent apps. There is one `MainActivity`, however it was opened: who goes to the browser from there and comes back by
+the icon is on the same page.
+
+### A browser on this phone
+
+The page that installs a new version finds the watch over Bluetooth, as this app does. A watch has one connection, and
+does not advertise while the app has it: on this phone the page would find nothing. So the app lets go of the watch when
+the user goes to the page, and takes it back afterwards. `BrowserLoan` does that, with a [loan](#one-owner-of-the-radio)
+of which the borrower does nothing.
+
+- **It is not *Stay connected*.** That is what the user has decided, and it is kept. A loan is kept nowhere: an app that
+  is ended in the middle looks for the watch as soon as it starts again. If the user had switched the connection off,
+  there is nothing to let go of, and it stays off afterwards.
+- **The watch is asked for nothing**, unlike for a program from this app: after it has given its key it would let nobody
+  else in for two minutes.
+- **The link says `WithBrowser`**, on every place and in the notification, with one button that takes the watch back.
+- **It ends by itself after half an hour.** To install JanusOS for the first time takes ten minutes, and the page waits
+  ten more for somebody to choose the watch again. Half an hour is enough for both and for a second try. Whoever does
+  not come back is without the watch no longer than that. To go to the page again begins the time anew.
+- **The time is over by the clock on the wall or by that of the process**, whichever comes first. The second stands
+  still while the phone sleeps, and the first can be put back.
+- **First the browser, then the loan.** The page of the app says what will happen, and lets go of the watch only once a
+  browser has opened the other page. Without a browser nothing happens to the watch. On a phone only few browsers can
+  use Bluetooth, so Chrome is asked first, and then whatever the user has for web pages. Whoever sends the address to a
+  computer needs the watch there, and it is let go of too.
+- **What the user wants meanwhile counts**, such as to disconnect or to unpair, and so does a program from the developer
+  options. The other way round nothing is lent while such a program is on its way: it would be cut off.
+
 ## Privacy
 
-The app has no network permission. The history stays on the phone, out of cloud
-backups. The link is encrypted by Bluetooth with a key that both users confirmed.
+The history stays on the phone, out of cloud backups. The link is encrypted by Bluetooth with a key that both users
+confirmed.
+
+**The network.** The app has the permission for one request to one address: the list of releases that the install page
+has as well, `https://janusos-project.github.io/Janus-WebOTA/firmware/index.json`. It only looks, and downloads and
+installs nothing. Until the user turns the switch on it asks only when the user taps for it, and then once a day at
+most. The request is the same on every phone: no name, no number, no version, nothing of the phone, the watch or the
+user. GitHub, which has the page, sees the address of the phone's connection as any web server does. The
+[rules](../platform/updates/AGENTS.md) are held by tests, by the app's rules for the network, which trust no other
+host, and by the list of permissions.
 
 What plays goes to the watch and nowhere else, and only if the user has allowed it. The app keeps none of it:
 not in the history, not in a file, not in the log. It never reads a notification, although the
@@ -482,11 +594,15 @@ not in the history, not in a file, not in the log. It never reads a notification
 | Associate with the watch when its key must be replaced | At the first pairing | Most users never need that dialog |
 | A heads-up notification to stop the ringing | A full-screen intent | That permission is for calls and alarm clocks |
 | A listener for notifications that disconnects itself | Leaving out music, or a listener that stays | Android ties the media sessions to that access. The access counts without a listener that runs |
-| Telling lyrics by how a title behaves | A list of players, or lyrics from the network | Players change, and the app has no network |
+| Telling lyrics by how a title behaves | A list of players, or lyrics from the network | Players change, and nobody else shall know what somebody listens to |
 | A number of a cover from its bytes | Counting | A watch never takes one for another after the app was started again |
 | A release that is shrunk, not obfuscated | Both | The source is public, and a stack trace stays readable |
 | The web page's library in a script engine | A second sender in Kotlin, or a hidden web view | One protocol, one place for its faults. A web view cannot be tested without a device, and dies when the system updates it |
 | `quickjs-kt` as the engine | Other wrappers, or our own around QuickJS | Modules and calls that wait work as the library needs them, and the same version runs on a computer. Our own would need a compiler for C in every build |
 | Cryptography, SHA-256 and inflating in Kotlin | In the script | The library takes them from outside anyway, and the system's are many times faster |
+| The list of releases of the install page | A question to a server that knows the answer | One list for page and app, and nobody has to be told what a phone or a watch has |
+| A reader of JSON of our own, 150 lines | A library, or Android's | `core` is plain Kotlin, where there is none, and nothing else needs one. This one refuses whatever is in doubt |
+| The permission for the network, for one request | None, as up to 0.0.2, or a link to the page alone | Who does not know of a new version stays with the faults of the old one. It is off until somebody wants it |
+| No certificate for any host but one | Those of the system for all | The app asks one address. So a library cannot ask another |
 | A loan of the radio | A second connection beside the companion's | The watch has one, and somebody has to know who begins |
 | No injection framework | Hilt, Koin | Ten objects |

@@ -44,7 +44,7 @@ class KnownWatchStoreTest {
     private val file get() = File(folder.root, "watch.preferences_pb")
 
     private val full = KnownWatch(
-        identity = WatchIdentity(WatchId("a"), "Janus", "Model", "1.0", "S-1"),
+        identity = WatchIdentity(WatchId("a"), "Janus", "Model", "1.0", "S-1", "0.0.2-1a2b3c4+debug"),
         keepConnected = false,
         syncedAt = Instant.ofEpochMilli(1_798_094_700_123),
         battery = Battery(57, Charge.CHARGING, externalPower = true),
@@ -90,30 +90,49 @@ class KnownWatchStoreTest {
     }
 
     /** The keys are written out: they are what lies on somebody's phone, and must not change with the code. */
+    private suspend fun TestScope.leftBy001() = raw { store ->
+        store.edit {
+            it[stringPreferencesKey("watch.id")] = "a"
+            it[stringPreferencesKey("watch.name")] = "Janus"
+            it[stringPreferencesKey("watch.model")] = "Model"
+            it[stringPreferencesKey("watch.firmware")] = "1.0"
+            it[stringPreferencesKey("watch.serial")] = "S-1"
+            it[booleanPreferencesKey("keep_connected")] = false
+            it[longPreferencesKey("synced_at")] = 1_798_094_700_123
+            it[intPreferencesKey("battery.percent")] = 57
+            it[stringPreferencesKey("battery.charge")] = "CHARGING"
+            it[booleanPreferencesKey("battery.external_power")] = true
+            it[longPreferencesKey("today.day")] = LocalDate.of(2026, 12, 24).toEpochDay()
+            it[intPreferencesKey("today.steps")] = 0
+            it[intPreferencesKey("today.step_goal")] = 8000
+            it[intPreferencesKey("today.distance_m")] = 12
+            it[intPreferencesKey("today.active_kcal")] = 34
+            it[intPreferencesKey("today.heart_bpm")] = 60
+            it[longPreferencesKey("today.heart_at")] = 1_798_094_400
+        }
+    }
+
     @Test
     fun `a file of 0_0_1 is still that watch, which has said nothing yet of what it can do`() = runTest {
-        raw { store ->
-            store.edit {
-                it[stringPreferencesKey("watch.id")] = "a"
-                it[stringPreferencesKey("watch.name")] = "Janus"
-                it[stringPreferencesKey("watch.model")] = "Model"
-                it[stringPreferencesKey("watch.firmware")] = "1.0"
-                it[stringPreferencesKey("watch.serial")] = "S-1"
-                it[booleanPreferencesKey("keep_connected")] = false
-                it[longPreferencesKey("synced_at")] = 1_798_094_700_123
-                it[intPreferencesKey("battery.percent")] = 57
-                it[stringPreferencesKey("battery.charge")] = "CHARGING"
-                it[booleanPreferencesKey("battery.external_power")] = true
-                it[longPreferencesKey("today.day")] = LocalDate.of(2026, 12, 24).toEpochDay()
-                it[intPreferencesKey("today.steps")] = 0
-                it[intPreferencesKey("today.step_goal")] = 8000
-                it[intPreferencesKey("today.distance_m")] = 12
-                it[intPreferencesKey("today.active_kcal")] = 34
-                it[intPreferencesKey("today.heart_bpm")] = 60
-                it[longPreferencesKey("today.heart_at")] = 1_798_094_400
-            }
-        }
-        assertEquals(full.copy(abilities = null), opened { it.load() })
+        leftBy001()
+        val before = full.identity.copy(bootManager = null)
+        assertEquals(full.copy(identity = before, abilities = null), opened { it.load() })
+    }
+
+    @Test
+    fun `a file of 0_0_2 is still that watch, which has said nothing yet of its boot manager`() = runTest {
+        leftBy001()
+        raw { store -> store.edit { it[stringSetPreferencesKey("watch.abilities")] = setOf("LOCATE", "SETTINGS") } }
+        val before = full.copy(
+            identity = full.identity.copy(bootManager = null),
+            abilities = setOf(Ability.LOCATE, Ability.SETTINGS),
+        )
+        assertEquals(before, opened { it.load() })
+        // And once it has said it, that is kept, until it says nothing of it again
+        opened { it.save(full) }
+        assertEquals("0.0.2-1a2b3c4+debug", opened { it.load() }?.identity?.bootManager)
+        opened { it.save(before) }
+        assertEquals(before, opened { it.load() })
     }
 
     @Test

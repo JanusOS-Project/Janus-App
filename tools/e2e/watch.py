@@ -55,6 +55,8 @@ class Watch(abc.ABC):
         vibration, quiet (Do Not Disturb by itself), quiet_hours (as 22:00-07:00), sit (the reminder to get up),
         sit_interval and sit_hours: None if it has no such setting.
 
+        boot_manager: the version of the one beside it, None if it does not say.
+
         music: None if it does not take what the phone plays, else a dictionary. Its state is NO_PHONE,
         NOT_ALLOWED, NOTHING or TRACK, and with a track there are playing, title, artist, player, line, volume (None
         if it cannot be set), position (in seconds, by now), length (in ms), cover (its number, 0 for none) and

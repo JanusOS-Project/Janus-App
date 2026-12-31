@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.screens
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -60,10 +61,11 @@ internal fun Page(
     modifier: Modifier = Modifier,
     title: String? = name,
     scrollModifier: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) = Ground(name, modifier) { free ->
     Column(
-        scrollModifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(free),
+        scrollModifier.fillMaxSize().verticalScroll(scroll).padding(free),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(

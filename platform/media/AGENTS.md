@@ -27,7 +27,8 @@ chosen, and why the app has access to notifications.
   that time has to confirm (`reviewAt`), and ends with it.
 - A callback of Android runs on the main thread, and reads there no more than values. A picture is compared, read
   and made on the worker, and only while the caller has set limits.
-- Never fetch anything for a web address: the app has no network, and it stays so.
+- Never fetch anything for a web address. The app asks the network for [one thing](../updates/AGENTS.md), and what plays
+  is none of its business.
 - Titles, artists and names of players never go into a log.
 - `Titles` has thresholds, each with its reason at the end of the file. It was made without a real player. If
   one behaves otherwise, add what it does as a table to `TitlesTest`, with made-up words, before you change a number.

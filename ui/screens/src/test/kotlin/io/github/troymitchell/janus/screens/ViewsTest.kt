@@ -32,6 +32,8 @@ class ViewsTest {
         )
         assertEquals(Condition.Connecting, condition(RadioState.READY, Connected.copy(link = LinkState.Connecting)))
         assertEquals(Condition.Off, condition(RadioState.READY, Connected.copy(link = LinkState.Off)))
+        assertEquals(Condition.Lent, condition(RadioState.READY, Connected.copy(link = LinkState.Lent)))
+        assertEquals(Condition.WithBrowser, condition(RadioState.READY, Connected.copy(link = LinkState.WithBrowser)))
         assertEquals(
             Condition.Blocked(Problem.KEY_REFUSED),
             condition(RadioState.READY, Connected.copy(link = LinkState.Blocked(Problem.KEY_REFUSED))),
@@ -44,11 +46,16 @@ class ViewsTest {
             Condition.NotAllowed,
             Condition.BluetoothOff,
             Condition.Off,
+            Condition.WithBrowser,
             Condition.Blocked(Problem.KEY_REFUSED),
         ).forEach { assertTrue("$it", it.needsUser) }
-        listOf(Condition.Connected, Condition.Syncing, Condition.Connecting, Condition.Searching(since)).forEach {
-            assertFalse("$it", it.needsUser)
-        }
+        listOf(
+            Condition.Connected,
+            Condition.Syncing,
+            Condition.Connecting,
+            Condition.Searching(since),
+            Condition.Lent,
+        ).forEach { assertFalse("$it", it.needsUser) }
     }
 
     @Test
@@ -101,6 +108,8 @@ class ViewsTest {
             Condition.Blocked(Problem.WATCH_TOO_OLD),
             Condition.Searching(since),
             Condition.Connecting,
+            Condition.Lent,
+            Condition.WithBrowser,
         )
         for (condition in there + away) {
             assertEquals("$condition", condition in there, condition.connected)
@@ -124,6 +133,16 @@ class ViewsTest {
     fun `back leads up step by step`() {
         assertEquals(listOf(Route.TODAY), routes(null, Route.TODAY, null))
         assertEquals(listOf(Route.TODAY, Route.WATCH, Route.SETTINGS), routes(null, Route.WATCH, Route.SETTINGS))
+        // The page about newer versions leads back to where one came from
+        assertEquals(listOf(Route.TODAY, Route.WATCH, Route.UPDATES), routes(null, Route.WATCH, Route.UPDATES))
+        assertEquals(
+            listOf(Route.TODAY, Route.WATCH, Route.ABOUT, Route.WATCH_UPDATES),
+            routes(null, Route.WATCH, Route.WATCH_UPDATES),
+        )
+        assertEquals(
+            listOf(Route.WELCOME, Route.APP, Route.UPDATES),
+            routes(PairingView.Welcome(), Route.TODAY, Route.UPDATES),
+        )
         assertEquals(listOf(Route.WELCOME), routes(PairingView.Welcome(), Route.TODAY, null))
         assertEquals(listOf(Route.WELCOME, Route.FIND), routes(PairingView.Find, Route.TODAY, null))
         assertEquals(

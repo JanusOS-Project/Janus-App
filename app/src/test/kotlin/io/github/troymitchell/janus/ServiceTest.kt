@@ -55,17 +55,23 @@ class ServiceTest {
     /** They are the same for every watch, so none may tell what only some have. The screens: `HiddenTest`. */
     @Test
     fun `no notification and no channel speaks of what a watch may not have`() {
-        val ids = R.string::class.java.fields.filter { id -> listOf("status_", "phone_ring_").any(id.name::startsWith) }
-        val words = Regex(
-            "music|plays|disturb|quiet|vibrat|remind|firmware|support|update|newer|older" +
-                "|音乐|播放|勿扰|安静|振动|提醒|久坐|固件|支持|更新|升级|旧",
+        fun texts(vararg prefixes: String) = R.string::class.java.fields
+            .filter { id -> prefixes.any(id.name::startsWith) }.map { app.getString(it.getInt(null)) }
+        val features = Regex(
+            "music|plays|disturb|quiet|vibrat|remind|firmware|support|音乐|播放|勿扰|安静|振动|提醒|久坐|固件|支持",
             RegexOption.IGNORE_CASE,
         )
+        val versions = Regex("update|newer|older|version|更新|升级|旧|版本", RegexOption.IGNORE_CASE)
         for (language in listOf("en", "zh-rCN")) {
             RuntimeEnvironment.setQualifiers("+$language")
-            val texts = ids.map { app.getString(it.getInt(null)) }
+            val texts = texts("status_", "phone_ring_")
             assertTrue("$texts", texts.size > 10 && texts.any { it == if (language == "en") "Connected" else "已连接" })
-            assertEquals(emptyList<String>(), texts.filter { words in it })
+            assertEquals(emptyList<String>(), texts.filter { features in it || versions in it })
+            // There are new versions for every watch. What one of them has is not said
+            val news = texts("new_version_") +
+                (1..2).map { app.resources.getQuantityString(R.plurals.new_version_title, it) }
+            assertTrue("$news", news.size == 4 && news.all { versions in it })
+            assertEquals(emptyList<String>(), news.filter { features in it })
         }
     }
 
@@ -161,6 +167,22 @@ class ServiceTest {
         shown.actions.single().actionIntent.send()
         idle()
         assertFalse(service.stopped)
+        assertEquals("Connected, battery 76%", shown.text)
+        assertEquals("Disconnect", shown.actions.single().title)
+    }
+
+    @Test
+    fun `while a browser has the watch the button takes it back, and does not disconnect`() {
+        app.show("connected")
+        app.ready.complete(Unit)
+        val service = run()
+        app.play.lend()
+        idle()
+        assertEquals("With the browser", shown.text)
+        assertFalse("nobody else would take it back in time", service.stopped)
+        assertEquals("Connect again", shown.actions.single().title)
+        shown.actions.single().actionIntent.send()
+        idle()
         assertEquals("Connected, battery 76%", shown.text)
         assertEquals("Disconnect", shown.actions.single().title)
     }

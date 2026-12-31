@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.icu.text.ListFormatter
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -15,6 +16,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.troymitchell.janus.model.FirmwareRun
 import io.github.troymitchell.janus.model.LinkState
+import io.github.troymitchell.janus.model.NewVersion
+import io.github.troymitchell.janus.model.Program
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.WatchSnapshot
 import io.github.troymitchell.janus.screens.R as Marks
@@ -23,8 +26,10 @@ import java.text.NumberFormat
 internal object Notifications {
     const val STATUS = 1
     const val RING = 2
+    const val NEW_VERSION = 3
     const val STATUS_CHANNEL = "connection"
     const val RING_CHANNEL = "ring"
+    const val NEW_VERSION_CHANNEL = "versions"
 }
 
 /** What the status notification says. Nothing about health: it shows on a locked phone. */
@@ -32,14 +37,23 @@ internal data class Status(
     val watch: String?,
     @param:StringRes val text: Int,
     val battery: Int? = null,
-    /** A program is on its way to a watch. This is what the button stops then, and not the connection. */
-    val sending: Boolean = false,
+    val button: Button = Button.DISCONNECT,
 ) {
+    enum class Button {
+        DISCONNECT,
+
+        /** A program is on its way to a watch. This is what it stops then, and not the connection. */
+        STOP_SENDING,
+
+        /** The user has sent the watch to a browser, and is back. */
+        TAKE_BACK,
+    }
+
     companion object {
         fun of(watch: WatchSnapshot?, radio: RadioState, run: FirmwareRun?): Status {
             if (run.underWay && radio == RadioState.READY) {
                 val name = watch?.identity?.name.takeIf { run?.target?.known == true }
-                return Status(name, R.string.status_lent, sending = true)
+                return Status(name, R.string.status_lent, button = Button.STOP_SENDING)
             }
             val text = when {
                 radio != RadioState.READY -> R.string.status_bluetooth_off
@@ -48,12 +62,14 @@ internal data class Status(
                     is LinkState.Connected -> R.string.status_connected
                     LinkState.Connecting -> R.string.status_connecting
                     LinkState.Lent -> R.string.status_lent
+                    LinkState.WithBrowser -> R.string.status_with_browser
                     is LinkState.Blocked -> R.string.status_blocked
                     is LinkState.Searching, LinkState.Off, null -> R.string.status_searching
                 }
             }
             val battery = watch?.battery?.percent?.takeIf { text == R.string.status_connected }
-            return Status(watch?.identity?.name, text, battery)
+            val button = if (text == R.string.status_with_browser) Button.TAKE_BACK else Button.DISCONNECT
+            return Status(watch?.identity?.name, text, battery, button)
         }
     }
 }
@@ -64,7 +80,7 @@ internal fun createChannels(context: Context) {
             .setName(context.getString(name))
             .setDescription(context.getString(about))
             .setShowBadge(false)
-            // The ringing makes its own sound, as an alarm. The status never makes any
+            // The ringing makes its own sound, as an alarm. The others never make any
             .setSound(null, null)
             .setVibrationEnabled(false)
             .build()
@@ -83,6 +99,12 @@ internal fun createChannels(context: Context) {
                 R.string.phone_ring_channel,
                 R.string.phone_ring_channel_about,
             ),
+            channel(
+                Notifications.NEW_VERSION_CHANNEL,
+                NotificationManagerCompat.IMPORTANCE_LOW,
+                R.string.new_version_channel,
+                R.string.new_version_channel_about,
+            ),
         ),
     )
 }
@@ -93,20 +115,18 @@ internal fun statusNotification(context: Context, status: Status): Notification 
     val text = status.battery?.let {
         context.getString(R.string.status_battery, said, NumberFormat.getPercentInstance(locale).format(it / 100.0))
     } ?: said
+    val (label, action) = when (status.button) {
+        Status.Button.DISCONNECT -> R.string.status_disconnect to ButtonReceiver.disconnect(context)
+        Status.Button.STOP_SENDING -> R.string.status_stop to ButtonReceiver.stopSending(context)
+        Status.Button.TAKE_BACK -> R.string.status_take_back to ButtonReceiver.takeBack(context)
+    }
     return NotificationCompat.Builder(context, Notifications.STATUS_CHANNEL)
         .setSmallIcon(Marks.drawable.janus_mark)
         .setContentTitle(status.watch ?: context.getString(R.string.app_name))
         .setContentText(text)
         .setCategory(NotificationCompat.CATEGORY_SERVICE)
         .setContentIntent(openApp(context))
-        .addAction(
-            0,
-            context.getString(if (status.sending) R.string.status_stop else R.string.status_disconnect),
-            button(
-                context,
-                if (status.sending) ButtonReceiver.stopSending(context) else ButtonReceiver.disconnect(context),
-            ),
-        )
+        .addAction(0, context.getString(label), button(context, action))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setShowWhen(false)
@@ -127,6 +147,33 @@ internal fun ringNotification(context: Context, watch: String?): Notification {
         .addAction(0, context.getString(R.string.phone_ring_stop), stop)
         .setDeleteIntent(stop)
         .setShowWhen(false)
+        .build()
+}
+
+/** In the order of the page. */
+private val Names = listOf(
+    Program.APP to R.string.app_name,
+    Program.JANUS_OS to Marks.string.about_firmware,
+    Program.BOOT_MANAGER to Marks.string.about_helper,
+)
+
+/** [versions] are all that the user has not seen. It leads to the page that has more about them. */
+internal fun newVersionNotification(context: Context, versions: Set<NewVersion>): Notification {
+    val names = Names.flatMap { (program, name) ->
+        versions.filter { it.program == program }.map { "${context.getString(name)} ${it.version}" }
+    }
+    val text = ListFormatter.getInstance(context.resources.configuration.locales[0]).format(names)
+    return NotificationCompat.Builder(context, Notifications.NEW_VERSION_CHANNEL)
+        .setSmallIcon(Marks.drawable.janus_mark)
+        .setContentTitle(context.resources.getQuantityString(R.plurals.new_version_title, names.size))
+        .setContentText(text)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        .setContentIntent(
+            PendingIntent.getActivity(context, 0, MainActivity.updates(context), PendingIntent.FLAG_IMMUTABLE),
+        )
+        .setAutoCancel(true)
+        .setOnlyAlertOnce(true)
+        .setSilent(true)
         .build()
 }
 

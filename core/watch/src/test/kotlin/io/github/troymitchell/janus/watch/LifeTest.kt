@@ -72,6 +72,54 @@ class LifeTest {
     }
 
     @Test
+    fun `the boot manager of a watch is known while it is away, and is the one it named last`() = runTest {
+        val world = World(this)
+        world.watch.install("0.0.2", "0.0.2-1a2b3c4+debug")
+        world.paired()
+        assertEquals("0.0.2-1a2b3c4+debug", world.snapshot.identity.bootManager)
+        world.radio.take(world.watch)
+        runCurrent()
+        world.restartApp()
+        world.pass(1.minutes)
+        assertTrue(world.link is LinkState.Searching)
+        assertEquals("0.0.2", world.snapshot.identity.firmware)
+        assertEquals("0.0.2-1a2b3c4+debug", world.snapshot.identity.bootManager)
+        world.radio.bring(world.watch)
+        world.pass(10.minutes)
+        world.assertConnected()
+        // A newer one, one that cannot tell, one again, and then the JanusOS that never told
+        for ((janusos, jbm) in listOf("0.0.3" to "0.0.3", "0.0.3" to null, "0.0.3" to "0.0.3", "0.0.1" to null)) {
+            world.watch.install(janusos, jbm)
+            world.pass(1.minutes)
+            world.assertConnected()
+            assertEquals(janusos, world.snapshot.identity.firmware)
+            assertEquals(jbm, world.snapshot.identity.bootManager)
+            assertEquals(world.snapshot.identity, world.known.known?.identity)
+        }
+    }
+
+    @Test
+    fun `a version without a letter is none`() = runTest {
+        val world = World(this)
+        world.watch.install("0.0.2", "")
+        world.paired()
+        assertNull(world.snapshot.identity.bootManager)
+    }
+
+    @Test
+    fun `a watch that has just started may take three seconds for its first answer`() = runTest {
+        val world = World(this)
+        world.watch.script.starting = 3.seconds
+        world.watch.install("0.0.2", "0.0.2")
+        world.paired()
+        world.watch.lose()
+        world.pass(1.minutes)
+        world.assertConnected()
+        assertEquals("one for the pairing and one after it, none given up", 2, world.watch.connections)
+        assertEquals("0.0.2", world.snapshot.identity.bootManager)
+    }
+
+    @Test
     fun `of a watch known from before nobody has heard what it can do until it is connected`() = runTest {
         val world = World(this).paired()
         world.pass(10.seconds)

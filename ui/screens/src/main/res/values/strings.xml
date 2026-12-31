@@ -68,10 +68,16 @@
     <string name="link_searching">Looking for the watch</string>
     <string name="link_off">Disconnected</string>
     <string name="link_lent">Loading a program</string>
+    <!-- The app has let go of the watch, so that a page in the browser finds it -->
+    <string name="link_with_browser">With the browser</string>
     <string name="link_blocked">Needs you</string>
     <string name="link_bluetooth_off">Bluetooth is off</string>
     <string name="link_not_allowed">Bluetooth not allowed</string>
     <string name="link_battery">%1$s, battery %2$s</string>
+    <!-- The card while the setup web page has the watch, or may have it. The button takes it back -->
+    <string name="link_with_browser_title">The watch is with the browser</string>
+    <string name="link_with_browser_text">Janus let go of it for the setup web page. When you are done there, connect again. After half an hour Janus does so by itself.</string>
+    <string name="link_take_back">Connect again</string>
     <string name="link_searching_note">Since %1$s. It connects by itself when it is near.</string>
     <string name="link_off_title">Disconnected by you</string>
     <string name="link_off_text">The watch keeps counting, and sends it all once you connect.</string>
@@ -191,9 +197,62 @@
     <!-- About this watch -->
     <string name="about_model">Model</string>
     <string name="about_firmware">JanusOS</string>
+    <!-- Janus Boot Manager. The name and the sentence are those of the setup web page: page/texts in janus-webota -->
+    <string name="about_helper">Setup helper</string>
+    <string name="about_helper_what">A small program on the watch that installs, updates and repairs JanusOS.</string>
     <string name="about_serial">Serial number</string>
     <string name="about_synced">Last sync</string>
     <string name="about_never">Not yet</string>
+
+    <!-- Updates: whether there are newer versions. Only "updates_newest" may say that there is nothing newer -->
+    <string name="updates">Updates</string>
+    <!-- Beside "Updates", and for TalkBack after "Watch" in the bar, until the page was opened -->
+    <string name="updates_sign">New version</string>
+    <!-- "0.0.3 is newer, from Dec 21, 2026." -->
+    <string name="updates_behind">%1$s is newer, from %2$s.</string>
+    <string name="updates_newest">This is the newest version.</string>
+    <string name="updates_changes">What is new</string>
+    <!-- In which language the release says what is new: "en" or "zh", that of this file or the nearer one -->
+    <string name="updates_changes_language">en</string>
+    <!-- Why nobody can tell, and what helps -->
+    <string name="updates_not_looked">Not looked yet.</string>
+    <string name="updates_look_failed">Not known yet. Look again.</string>
+    <string name="updates_app_old">This Janus is too old to read the list of versions. Get the new one.</string>
+    <string name="updates_after_app">Update Janus first, then this can be told.</string>
+    <string name="updates_app_not_readable">This is no released version, so it cannot be compared.</string>
+    <string name="updates_no_watch">Pair your watch to find out.</string>
+    <string name="updates_not_said">The watch does not say which version it has. The setup web page can ask it.</string>
+    <string name="updates_not_readable">This is no released version, so it cannot be compared. The setup web page has the released ones.</string>
+    <string name="updates_not_listed">There is nothing for this model of watch yet.</string>
+    <string name="updates_no_release">There is no release yet.</string>
+    <!-- What one can do. All of it is done in the browser -->
+    <string name="updates_download">Open the download page</string>
+    <string name="updates_install">Update the watch</string>
+    <string name="updates_ask">Look on the setup web page</string>
+    <!-- The look, and why it brought nothing -->
+    <string name="updates_look">Look now</string>
+    <string name="updates_looking">Looking</string>
+    <string name="updates_no_network">No network. Look again when the phone is online.</string>
+    <string name="updates_no_list">What came back was not the list of versions. If this Wi-Fi wants you to sign in, do that first.</string>
+    <string name="updates_failed">That did not work. Check the date on this phone, or look again later.</string>
+    <!-- A promise, as on the privacy page -->
+    <string name="updates_daily">Look once a day</string>
+    <string name="updates_daily_note">It reads one public list of versions and sends nothing of you, your phone or your watch.</string>
+    <!-- The way to the setup web page, step by step. "Update or repair" is a button there: page/texts in janus-webota -->
+    <string name="updates_go">To the setup web page</string>
+    <string name="updates_go_disconnect">Janus disconnects from the watch, so that the page can find it.</string>
+    <string name="updates_go_browser">Your browser opens. On a phone it has to be Chrome.</string>
+    <string name="updates_go_choose">There, choose \"Update or repair\".</string>
+    <!-- %1$s is the button "Connect again" -->
+    <string name="updates_go_back">When it is done, come back and tap \"%1$s\".</string>
+    <string name="updates_go_open">Open the page</string>
+    <string name="updates_go_busy">Janus is loading a program onto the watch. Wait until that is done.</string>
+    <!-- Below it the address -->
+    <string name="updates_go_computer">Or on a computer, in Chrome or Edge:</string>
+    <string name="updates_closed">The page did not open</string>
+    <string name="updates_closed_text">No browser on this phone has opened it.</string>
+    <string name="updates_elsewhere">Open it on another device:</string>
+    <string name="updates_share">Share the address</string>
 
     <!-- Music: a page that explains the access, and its row on the watch's page -->
     <string name="music">Music on your watch</string>
@@ -215,9 +274,12 @@
 
     <!-- Privacy. Each sentence is a promise: change the app and the text together -->
     <string name="privacy_here">Only on your phone and watch</string>
-    <string name="privacy_here_text">Everything stays on your phone and your watch. Janus has no access to the network, and your data goes into no backup.</string>
+    <string name="privacy_here_text">Your data stays on your phone and your watch, and goes into no backup.</string>
+    <string name="privacy_network">When Janus uses the network</string>
+    <!-- "Look now" is the button on the page about updates -->
+    <string name="privacy_network_text">Only to look for newer versions: when you tap \"Look now\", and once a day if you turn that on. Janus then reads one public list on GitHub, the same for everybody, and sends nothing of you, your phone or your watch. As with every web page, the other side sees your network address.</string>
     <string name="privacy_kept">What is kept</string>
-    <string name="privacy_kept_text">Your steps, the last values from the watch, and what identifies it: name, model, serial number, Bluetooth address.</string>
+    <string name="privacy_kept_text">Your steps, the last values from the watch, and what identifies it: name, model, serial number, Bluetooth address. Also the last list of versions.</string>
     <string name="privacy_music">What plays</string>
     <string name="privacy_music_text">If you allow it, your watch sees what this phone plays. It goes to the watch and nowhere else, and is not kept. Android gives this only together with access to notifications: Janus reads none of them.</string>
     <string name="privacy_gone">How to delete it</string>

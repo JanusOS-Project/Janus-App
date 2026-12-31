@@ -141,7 +141,11 @@ class VectorsTest {
             Feature(it["name"].toString(), it["service"].int(), it["version"].int(), it["features"]?.int() ?: 0)
         }
         // This app has them all: ConnectedTest in core:watch looks into its own Hello. A new one is added there too
-        assertEquals(listOf(Feature("ring", PhoneService.ID, version = 1, bits = 0)), table)
+        val known = listOf(
+            Feature("ring", PhoneService.ID, version = 1, bits = 0),
+            Feature("media", MediaService.ID, version = 1, bits = 0),
+        )
+        assertEquals(known, table)
         val vectors = file("features")["hellos"].list()
         assertTrue(vectors.size >= 15)
         vectors.forEach { vector ->

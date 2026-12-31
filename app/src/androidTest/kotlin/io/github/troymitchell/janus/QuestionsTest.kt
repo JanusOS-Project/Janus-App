@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus
 
+import android.Manifest
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
@@ -15,10 +16,15 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Condition
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import io.github.troymitchell.janus.bluetooth.AndroidRadio
 import io.github.troymitchell.janus.media.AndroidPhoneMedia
+import io.github.troymitchell.janus.model.NewVersion
+import io.github.troymitchell.janus.model.Program
 import io.github.troymitchell.janus.screens.BluetoothAccess.Answer
+import io.github.troymitchell.janus.screens.R as Marks
 import java.util.regex.Pattern
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -28,6 +34,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeFalse
 import org.junit.Test
@@ -132,7 +139,38 @@ class QuestionsTest {
             } finally {
                 device.executeShellCommand("cmd bluetooth_manager enable")
             }
+
+            newerVersions(activity)
         }
+    }
+
+    /** The switch of that page has a question of its own, and the notification leads there. */
+    private fun newerVersions(activity: ActivityScenario<MainActivity>) {
+        val notify = Manifest.permission.POST_NOTIFICATIONS
+        fun notified() = context.checkSelfPermission(notify) == PackageManager.PERMISSION_GRANTED
+        // Not its title: the page behind it has a row of that name
+        val page = By.text(context.getString(Marks.string.updates_not_looked))
+        assertFalse("nobody has asked before", notified())
+        activity.onActivity { it.startActivity(MainActivity.updates(it)) }
+        assertTrue("the page", device.wait(Until.hasObject(page), WAIT))
+        val switch = context.getString(Marks.string.updates_daily)
+        UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(switch)
+        device.wait(Until.findObject(By.text(switch)), WAIT).click()
+        val yes = device.wait(Until.findObject(By.res(YES)), WAIT)
+        assertNotNull("the question", yes)
+        yes.click()
+        assertTrue("back at the switch", device.wait(Until.hasObject(By.text(switch)), WAIT))
+        assertTrue(notified())
+
+        device.pressBack()
+        assertTrue("the page is closed", device.wait(Until.gone(By.text(switch)), WAIT))
+        val versions = setOf(NewVersion(Program.JANUS_OS, "9.9.9"))
+        post(context, Notifications.NEW_VERSION, newVersionNotification(context, versions))
+        device.openNotification()
+        val notification = device.wait(Until.findObject(By.textContains("9.9.9")), WAIT)
+        assertNotNull("the notification", notification)
+        notification.click()
+        assertTrue("it opens the page", device.wait(Until.hasObject(page.pkg(context.packageName)), WAIT))
     }
 
     private companion object {

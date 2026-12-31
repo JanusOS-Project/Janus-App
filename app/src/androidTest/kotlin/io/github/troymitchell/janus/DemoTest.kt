@@ -16,8 +16,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import io.github.troymitchell.janus.fakes.PlayScene
+import io.github.troymitchell.janus.fakes.PlayUpdates
+import io.github.troymitchell.janus.model.LinkState
+import io.github.troymitchell.janus.screens.R as Marks
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -31,6 +37,7 @@ import org.junit.runner.RunWith
 class DemoTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
 
     private fun demo(state: String) = Intent(context, MainActivity::class.java)
         .putExtra("demo", true)
@@ -63,8 +70,62 @@ class DemoTest {
     fun noDialogAppearsByItself() {
         assumeFalse("already allowed on this device", allowed(Manifest.permission.BLUETOOTH_SCAN))
         ActivityScenario.launch<MainActivity>(demo("connected")).use {
-            val dialog = UiDevice.getInstance(instrumentation).wait(Until.hasObject(By.pkg(DIALOGS)), 2_000)
+            val dialog = device.wait(Until.hasObject(By.pkg(DIALOGS)), 2_000)
             assertFalse(dialog == true)
+        }
+    }
+
+    /** The page about newer versions, as the notification opens it. [name] is one of `PlayUpdates.named`. */
+    private fun updates(name: String) =
+        demo("connected").setAction(MainActivity.updates(context).action).putExtra("updates", name)
+
+    private fun says(text: Int) = By.text(context.getString(text))
+
+    /** Scroll to it if it is not there yet, and press it. A sheet that fits on the screen has nothing to scroll. */
+    private fun press(text: Int) {
+        val said = context.getString(text)
+        if (!device.hasObject(By.text(said))) UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(said)
+        val button = device.wait(Until.findObject(By.text(said)), WAIT)
+        assertNotNull(said, button)
+        button.click()
+    }
+
+    @Test
+    fun thePageAboutNewerVersionsHasEveryAnswer() {
+        for (name in PlayUpdates.named(Instant.now()).keys) {
+            ActivityScenario.launch<MainActivity>(updates(name)).use { activity ->
+                assertTrue(name, device.wait(Until.hasObject(says(Marks.string.updates)), WAIT))
+                activity.onActivity { assertFalse("$name: it is open", it.updatesWanted) }
+                assertEquals(name, Lifecycle.State.RESUMED, activity.state)
+            }
+        }
+    }
+
+    /** With whatever browser this Android has, or none. That one opens the real page. */
+    @Test
+    fun theWatchIsLentOnceABrowserIsThere() {
+        ActivityScenario.launch<MainActivity>(updates("behind")).use { activity ->
+            lateinit var graph: Graph
+            activity.onActivity { graph = it.shown }
+            fun link() = graph.center.watch.value?.link
+            press(Marks.string.updates_install)
+            assertTrue(device.wait(Until.hasObject(says(Marks.string.updates_go_disconnect)), WAIT))
+            assertTrue("it only says what will happen", link() is LinkState.Connected)
+            press(Marks.string.updates_go_open)
+            if (device.wait(Until.hasObject(says(Marks.string.updates_closed_text)), 5_000)) {
+                assertTrue("no browser, and nothing has happened", link() is LinkState.Connected)
+                return
+            }
+            assertTrue("a browser is there", device.wait(Until.gone(By.pkg(context.packageName)), WAIT))
+            assertEquals(LinkState.WithBrowser, link())
+            device.executeShellCommand(
+                "am start -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_LAUNCHER} " +
+                    "-n ${context.packageName}/${MainActivity::class.java.name}",
+            )
+            assertTrue("back", device.wait(Until.hasObject(says(Marks.string.link_take_back)), WAIT))
+            press(Marks.string.link_take_back)
+            assertTrue(device.wait(Until.gone(says(Marks.string.link_take_back)), WAIT))
+            assertTrue(link() is LinkState.Connected)
         }
     }
 
@@ -87,5 +148,6 @@ class DemoTest {
 
     private companion object {
         const val DIALOGS = "com.google.android.permissioncontroller"
+        const val WAIT = 30_000L
     }
 }

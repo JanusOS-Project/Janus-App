@@ -32,10 +32,17 @@ internal sealed interface Condition {
     /** The developer's page has the connection. */
     data object Lent : Condition
 
+    /** The user has sent the watch to a browser, and says when it is back. */
+    data object WithBrowser : Condition
+
     data class Blocked(val problem: Problem) : Condition
 
     /** It is waiting for the user, not for the watch. */
-    val needsUser: Boolean get() = this is NotAllowed || this is BluetoothOff || this is Off || this is Blocked
+    val needsUser: Boolean
+        get() = this is NotAllowed || this is BluetoothOff || this is Off || this is WithBrowser || this is Blocked
+
+    /** Something is wrong. What the user has done themselves is not. */
+    val warns: Boolean get() = needsUser && this !is Off && this !is WithBrowser
 
     /** The watch hears what one asks of it. */
     val connected: Boolean get() = this is Connected || this is Syncing
@@ -53,6 +60,7 @@ internal fun condition(radio: RadioState, watch: WatchSnapshot): Condition = whe
         LinkState.Connecting -> Condition.Connecting
         is LinkState.Connected -> if (watch.sync == SyncState.Running) Condition.Syncing else Condition.Connected
         LinkState.Lent -> Condition.Lent
+        LinkState.WithBrowser -> Condition.WithBrowser
         is LinkState.Blocked -> Condition.Blocked(link.reason)
     }
 }

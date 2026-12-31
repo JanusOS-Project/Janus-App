@@ -43,6 +43,9 @@ private object Keys {
     val model = stringPreferencesKey("watch.model")
     val firmware = stringPreferencesKey("watch.firmware")
     val serial = stringPreferencesKey("watch.serial")
+
+    /** Up to 0.0.2 none was written: then the watch has not said it yet. */
+    val bootManager = stringPreferencesKey("watch.boot_manager")
     val keepConnected = booleanPreferencesKey("keep_connected")
     val syncedAt = longPreferencesKey("synced_at")
     val batteryPercent = intPreferencesKey("battery.percent")
@@ -68,6 +71,7 @@ private fun Preferences.toKnownWatch(): KnownWatch? {
         model = this[Keys.model].orEmpty(),
         firmware = this[Keys.firmware].orEmpty(),
         serial = this[Keys.serial],
+        bootManager = this[Keys.bootManager],
     )
     val battery = this[Keys.batteryPercent]?.let { percent ->
         val charge = Charge.entries.firstOrNull { it.name == this[Keys.batteryCharge] }
@@ -107,6 +111,7 @@ private fun MutablePreferences.write(watch: KnownWatch) {
         put(Keys.model, model)
         put(Keys.firmware, firmware)
         put(Keys.serial, serial)
+        put(Keys.bootManager, bootManager)
     }
     put(Keys.keepConnected, watch.keepConnected)
     put(Keys.syncedAt, watch.syncedAt?.toEpochMilli())

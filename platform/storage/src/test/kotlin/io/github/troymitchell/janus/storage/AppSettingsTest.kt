@@ -38,4 +38,17 @@ class AppSettingsTest {
         opened { it.setDeveloper(false) }
         assertFalse(opened { it.developer.first() })
     }
+
+    @Test
+    fun `the app looks for updates by itself only once somebody has turned that on`() = runTest {
+        assertFalse(opened { it.looksForUpdates.first() })
+        // As 0.0.2 leaves the file of somebody who was there before
+        opened { it.setDeveloper(true) }
+        assertFalse(opened { it.looksForUpdates.first() })
+        opened { it.setLooksForUpdates(true) }
+        assertTrue(opened { it.looksForUpdates.first() })
+        assertTrue(opened { it.developer.first() })
+        opened { it.setLooksForUpdates(false) }
+        assertFalse(opened { it.looksForUpdates.first() })
+    }
 }

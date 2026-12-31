@@ -21,8 +21,11 @@ data class PlayScene(
     val heard: Boolean = true,
     /** A watch with nothing but what every one has: no music, quiet hours, choice of vibration or reminder. */
     val plain: Boolean = false,
+    /** The JanusOS it runs, and what it says of its boot manager. One from before 0.0.2 says nothing. */
+    val firmware: String = "0.0.1-play",
+    val bootManager: String? = null,
 ) {
-    enum class Link { OFF, SEARCHING, CONNECTING, CONNECTED, LENT, BLOCKED }
+    enum class Link { OFF, SEARCHING, CONNECTING, CONNECTED, LENT, WITH_BROWSER, BLOCKED }
 
     companion object {
         const val DEFAULT = "connected"
@@ -39,12 +42,15 @@ data class PlayScene(
             put("connecting", PlayScene(link = Link.CONNECTING))
             put(DEFAULT, PlayScene())
             put("lent", PlayScene(link = Link.LENT))
+            put("with-browser", PlayScene(link = Link.WITH_BROWSER))
             put("plain", PlayScene(plain = true))
             put("plain-searching", PlayScene(link = Link.SEARCHING, plain = true))
             for (problem in Problem.entries) {
                 val name = problem.name.lowercase().replace('_', '-')
                 put("blocked-$name", PlayScene(link = Link.BLOCKED, problem = problem))
             }
+            put("boot-manager", PlayScene(firmware = "0.0.2", bootManager = "0.0.2"))
+            put("boot-manager-unknown", PlayScene(firmware = "0.0.2"))
             put("syncing", PlayScene(syncing = true))
             put("low-battery", PlayScene(battery = 7))
             put("empty-history", PlayScene(days = null))

@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import io.github.troymitchell.janus.fakes.InMemoryAppSettings
 import io.github.troymitchell.janus.fakes.PlayFirmware
+import io.github.troymitchell.janus.fakes.PlayUpdates
 import io.github.troymitchell.janus.glass.figure.LocalSkyWords
 import io.github.troymitchell.janus.glass.figure.SkyWords
 import io.github.troymitchell.janus.glass.material.GlassQuality
@@ -143,7 +144,16 @@ class BeginTest {
         rule.setContent {
             view = LocalView.current
             JanusTheme(dark = true, GlassQuality.LENS, motion = true) {
-                JanusContent(PlayCenter(), PlayHistory(), InMemoryAppSettings(), PlayFirmware(), PlayAccess()) { Now }
+                val center = PlayCenter()
+                JanusContent(
+                    center,
+                    PlayHistory(),
+                    InMemoryAppSettings(),
+                    PlayFirmware(),
+                    PlayUpdates(),
+                    center,
+                    PlayAccess(),
+                ) { Now }
             }
         }
         rule.waitForIdle()

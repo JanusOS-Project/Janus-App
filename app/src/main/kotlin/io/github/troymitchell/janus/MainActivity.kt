@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import io.github.troymitchell.janus.screens.JanusApp
@@ -31,10 +35,17 @@ internal class MainActivity : ComponentActivity() {
     lateinit var questions: BluetoothQuestions
         private set
 
+    /** Somebody has come for the page about newer versions, and it is not open yet. */
+    var updatesWanted by mutableStateOf(false)
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val graph = shown
+        // Android gives the same intent again after a turn, and to who comes back from the list of recent apps
+        val old = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !old) updatesWanted = intent.wantsUpdates
         questions = BluetoothQuestions(this, graph.musicAllowed, graph::onReturn)
         janus.dialogs.attach(this)
         lifecycleScope.launch {
@@ -49,7 +60,34 @@ internal class MainActivity : ComponentActivity() {
                 graph.awaitReady()
                 value = true
             }
-            if (ready) JanusApp(graph.center, graph.history, graph.settings, graph.firmware, questions)
+            if (!ready) return@setContent
+            JanusApp(
+                graph.center,
+                graph.history,
+                graph.settings,
+                graph.firmware,
+                graph.updates,
+                graph.browser,
+                questions,
+                updatesWanted = updatesWanted,
+                onUpdatesOpened = { updatesWanted = false },
+            )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.wantsUpdates) updatesWanted = true
+    }
+
+    private val Intent.wantsUpdates get() = action == updates(this@MainActivity).action
+
+    companion object {
+        /** The app, as it was left, with the page about newer versions open. */
+        fun updates(context: Context): Intent = Intent("${context.packageName}.UPDATES")
+            .setClass(context, MainActivity::class.java)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
     }
 }

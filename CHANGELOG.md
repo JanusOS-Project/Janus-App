@@ -3,6 +3,19 @@
 What is new for those who use the app. The part of a version is also the text of its release on GitHub, whose page
 breaks a line where this file does: each point is one line.
 
+## 0.0.3
+
+### New
+
+- **Updates**, a page that says whether there is a newer version of Janus, of JanusOS or of the setup helper on your watch, and what is new in it. Its buttons lead to the web page where you get it. The app installs nothing by itself.
+- **Look once a day**, off by default. With it Janus tells you once, without a sound, when something newer is there.
+- **Chrome on this phone can reach your watch.** On the way to the setup web page Janus lets go of the watch. It connects again with a tap on "Connect again", or by itself after half an hour, later if the phone is asleep.
+- **About this watch** also shows the version of the setup helper, the small program that installs and repairs JanusOS. The watch says it from JanusOS 0.0.2 on.
+
+### Better
+
+- Janus can now use the network, which it could not before, and does so only to look for newer versions: when you tap "Look now", and once a day if you turn that on. It reads one public list on GitHub and sends nothing of you, your phone or your watch. The page about privacy says the same.
+
 ## 0.0.2
 
 ### New

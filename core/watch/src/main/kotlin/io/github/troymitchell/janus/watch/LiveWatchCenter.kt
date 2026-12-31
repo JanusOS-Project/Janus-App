@@ -99,7 +99,7 @@ class LiveWatchCenter(
         class Lend(val lending: Lending) : Wish
     }
 
-    private class Lending(val id: WatchId) : Loan {
+    private class Lending(val id: WatchId?) : Loan {
         @Volatile
         override var key: SerialKey? = null
         override val recalled = Job()
@@ -187,7 +187,7 @@ class LiveWatchCenter(
         wishes.trySend(Wish.Keep(on))
     }
 
-    override suspend fun <T> borrow(id: WatchId, use: suspend (Loan) -> T): T {
+    override suspend fun <T> borrow(id: WatchId?, use: suspend (Loan) -> T): T {
         val lending = Lending(id)
         wishes.send(Wish.Lend(lending))
         try {
@@ -295,11 +295,13 @@ class LiveWatchCenter(
 
                 is Wish.Lend -> if (!wish.lending.over.isCompleted) {
                     // While there is somebody to ask
-                    val key = serialKey(wish.lending.id)
+                    val key = wish.lending.id?.let { serialKey(it) }
                     end()
                     pairing.giveUp()
                     pairing = null
-                    if (snapshot.value?.link != LinkState.Off) link(LinkState.Lent)
+                    if (snapshot.value?.link != LinkState.Off) {
+                        link(if (wish.lending.id == null) LinkState.WithBrowser else LinkState.Lent)
+                    }
                     lending = wish.lending.also { it.key = key }
                     work = launch { lend(wish.lending) }
                 }

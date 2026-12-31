@@ -215,6 +215,61 @@ class PhoneTest {
         }
     }
 
+    /** A browser as Android knows one: it opens any page on the web. */
+    private fun install(browser: String) = shadowOf(app.packageManager).run {
+        val component = ComponentName(browser, "Pages")
+        addActivityIfNotPresent(component)
+        addIntentFilterForActivity(
+            component,
+            IntentFilter(Intent.ACTION_VIEW).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                addDataScheme("https")
+            },
+        )
+    }
+
+    @Test
+    fun `a page that needs the watch opens in Chrome, or else in what there is`() {
+        val page = "https://example.org/setup/"
+        shadowOf(app).checkActivities(true)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val pages = activity.questions.pages
+
+                /** Whether it has opened, and in which package: null is the one that the user has chosen. */
+                fun open(bluetooth: Boolean): Pair<Boolean, String?> {
+                    val opened = pages.open(page, bluetooth)
+                    val intent = shadowOf(activity).nextStartedActivity
+                    assertEquals(opened, intent != null)
+                    if (opened) assertEquals(Intent.ACTION_VIEW to page, intent.action to intent.dataString)
+                    return opened to intent?.`package`
+                }
+                assertEquals("no browser", false to null, open(bluetooth = true))
+                assertEquals("no browser", false to null, open(bluetooth = false))
+                install("org.example.browser")
+                assertEquals("it can say itself that it does not find the watch", true to null, open(bluetooth = true))
+                install("com.android.chrome")
+                assertEquals(true to "com.android.chrome", open(bluetooth = true))
+                assertEquals("any other page", true to null, open(bluetooth = false))
+            }
+        }
+    }
+
+    @Test
+    fun `an address goes to another device by whatever the user has for that`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.questions.pages.share("https://example.org/setup/")
+                val chooser = shadowOf(activity).nextStartedActivity
+                assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+                val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+                assertEquals("text/plain", sent.type)
+                assertEquals("https://example.org/setup/", sent.getStringExtra(Intent.EXTRA_TEXT))
+            }
+        }
+    }
+
     @Test
     @Config(application = JanusApplication::class)
     fun `the real graph fits together`() = runTest(timeout = 20.seconds) {

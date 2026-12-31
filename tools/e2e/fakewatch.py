@@ -35,6 +35,8 @@ COMPARING, REST = 29, 3
 WINDOW, MAX_MESSAGE, MAX_REQUESTS = 8, 4096, 4
 # The cover it wants, as JanusOS: edge and bytes. And how much of one it asks for at a time
 COVER_EDGE, COVER_BYTES, PIECE = 200, 32768, 1900
+# The version of the boot manager that it has beside it
+BOOT_MANAGER = '0.0.1-e2e'
 
 
 def load_schemas():
@@ -252,7 +254,7 @@ class Session:
         answer.limits.CopyFrom(pb['core'].Limits(
             max_message=MAX_MESSAGE, window=WINDOW, max_requests=MAX_REQUESTS))
         answer.device.CopyFrom(pb['device'].DeviceInfo(
-            model='Fake watch', firmware='0.0.1-e2e', name=self.state.name))
+            model='Fake watch', firmware='0.0.1-e2e', name=self.state.name, boot_manager=BOOT_MANAGER))
         for service in ('DEVICE', 'TIME', 'ACTIVITY', 'SETTINGS', 'MEDIA'):
             answer.services.add(id=jcp.Service[service], version=1, features=int(service == 'DEVICE'))
         # Off after a Hello. Somebody may be looking, all the same
@@ -695,7 +697,7 @@ class Watch(Connection.Listener):
             automatic=state.automatic, language=state.language, automatic_language=state.automatic_language,
             refused=state.refused, today=state.today().steps, vibration=state.vibration, quiet=state.quiet,
             quiet_hours=hours(state.quiet_hours), sit=state.sit, sit_interval=state.sit_interval,
-            sit_hours=hours(state.sit_hours), told=state.told,
+            sit_hours=hours(state.sit_hours), told=state.told, boot_manager=BOOT_MANAGER,
             music=self.session.music() if self.session else {'state': 'NO_PHONE'})
 
 

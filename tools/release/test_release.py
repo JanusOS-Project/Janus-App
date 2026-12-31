@@ -34,6 +34,7 @@ from release import Stop
 HERE = pathlib.Path(__file__).resolve().parent
 GIT = {**os.environ, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_SYSTEM': os.devnull, 'GIT_AUTHOR_NAME': 'A',
        'GIT_AUTHOR_EMAIL': 'a@example.org', 'GIT_COMMITTER_NAME': 'A', 'GIT_COMMITTER_EMAIL': 'a@example.org'}
+INSTALL = 'android.permission.REQUEST_INSTALL_PACKAGES'
 MANIFEST = '''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="%(app)s"
     android:versionCode="%(code)s" android:versionName="%(version)s">
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36" />
@@ -307,7 +308,7 @@ class Sign(Packages):
 
     def test_the_key_signs_nothing_that_could_not_go_out(self):
         self.stops('it is debuggable', self.signed, self.package(more='android:debuggable="true"'))
-        self.stops('it asks for the network', self.signed, self.package(asks=['android.permission.INTERNET']))
+        self.stops('it asks for more than to look', self.signed, self.package(asks=[INSTALL]))
         self.assertFalse((self.top / 'dist').exists())
 
     def test_no_or_half_a_key(self):
@@ -404,10 +405,13 @@ class Verify(Packages):
             'the name is Janus Debug, not Janus': {'label': 'Janus Debug'},
             'it is debuggable': {'more': 'android:debuggable="true"'},
             'it is for tests only': {'more': 'android:testOnly="true"'},
-            'it asks for the network: android.permission.INTERNET': {'asks': ['android.permission.INTERNET']},
+            f'it asks for more than to look: {INSTALL}': {'asks': [INSTALL]},
+            'it asks for more than to look: android.permission.ACCESS_NETWORK_STATE':
+                {'asks': ['android.permission.ACCESS_NETWORK_STATE']},
             'it asks for android.permission.CAMERA, which app/permissions.txt does not have':
                 {'asks': ['android.permission.CAMERA']},
             'it does not ask for android.permission.VIBRATE': {'drops': ['android.permission.VIBRATE']},
+            'it does not ask for android.permission.INTERNET': {'drops': ['android.permission.INTERNET']},
         }
         dist, _ = self.signed()
         for reason, changes in spoilt.items():
@@ -418,20 +422,20 @@ class Verify(Packages):
 
     def test_the_debug_build(self):
         dist, _ = self.signed()
-        self.put(dist, self.debug_build(asks=['android.permission.INTERNET']), debug=True)
-        self.stops('janus-v0.0.1-debug.apk: it asks for the network', self.verify, dist)
+        self.put(dist, self.debug_build(asks=[INSTALL]), debug=True)
+        self.stops('janus-v0.0.1-debug.apk: it asks for more than to look', self.verify, dist)
         self.put(dist, self.debug_build(app=release.APP), debug=True)
         self.stops('janus-v0.0.1-debug.apk: the id is io.github.troymitchell.janus, not', self.verify, dist)
 
-    def test_the_network_not_even_from_the_list(self):
+    def test_more_than_to_look_not_even_from_the_list(self):
         listed = self.top / 'permissions.txt'
-        listed.write_text('# No\nandroid.permission.INTERNET\n${applicationId}.OWN\n')
-        self.assertEqual(verify.permitted('a.b', listed), {'android.permission.INTERNET', 'a.b.OWN'})
+        listed.write_text(f'# No\n{INSTALL}\n${{applicationId}}.OWN\n')
+        self.assertEqual(verify.permitted('a.b', listed), {INSTALL, 'a.b.OWN'})
         dist, _ = self.signed()
-        allowed = verify.permitted(release.APP) | {'android.permission.INTERNET'}
-        self.put(dist, self.sign_anyway(self.package(asks=['android.permission.INTERNET'])))
+        allowed = verify.permitted(release.APP) | {INSTALL}
+        self.put(dist, self.sign_anyway(self.package(asks=[INSTALL])))
         with mock.patch.object(verify, 'permitted', lambda app: allowed):
-            self.stops('it asks for the network', self.verify, dist)
+            self.stops('it asks for more than to look', self.verify, dist)
 
     def test_the_sums(self):
         dist, _ = self.signed()

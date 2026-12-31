@@ -11,7 +11,7 @@
 #   - the release is signed, by the certificate registered and by no other;
 #   - the debug build is signed with app/debug.keystore, and the release is not;
 #   - each has the id, name, version and number it should have, and only the debug build lets a debugger in;
-#   - each asks for the permissions of app/permissions.txt, no more and no less, and never for the network.
+#   - each asks for the permissions of app/permissions.txt, no more and no less, and for none of NEVER.
 #
 # The certificate registered is --certificate, or $JANUS_ANDROID_CERT_SHA256. It is public.
 
@@ -28,8 +28,14 @@ import key
 import release
 from release import Stop
 
-# Not even with an entry in app/permissions.txt: the app's promise is that nothing leaves the phone
-NEVER = {'android.permission.INTERNET'}
+# Not even with an entry in app/permissions.txt. INTERNET is there so that the app can look which versions there are, at
+# one address and only if its user wants that. The promise is that it does no more: it installs nothing, and knows
+# nothing of the networks the phone is in
+NEVER = {
+    'android.permission.ACCESS_NETWORK_STATE',
+    'android.permission.ACCESS_WIFI_STATE',
+    'android.permission.REQUEST_INSTALL_PACKAGES',
+}
 
 
 @dataclasses.dataclass
@@ -78,7 +84,7 @@ def content(path, version, debug=False):
         wrong.append('it is for tests only, and a phone would not install it')
     # The id may be wrong as well, and then one of the permissions has it in its name
     listed = permitted(package.app)
-    wrong += [f'it asks for the network: {name}' for name in sorted(package.permissions & NEVER)]
+    wrong += [f'it asks for more than to look: {name}' for name in sorted(package.permissions & NEVER)]
     wrong += [f'it asks for {name}, which app/permissions.txt does not have'
               for name in sorted(package.permissions - listed - NEVER)]
     wrong += [f'it does not ask for {name}' for name in sorted(listed - package.permissions - NEVER)]

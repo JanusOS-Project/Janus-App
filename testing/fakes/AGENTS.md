@@ -11,9 +11,11 @@ For tests, for previews and for the demo mode of a debug build. No release conta
 | `FakePhoneClock` | A clock that goes with virtual time, and a phone that sleeps |
 | `FakePhoneLanguage` | What the phone speaks, and a change of it that nobody tells of |
 | `FakePhoneMedia` | A player on the phone, and whether the app may see it |
-| `InMemoryHistoryStore`, `InMemoryKnownWatchStore`, `InMemoryAppSettings` | Stores, and the rule the real ones are compared with |
-| `PlayWatchCenter` | A `WatchCenter` that plays a scene for screens, without any protocol |
+| `FakeReleaseSource` | The network behind the list of releases: what it answers, and how often it was asked |
+| `InMemoryHistoryStore`, `InMemoryKnownWatchStore`, `InMemoryAppSettings`, `InMemoryUpdateStore` | Stores, and the rule the real ones are compared with |
+| `PlayWatchCenter` | A `WatchCenter` that plays a scene for screens, without any protocol, and the `BrowserLoan` of its watch |
 | `PlayFirmware` | A `FirmwareRunner` whose steps are set by whoever shows them, with those worth a picture by name |
+| `PlayUpdates` | An `Updates` that shows a state, with one of each kind by name |
 | `PlayScene` | The scenes by name: `PlayScene.named` |
 
 - `FakeWatch` does what the [specification](../../spec/protocol.md) says, also where that is a

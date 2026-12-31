@@ -35,7 +35,7 @@ import org.junit.Test
 /** The radio is somebody else's for a while. */
 class LoanTest {
     /** Somebody who has the radio until [done], or until it is wanted back if [polite]. */
-    private inner class Borrower(test: TestScope, world: World, id: WatchId = world.watch.id, polite: Boolean = true) {
+    private inner class Borrower(test: TestScope, world: World, id: WatchId? = world.watch.id, polite: Boolean = true) {
         var loan: Loan? = null
         val done = CompletableDeferred<Unit>()
         var connectedThen: Boolean? = null
@@ -74,6 +74,24 @@ class LoanTest {
         assertEquals("done", borrower.end.await().getOrThrow())
         world.assertConnected()
         assertFalse("the key is in the log", world.log.any { "key" in it })
+    }
+
+    @Test
+    fun `for a browser the watch is asked for nothing, and is left alone as well`() = runTest {
+        val world = World(this).givesKey().paired()
+        val borrower = Borrower(this, world, id = null)
+        world.pass(1.seconds)
+        assertEquals(LinkState.WithBrowser, world.link)
+        assertNull(checkNotNull(borrower.loan).key)
+        assertFalse("it would let nobody else in", "BeginUpdate" in world.watch.asked)
+        assertFalse(world.watch.connected)
+        val opened = world.radio.opened
+        world.pass(10.minutes)
+        assertEquals(opened, world.radio.opened)
+        assertEquals("what the user has decided stays", true, world.known.known?.keepConnected)
+        borrower.done.complete(Unit)
+        world.pass(5.seconds)
+        world.assertConnected()
     }
 
     @Test

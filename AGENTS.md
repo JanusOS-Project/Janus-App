@@ -14,9 +14,11 @@ the tests and the history before you change either.
 | [`core:protocol`](core/protocol/) | The Janus Companion Protocol: packets, messages, session, schemas | Nothing |
 | [`core:watch`](core/watch/) | The life of a connection, the sync, the adapter from the protocol to the model | `model`, `protocol` |
 | [`core:firmware`](core/firmware/) | A program into the RAM of a watch: the file, the script engine, the way from the watch chosen to the end | `model` |
+| [`core:updates`](core/updates/) | Whether there are newer versions: reads the list of releases, compares, and decides when to look | `model` |
 | [`platform:bluetooth`](platform/bluetooth/) | Everything Android knows of Bluetooth | `model` |
 | [`platform:media`](platform/media/) | What the phone plays: the media sessions of Android, covers, lyrics in titles | `model` |
 | [`platform:storage`](platform/storage/) | The database and the preferences | `model` |
+| [`platform:updates`](platform/updates/) | The network: one request to one address | `model` |
 | [`ui:glass`](ui/glass/) | The design system: material, type, color, motion, controls, charts | Compose |
 | [`ui:screens`](ui/screens/) | The screens and the way between them | `model`, `glass` |
 | [`testing:fakes`](testing/fakes/) | A watch in memory that speaks the real protocol, and a watch center that plays one | `model`, `protocol` |
@@ -67,7 +69,10 @@ part of it in Kotlin: [`webota`](webota/AGENTS.md).
 - Comments are in English and give the reason, the unit or the limit, not what the
   line says anyway.
 - Health data, serial numbers, Bluetooth addresses and what the user listens to never go into a log, a crash
-  report or a test's fixture. The app has no network permission. Keep it so.
+  report or a test's fixture.
+- The app asks the network for one thing, at one address: the list of releases, only to look, and only when its user
+  wants that. It sends nothing of the phone, the watch or the user along. Nothing but
+  [`platform:updates`](platform/updates/AGENTS.md) uses the network, and any other request is a decision of the user.
 - The access to notifications is for music alone, and nothing reads one:
   [`platform:media`](platform/media/AGENTS.md).
 - `app/debug.keystore` is public and protects nothing: it lets each debug build update the last one. No other

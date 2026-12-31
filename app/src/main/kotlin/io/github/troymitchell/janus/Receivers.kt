@@ -34,6 +34,7 @@ internal class ButtonReceiver : BroadcastReceiver() {
             disconnect(context) -> center.keepConnected(false)
             stopRinging(context) -> center.stopRinging()
             stopSending(context) -> context.janus.graph.firmware.stop()
+            takeBack(context) -> context.janus.graph.browser.takeBack()
         }
     }
 
@@ -44,5 +45,7 @@ internal class ButtonReceiver : BroadcastReceiver() {
         fun stopRinging(context: Context) = "${context.packageName}.STOP_RINGING"
 
         fun stopSending(context: Context) = "${context.packageName}.STOP_SENDING"
+
+        fun takeBack(context: Context) = "${context.packageName}.TAKE_BACK"
     }
 }

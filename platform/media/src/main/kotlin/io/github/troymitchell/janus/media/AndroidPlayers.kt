@@ -267,7 +267,7 @@ internal fun PlaybackState?.speed(): Float = when (this?.state) {
 private fun MediaMetadata.text(vararg keys: String): String? =
     keys.firstNotNullOfOrNull { key -> getText(key)?.toString()?.takeIf(String::isNotBlank) }
 
-/** An address counts only if it is the player's own content on this phone. The app has no network to ask. */
+/** An address counts only if it is the player's own content on this phone. Nothing is fetched for it. */
 private fun MediaMetadata.picture(resolver: ContentResolver): Picture? {
     val given = listOf(
         MediaMetadata.METADATA_KEY_ALBUM_ART,

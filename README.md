@@ -6,7 +6,8 @@
 
 The Android companion of watches that run JanusOS. It pairs with the watch, keeps its
 clock right, copies the steps to the phone and changes the watch's settings. All data
-stays on your phone and your watch: the app has no network permission.
+stays on your phone and your watch: no account, no uploads. The app uses the network for one thing, to
+read which versions there are, and only when you ask it to.
 
 | Today | At night | A week |
 | --- | --- | --- |
@@ -29,6 +30,9 @@ stays on your phone and your watch: the app has no network permission.
 - **Changes settings** of the watch: brightness, raise to wake, when the screen turns off, who sets the
   time, 24-hour clock, language, goal, name.
 - **Finds** the watch from the phone, and the phone from the watch.
+- **Looks for newer versions** of itself and of what runs on the watch: when you tap for it, or once a day if you
+  turn that on. It reads one public list and sends nothing of you, your phone or your watch. To install something it
+  opens the web page for that in your browser.
 
 It is in English and Chinese. It speaks the [Janus Companion Protocol](spec/protocol.md).
 

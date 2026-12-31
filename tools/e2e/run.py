@@ -267,8 +267,10 @@ class FakeWatch(Watch):
 class Test:
     """The steps, in the order they are written in. Each begins where the one before has ended."""
 
-    def __init__(self, phone, watch, apk, player=None, package=None):
+    def __init__(self, phone, watch, apk, player=None, package=None, live=False):
         self.phone, self.watch, self.apk, self.player, self.package = phone, watch, apk, player, package
+        # Whether the real list of versions may be asked
+        self.live = live
         # Where a program out of the RAM has been
         self.places = set()
 
@@ -346,6 +348,8 @@ class Test:
         watch = self.phone.until('settings', lambda state: 'brightness' in state['watch'])['watch']
         for name in ('battery', 'brightness'):
             check(watch[name] == facts[name], f'{name}: {watch[name]} on the phone, {facts[name]} on the watch')
+        beside = (watch.get('bootManager'), facts['boot_manager'])
+        check(beside[0] == beside[1], f'the boot manager, on the phone and on the watch: {beside}')
         self.same_history()
 
     def step_the_phone_travels(self):
@@ -831,6 +835,81 @@ class Test:
         self.phone.call('keep')
         self.phone.link('Connected', 40)
 
+    def step_a_browser_has_the_watch(self):
+        """The app lets go of the watch for the page that installs a new version, and neither calls it back nor forgets
+        it. The page itself is not opened here: its library for Bluetooth has tests of its own."""
+        self.watch.quiet()
+        self.phone.call('lend')
+        self.watch.expect('disconnected')
+        self.phone.link('WithBrowser')
+        # A watch that is just away is found within a few seconds
+        try:
+            self.watch.expect('hello', 15)
+        except Failed:
+            pass
+        else:
+            raise Failed('the app has connected, and the browser would not find the watch')
+        self.phone.link('WithBrowser', 1)
+        check(self.phone.service().startswith('true'), 'the service waits for the end of it')
+        self.phone.call('take-back')
+        self.watch.expect('hello', 40)
+        self.phone.link('Connected')
+
+    def step_the_app_is_ended_while_a_browser_has_the_watch(self):
+        """Nothing of it is kept, so the watch is not left away."""
+        self.watch.quiet()
+        self.phone.call('lend')
+        self.watch.expect('disconnected')
+        self.phone.shell(f'am force-stop {self.phone.app}')
+        self.phone.open_app()
+        self.watch.expect('hello', 40)
+        self.phone.link('Connected', 40)
+
+    def step_nothing_to_lend(self):
+        """The user has switched the connection off, and that is how it stays."""
+        self.phone.call('keep', 'off')
+        self.phone.link('Off')
+        self.phone.call('lend')
+        time.sleep(3)
+        self.phone.link('Off', 1)
+        self.phone.call('take-back')
+        time.sleep(3)
+        self.phone.link('Off', 1)
+        self.phone.call('keep')
+        self.phone.link('Connected', 40)
+
+    def step_nobody_has_looked_for_newer_versions(self):
+        """The switch is off, and nobody has asked. Until now the app was opened and connected many times."""
+        updates = self.phone.call('state')['updates']
+        check(updates['look'] == 'Idle' and 'read' not in updates, f'the app has used the network: {updates}')
+        check({one['standing'] for one in updates['programs'].values()} == {'NOT_LOOKED'}, f'it says so: {updates}')
+
+    def step_a_look_without_a_network(self):
+        self.phone.shell('svc wifi disable; svc data disable')
+        try:
+            time.sleep(3)
+            self.phone.call('updates')
+            updates = self.phone.until('it did not work', lambda state: state['updates']['look'] == 'Failed',
+                                       60)['updates']
+            check(updates['problem'] == 'NO_NETWORK', f'it says why: {updates}')
+            check({one['standing'] for one in updates['programs'].values()} == {'LOOK_FAILED'}, f'not known: {updates}')
+        finally:
+            self.phone.shell('svc wifi enable; svc data enable')
+
+    def step_the_real_list_of_versions(self):
+        """The one request that the app has for the network, as every phone sends it."""
+        if not self.live:
+            return
+        end = time.monotonic() + 90
+        while 'read' not in (updates := self.phone.call('state')['updates']):
+            # It takes a while until the phone is online again
+            check(time.monotonic() < end, f'not read: {updates}')
+            if updates['look'] != 'Running':
+                self.phone.call('updates')
+            time.sleep(2)
+        standing = {name: one['standing'] for name, one in updates['programs'].items()}
+        check(standing['APP'] in ('Behind', 'Newest', 'NO_RELEASE'), f'this app was compared: {standing}')
+
     def step_the_watch_restarts(self):
         if not self.watch.restarts:
             return
@@ -1076,6 +1155,8 @@ def main():
                         help='a build of Janus Boot Manager for QEMU with a radio, for a watch with both')
     parser.add_argument('--program', type=pathlib.Path, nargs=2, metavar=('BUILD', 'ZIP'),
                         help='with --jbm: a build of JanusOS that runs from RAM, and the package of it')
+    parser.add_argument('--live', action='store_true',
+                        help='also read the real list of versions, for which the emulator needs the network')
     parser.add_argument('--reboot', action='store_true', help='restart the phone at the end, which takes minutes')
     options = parser.parse_args()
     if (options.jbm is None) != (options.program is None) or (options.jbm and not options.janusos):
@@ -1091,7 +1172,8 @@ def main():
     else:
         watch = FakeWatch(options.hci)
     phone = Phone(options.serial)
-    test = Test(phone, watch, options.apk, options.player, options.program and options.program[1])
+    test = Test(phone, watch, options.apk, options.player, options.program and options.program[1],
+                options.live)
     steps = steps_of(test)
     if options.reboot:
         steps.append(('the phone restarts', lambda: reboot(test)))

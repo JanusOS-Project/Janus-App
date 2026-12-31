@@ -88,7 +88,7 @@ class FakeWatch(
     private val now: () -> Instant,
     val id: WatchId = WatchId("fake"),
 ) {
-    /** What it says it is. */
+    /** What it says it is. A JanusOS from before 0.0.2, which knows nothing of a boot manager: [install]. */
     var device = DeviceInfo(
         model = "Fake Watch",
         firmware = "0.0.1-fake",
@@ -214,6 +214,12 @@ class FakeWatch(
         /** The next connection is lost after this many packets, both ways counted. */
         var loseAfter: Int? = null
 
+        /**
+         * How long it keeps its answer to Hello back. One that has just started does so for 3 s at most, until it knows
+         * its boot manager.
+         */
+        var starting = Duration.ZERO
+
         /** How long it is at a change of the settings that a phone asks for, before it has it and answers. */
         var changing = Duration.ZERO
 
@@ -253,6 +259,15 @@ class FakeWatch(
         clockError = java.time.Duration.between(now(), time)
         this.zone = zone
         clockSet = true
+    }
+
+    /**
+     * Somebody has installed another JanusOS or boot manager, and the watch starts with them. [bootManager] is what it
+     * says of that one. Null: it is from before 0.0.2, or cannot tell.
+     */
+    fun install(firmware: String, bootManager: String?) {
+        device = device.copy(firmware = firmware, boot_manager = bootManager)
+        lose()
     }
 
     /** An empty battery: the watch starts in the year 2000 and waits for somebody to set the clock. */
@@ -440,8 +455,9 @@ class FakeWatch(
             }
         }
 
-        private fun hello(request: HelloRequest): HelloResponse {
+        private suspend fun hello(request: HelloRequest): HelloResponse {
             hello = true
+            delay(script.starting)
             phoneHello = request
             return HelloResponse(
                 major = script.major,

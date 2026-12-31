@@ -13,9 +13,11 @@ interface WatchLoan {
      * before [use] begins, and is looked for again after it, however it ended. Throws a [LinkException] if the
      * radio was taken away in the middle.
      *
-     * [id] is the watch it is for. If that is the known one and connected, it is asked for its key first.
+     * [id] is the watch it is for. If that is the known one and connected, it is asked for its key first. Null: it is
+     * for a browser on this phone. That has to find the watch as if there was no app, so nothing is asked, as a watch
+     * that has given its key lets nobody else in for a while. The link is [LinkState.WithBrowser] then.
      */
-    suspend fun <T> borrow(id: WatchId, use: suspend (Loan) -> T): T
+    suspend fun <T> borrow(id: WatchId?, use: suspend (Loan) -> T): T
 }
 
 interface Loan {

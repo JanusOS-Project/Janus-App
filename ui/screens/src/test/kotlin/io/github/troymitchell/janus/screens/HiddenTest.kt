@@ -22,6 +22,7 @@ import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import io.github.troymitchell.janus.fakes.InMemoryAppSettings
 import io.github.troymitchell.janus.fakes.PlayFirmware
+import io.github.troymitchell.janus.fakes.PlayUpdates
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.theme.JanusTheme
 import io.github.troymitchell.janus.model.Battery
@@ -61,6 +62,16 @@ private val Behind = mapOf(
     "zh-rCN" to listOf("RAM", "程序", "安装助手", "Boot Manager", "安装包"),
 )
 
+/**
+ * What the page about newer versions has to say, whatever watch there is. It is the same for all of them, and says
+ * nothing of what a newer version could do: no other word of [Lacking] and [Behind], and none of [Others].
+ */
+private val Newer = mapOf(
+    "en" to listOf("update", "newer", "setup helper"),
+    "zh-rCN" to listOf("更新", "新版", "旧", "安装助手"),
+)
+private val NewerPages = setOf(Route.UPDATES, Route.WATCH_UPDATES)
+
 /** A major version that one of the two does not speak. Nothing works then, and the page for it says why. */
 private val Strangers = setOf(Problem.APP_TOO_OLD, Problem.WATCH_TOO_OLD)
 
@@ -78,6 +89,8 @@ class HiddenTest {
     private val access = PlayAccess()
     private val settings = InMemoryAppSettings()
     private val firmware = PlayFirmware()
+    private val states = PlayUpdates.named(Now.toInstant())
+    private val updates = PlayUpdates(states.getValue("not-said"))
     private val said = mutableMapOf<Route, Set<String>>()
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
@@ -91,7 +104,7 @@ class HiddenTest {
                 onDispose { dispatcher.removeInput(back) }
             }
             JanusTheme(false, GlassQuality.SOLID, motion = true) {
-                JanusContent(center, PlayHistory(), settings, firmware, access) { Now }
+                JanusContent(center, PlayHistory(), settings, firmware, updates, center, access) { Now }
             }
         }
         rule.waitForIdle()
@@ -171,6 +184,7 @@ class HiddenTest {
         val pages = mapOf(
             Route.ABOUT to R.string.watch_about,
             Route.MUSIC to R.string.music,
+            Route.UPDATES to R.string.updates,
             Route.PRIVACY to R.string.this_app_privacy,
             Route.LICENCES to R.string.this_app_licences,
             Route.DEVELOPER to R.string.developer,
@@ -184,6 +198,17 @@ class HiddenTest {
                 read(Route.LICENCE)
                 goBack()
             }
+            if (route == Route.UPDATES) {
+                assertTrue(open(text(R.string.updates_install)))
+                read(route)
+                goBack()
+            }
+            if (route == Route.ABOUT) {
+                assertTrue(open(text(R.string.updates)))
+                unfold()
+                read(Route.WATCH_UPDATES)
+                goBack()
+            }
             goBack()
         }
         place(R.string.place_today)
@@ -195,6 +220,7 @@ class HiddenTest {
         rule.waitForIdle()
         read(Route.APP)
         val pages = mapOf(
+            Route.UPDATES to R.string.updates,
             Route.PRIVACY to R.string.this_app_privacy,
             Route.LICENCES to R.string.this_app_licences,
             Route.DEVELOPER to R.string.developer,
@@ -225,11 +251,16 @@ class HiddenTest {
 
     private fun assertNothing(language: String) {
         // The watch buzzes to be found, which every one can and somebody has just asked for
-        val known = setOf(text(R.string.watch_finding), text(R.string.welcome_missing))
+        val known = setOf(text(R.string.watch_finding), text(R.string.welcome_missing)) +
+            // The way to the page about newer versions, which is there for every watch, what it says of the setup
+            // helper, and the promise about it
+            setOf(R.string.updates, R.string.updates_sign, R.string.about_helper_what, R.string.privacy_network_text)
+                .map(::text)
         for ((route, words) in said) {
             // A licence speaks of programs
             val behind = Behind.getValue(language).takeIf { route != Route.LICENCE }.orEmpty()
-            for (word in Others.getValue(language) + Lacking.getValue(language) + behind) {
+            val allowed = Newer.getValue(language).takeIf { route in NewerPages }.orEmpty()
+            for (word in Others.getValue(language) + (Lacking.getValue(language) + behind - allowed)) {
                 val found = words.filter { it !in known && it.contains(word, ignoreCase = true) }
                 assertEquals("\"$word\" on $route", emptyList<String>(), found)
             }
@@ -248,6 +279,15 @@ class HiddenTest {
             rule.runOnIdle { center.radio.value = radio }
             rule.waitForIdle()
             walk()
+        }
+        rule.runOnIdle { center.radio.value = RadioState.READY }
+        place(R.string.place_watch)
+        assertTrue(open(text(R.string.updates)))
+        for (state in states.values) {
+            rule.runOnIdle { updates.state.value = state }
+            rule.waitForIdle()
+            unfold()
+            read(Route.UPDATES)
         }
         val before = setOf(Route.WELCOME, Route.FIND, Route.PAIRING, Route.APP)
         assertEquals(Route.entries.toSet() - before - Route.MUSIC - Route.FIRMWARE, said.keys)

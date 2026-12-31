@@ -8,14 +8,17 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.troymitchell.janus.fakes.InMemoryAppSettings
 import io.github.troymitchell.janus.fakes.PlayFirmware
+import io.github.troymitchell.janus.fakes.PlayUpdates
 import io.github.troymitchell.janus.glass.PHONE
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.picture
@@ -66,6 +69,9 @@ private val SolidDark = Look("solid-dark", dark = true, quality = GlassQuality.S
 private val FrostDark = Look("frost-dark", dark = true, quality = GlassQuality.FROST)
 private val Rtl = Look("rtl", rtl = true)
 
+/** With a JanusOS that says which setup helper is beside it. */
+private val Versions = Connected.copy(identity = Identity.copy(firmware = "0.0.2", bootManager = "0.0.2"))
+
 /** Each screen as a user finds it, by the way a user takes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = PHONE)
@@ -76,6 +82,7 @@ class ScreenShots {
     private val access = PlayAccess()
     private val settings = InMemoryAppSettings()
     private var firmware = PlayFirmware()
+    private var updates = PlayUpdates()
 
     private fun shot(
         name: String,
@@ -97,7 +104,7 @@ class ScreenShots {
                 LocalLayoutDirection provides if (look.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
                 JanusTheme(look.dark, look.quality, motion = true) {
-                    JanusContent(center, history, settings, firmware, access) { now }
+                    JanusContent(center, history, settings, firmware, updates, center, access) { now }
                 }
             }
         }
@@ -451,6 +458,238 @@ class ScreenShots {
     @Test fun plainPromisesDark() = promises(Dark, Plain, "privacy-plain")
 
     @Test fun plainPromisesChinese() = promises(Chinese, Plain, "privacy-plain")
+
+    /** Whether there is something newer: the page in [state] of [PlayUpdates.named], from its head or at its end. */
+    private fun updates(
+        look: Look,
+        state: String,
+        end: Boolean = false,
+        watch: WatchSnapshot = Versions,
+        act: () -> Unit = {},
+    ) {
+        updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue(state))
+        shot("updates-$state" + if (end) "-end" else "", look, PlayCenter(watch)) {
+            open(look, R.string.updates)
+            if (end) rule.reach(hasText(text(R.string.updates_daily)))
+            act()
+        }
+    }
+
+    @Test fun updatesLight() = updates(Light, "behind")
+
+    @Test fun updatesDark() = updates(Dark, "behind")
+
+    @Test fun updatesChinese() = updates(Chinese, "behind")
+
+    @Test fun updatesLarge() = updates(Large, "behind")
+
+    @Test fun updatesSmall() = updates(Small, "behind")
+
+    @Test fun updatesEndLight() = updates(Light, "behind", end = true)
+
+    @Test fun updatesEndDark() = updates(Dark, "behind", end = true)
+
+    @Test fun updatesEndChinese() = updates(Chinese, "behind", end = true)
+
+    @Test fun updatesEndLarge() = updates(Large, "behind", end = true)
+
+    @Test fun updatesNewestLight() = updates(Light, "newest")
+
+    @Test fun updatesNewestDark() = updates(Dark, "newest")
+
+    @Test fun updatesNewestChinese() = updates(Chinese, "newest")
+
+    @Test fun updatesNewestLarge() = updates(Large, "newest")
+
+    @Test fun updatesNotLookedLight() = updates(Light, "not-looked")
+
+    @Test fun updatesNotLookedDark() = updates(Dark, "not-looked")
+
+    @Test fun updatesNotLookedChinese() = updates(Chinese, "not-looked")
+
+    @Test fun updatesNotLookedLarge() = updates(Large, "not-looked")
+
+    @Test fun updatesLookingLight() = updates(Light, "looking", end = true)
+
+    @Test fun updatesLookingAgainDark() = updates(Dark, "looking-again", end = true)
+
+    @Test fun updatesLookingAgainChinese() = updates(Chinese, "looking-again", end = true)
+
+    @Test fun updatesNotSaidLight() = updates(Light, "not-said", watch = Connected)
+
+    @Test fun updatesNotSaidDark() = updates(Dark, "not-said", watch = Connected)
+
+    @Test fun updatesNotSaidChinese() = updates(Chinese, "not-said", watch = Connected)
+
+    @Test fun updatesNotSaidLarge() = updates(Large, "not-said", watch = Connected)
+
+    @Test fun updatesNotReadableLight() = updates(Light, "not-readable")
+
+    @Test fun updatesNotReadableChinese() = updates(Chinese, "not-readable")
+
+    @Test fun updatesNotListedLight() = updates(Light, "watch-not-listed")
+
+    @Test fun updatesNotListedChinese() = updates(Chinese, "watch-not-listed")
+
+    @Test fun updatesNoReleaseLight() = updates(Light, "no-release")
+
+    @Test fun updatesNoReleaseChinese() = updates(Chinese, "no-release")
+
+    @Test fun updatesAppOldLight() = updates(Light, "app-too-old")
+
+    @Test fun updatesAppOldDark() = updates(Dark, "app-too-old")
+
+    @Test fun updatesAppOldChinese() = updates(Chinese, "app-too-old")
+
+    @Test fun updatesAppOldLarge() = updates(Large, "app-too-old")
+
+    @Test fun updatesNoNetworkLight() = updates(Light, "no-network", end = true)
+
+    @Test fun updatesNoNetworkDark() = updates(Dark, "no-network", end = true)
+
+    @Test fun updatesNoNetworkChinese() = updates(Chinese, "no-network", end = true)
+
+    @Test fun updatesNoNetworkLarge() = updates(Large, "no-network", end = true)
+
+    @Test fun updatesNoNetworkAtFirstLight() = updates(Light, "no-network-at-first")
+
+    @Test fun updatesNoNetworkAtFirstChinese() = updates(Chinese, "no-network-at-first")
+
+    @Test fun updatesNoListLight() = updates(Light, "no-list")
+
+    @Test fun updatesNoListChinese() = updates(Chinese, "no-list")
+
+    @Test fun updatesFailedLight() = updates(Light, "failed")
+
+    @Test fun updatesFailedChinese() = updates(Chinese, "failed")
+
+    /** What is new in JanusOS, open. */
+    private fun changes(look: Look) {
+        updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue("behind"))
+        shot("updates-changes", look, PlayCenter(Versions)) {
+            open(look, R.string.updates)
+            rule.onAllNodesWithText(text(R.string.updates_changes))[0].performScrollTo().performClick()
+        }
+    }
+
+    @Test fun changesLight() = changes(Light)
+
+    @Test fun changesDark() = changes(Dark)
+
+    @Test fun changesChinese() = changes(Chinese)
+
+    @Test fun changesLarge() = changes(Large)
+
+    /** The way to the install page: what will happen, and what if no browser here opens it. */
+    private fun going(look: Look, browser: Boolean = true, link: LinkState = Connected.link) {
+        access.browser = browser
+        updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue("behind"))
+        val name = if (!browser) {
+            "-closed"
+        } else if (link == LinkState.Off) {
+            "-off"
+        } else {
+            ""
+        }
+        shot("updates-go$name", look, PlayCenter(Versions.copy(link = link))) {
+            open(look, R.string.updates)
+            rule.onAllNodesWithText(text(R.string.updates_install))[0].performScrollTo().performClick()
+            rule.waitForIdle()
+            if (!browser) rule.onNodeWithText(text(R.string.updates_go_open)).performClick()
+        }
+    }
+
+    @Test fun goingLight() = going(Light)
+
+    @Test fun goingDark() = going(Dark)
+
+    @Test fun goingChinese() = going(Chinese)
+
+    @Test fun goingLarge() = going(Large)
+
+    @Test fun goingSmall() = going(Small)
+
+    @Test fun goingOffLight() = going(Light, link = LinkState.Off)
+
+    @Test fun goingClosedLight() = going(Light, browser = false)
+
+    @Test fun goingClosedDark() = going(Dark, browser = false)
+
+    @Test fun goingClosedChinese() = going(Chinese, browser = false)
+
+    /** The same for the page of this app, which nothing has to be said of before. */
+    private fun closed(look: Look) {
+        access.browser = false
+        updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue("behind"))
+        shot("updates-closed", look, PlayCenter(Versions)) {
+            open(look, R.string.updates)
+            rule.onNodeWithText(text(R.string.updates_download)).performClick()
+        }
+    }
+
+    @Test fun closedLight() = closed(Light)
+
+    @Test fun closedChinese() = closed(Chinese)
+
+    /** The user is back from the browser, on Today and on the page they had left. */
+    private val withBrowser = Versions.copy(link = LinkState.WithBrowser)
+
+    private fun lent(look: Look) = shot("with-browser", look, PlayCenter(withBrowser))
+
+    @Test fun lentLight() = lent(Light)
+
+    @Test fun lentDark() = lent(Dark)
+
+    @Test fun lentChinese() = lent(Chinese)
+
+    @Test fun lentLarge() = lent(Large)
+
+    private fun lentUpdates(look: Look) {
+        updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue("behind"))
+        shot("updates-with-browser", look, PlayCenter(withBrowser)) { open(look, R.string.updates) }
+    }
+
+    @Test fun lentUpdatesLight() = lentUpdates(Light)
+
+    @Test fun lentUpdatesDark() = lentUpdates(Dark)
+
+    @Test fun lentUpdatesChinese() = lentUpdates(Chinese)
+
+    /** Something is newer, and nobody has looked at it: the dot in the bar, and the row that it leads to. */
+    private fun news(look: Look, end: Boolean) {
+        updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue("behind"))
+        shot(if (end) "news-groups" else "news", look, PlayCenter(Versions)) {
+            if (end) {
+                tap(text(R.string.place_watch))
+                rule.reach(hasText(text(R.string.watch_unpair)))
+            }
+        }
+    }
+
+    @Test fun newsLight() = news(Light, end = false)
+
+    @Test fun newsDark() = news(Dark, end = false)
+
+    @Test fun newsGroupsLight() = news(Light, end = true)
+
+    @Test fun newsGroupsDark() = news(Dark, end = true)
+
+    @Test fun newsGroupsChinese() = news(Chinese, end = true)
+
+    @Test fun newsGroupsLarge() = news(Large, end = true)
+
+    /** A watch that says which setup helper it has. [about] is one that does not. */
+    private fun versions(look: Look) = shot("about-helper", look, PlayCenter(Versions)) {
+        open(look, R.string.watch_about)
+    }
+
+    @Test fun versionsLight() = versions(Light)
+
+    @Test fun versionsDark() = versions(Dark)
+
+    @Test fun versionsChinese() = versions(Chinese)
+
+    @Test fun versionsLarge() = versions(Large)
 
     private fun licences(look: Look) = shot("licences", look, PlayCenter(Connected)) {
         open(look, R.string.this_app_licences)

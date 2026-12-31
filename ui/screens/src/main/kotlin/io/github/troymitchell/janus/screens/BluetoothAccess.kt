@@ -26,6 +26,11 @@ interface BluetoothAccess {
 
     val music: MusicAccess
 
+    val pages: PageAccess
+
+    /** Ask whether this app may notify, if it may not. Nobody waits for the answer: all works without it. */
+    fun allowNotifications()
+
     enum class Answer {
         ALLOWED,
 

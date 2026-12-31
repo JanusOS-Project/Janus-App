@@ -75,6 +75,14 @@ class FormatsTest {
         assertText("12月22日 10:09", chinese.moment(Now.minusDays(1).toInstant(), Day))
     }
 
+    /** That of a release may be of another year. */
+    @Test
+    fun `a day that may be long ago has its year`() {
+        assertText("Dec 23, 2026", american.date(Day))
+        assertText("23. Dez. 2026", german.date(Day))
+        assertText("2026年12月23日", chinese.date(Day))
+    }
+
     @Test
     fun `days, weeks and months`() {
         assertEquals(DayOfWeek.SUNDAY, american.firstDay)

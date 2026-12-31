@@ -29,6 +29,8 @@ import io.github.troymitchell.janus.model.Problem
 internal class Actions(
     val sync: () -> Unit,
     val connect: (Boolean) -> Unit,
+    /** The browser needs the watch no more. */
+    val takeBack: () -> Unit,
     /** Pair with the known watch again. */
     val pairAgain: () -> Unit,
     val allow: () -> Unit,
@@ -65,6 +67,13 @@ internal fun Notice(condition: Condition, actions: Actions, modifier: Modifier =
             text = stringResource(R.string.link_off_text)
         }
 
+        Condition.WithBrowser -> {
+            symbol = Symbols.Off
+            title = stringResource(R.string.link_with_browser_title)
+            text = stringResource(R.string.link_with_browser_text)
+            button = R.string.link_take_back to actions.takeBack
+        }
+
         is Condition.Blocked -> {
             symbol =
                 if (condition.problem == Problem.APP_TOO_OLD || condition.problem == Problem.WATCH_TOO_OLD) {
@@ -94,7 +103,7 @@ internal fun Notice(condition: Condition, actions: Actions, modifier: Modifier =
                 null,
                 Modifier.padding(top = 1.dp),
                 24.dp,
-                if (condition == Condition.Off) Janus.colors.ink else Janus.colors.warning,
+                if (condition.warns) Janus.colors.warning else Janus.colors.ink,
             )
             Column(verticalArrangement = Arrangement.spacedBy(Space.hair)) {
                 Text(title, style = Janus.type.headline)
@@ -123,6 +132,7 @@ internal fun conditionName(condition: Condition): String = stringResource(
         Condition.Connected -> R.string.link_connected
         Condition.Syncing -> R.string.link_syncing
         Condition.Lent -> R.string.link_lent
+        Condition.WithBrowser -> R.string.link_with_browser
         is Condition.Blocked -> R.string.link_blocked
     },
 )
@@ -148,7 +158,7 @@ internal fun status(condition: Condition, battery: Battery?, formats: Formats): 
         },
         symbol = when (condition) {
             Condition.NotAllowed, Condition.BluetoothOff -> Symbols.Bluetooth
-            Condition.Off -> Symbols.Off
+            Condition.Off, Condition.WithBrowser -> Symbols.Off
             Condition.Syncing -> Symbols.Sync
             is Condition.Blocked -> Symbols.Warning
             else -> Symbols.Watch
@@ -156,7 +166,7 @@ internal fun status(condition: Condition, battery: Battery?, formats: Formats): 
         battery = shown?.percent,
         batteryText = shown?.let { formats.percent(it.percent) },
         charging = shown?.charge == Charge.CHARGING,
-        alert = condition.needsUser && condition != Condition.Off,
+        alert = condition.warns,
         busy = condition == Condition.Syncing,
     )
 }
@@ -183,5 +193,5 @@ internal fun todayAction(condition: Condition, actions: Actions): BarAction? = w
     Condition.Lent -> null
 
     // The card above has the button, with the words it needs
-    Condition.NotAllowed, Condition.BluetoothOff, is Condition.Blocked -> null
+    Condition.NotAllowed, Condition.BluetoothOff, Condition.WithBrowser, is Condition.Blocked -> null
 }

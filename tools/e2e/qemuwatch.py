@@ -359,6 +359,8 @@ class QemuWatch(Watch):
             'sit': SWITCH.get(sit.get('on')),
             'sit_interval': int(sit['interval_min']) if sit else None,
             'sit_hours': self.hours(sit),
+            # Empty where it does not know it. Before 0.0.2 there was no such state
+            'boot_manager': self.get('system/boot_manager').get('version') or None,
             'music': self.music(),
             'told': None,
         }
@@ -436,6 +438,8 @@ HANDOFF_MAGIC, SLOT_A, NO_SLOT = 0x4A48444F, 0, 0xFF
 # A page of the boot record: boot/include/boot/record.h
 RECORD = struct.Struct('<I2HI2BHI2I2IB3x32s')
 RECORD_MAGIC, PREPARED, IMAGE_OK, CONFIRMED, USER_READY, BLOCK = 0x3152424A, 1, 2, 3, 5, 6
+# What the boot manager notes of the watch it takes over: jbm/watch/include/jbm/watch/devinfo.h
+DEVICE_INFO = struct.Struct('<4s2H32sI16sB8s3x48s')
 PAGE = 2048
 
 
@@ -495,11 +499,23 @@ class QemuChain(QemuWatch):
         file.write_bytes(content.ljust(-(-len(content) // PAGE) * PAGE, b'\xff'))
         self.simnand('write', f'0x{place}', file)
 
+    def install_manager(self):
+        """The boot manager alone, as it has taken a watch over: in its first slot, which the backup of the boot
+        loader's table runs, and with its note of which watch that is. From the slot JanusOS knows the version of the
+        one beside it. The tables are those that the firmware makes for its own tests."""
+        self.simnand('new')
+        self.simnand('table')
+        manager = self.builds['BOOT_MANAGER']
+        for partition, file in (('ftab', 'ftab_sim.bin'), ('ftab_backup', 'ftab_sim_backup.bin'),
+                                ('jbm_a', 'zephyr/zephyr.bin')):
+            self.write(partition, (manager / file).read_bytes())
+        note = DEVICE_INFO.pack(b'JDEV', 1, DEVICE_INFO.size, b'HK10 PRO MAX', 0, b'e2e', 0, b'', b'e2e')
+        self.write('device_info', note + struct.pack('<I', zlib.crc32(note)))
+
     def install(self):
         """JanusOS in its first slot, and the record that says so. Also that it has a storage, which on a watch it adds
         itself: from that the boot manager knows that a phone may be paired, and keeps off the address of JanusOS."""
-        self.simnand('new')
-        self.simnand('table')
+        self.install_manager()
         image = (self.builds['JANUS_OS'] / 'zephyr' / 'zephyr.bin').read_bytes()
         self.write('code_a', image)
         pages = b''
@@ -580,8 +596,7 @@ class QemuChain(QemuWatch):
     def do_remove(self):
         """Nothing is installed any more but the boot manager."""
         self.turn_off()
-        self.simnand('new')
-        self.simnand('table')
+        self.install_manager()
         self.quiet()
         self.turn_on()
         self.expect('starts', 60, program='BOOT_MANAGER')

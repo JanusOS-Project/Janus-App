@@ -54,6 +54,14 @@ class PlayWatchCenterTest {
     }
 
     @Test
+    fun `a played watch says its boot manager, cannot tell, or is from before 0_0_2`() {
+        fun versions(scene: String) = PlayWatchCenter(scene).watch.value?.identity?.run { firmware to bootManager }
+        assertEquals("0.0.2" to "0.0.2", versions("boot-manager"))
+        assertEquals("0.0.2" to null, versions("boot-manager-unknown"))
+        assertEquals("0.0.1-play" to null, versions("connected"))
+    }
+
+    @Test
     fun `an unknown scene is a mistake that says its name`() {
         val error = assertThrows(IllegalArgumentException::class.java) { PlayWatchCenter("conected") }
         assertTrue(error.message.orEmpty(), "conected" in error.message.orEmpty())
