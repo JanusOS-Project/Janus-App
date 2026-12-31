@@ -114,8 +114,17 @@ owner of the radio](#one-owner-of-the-radio), [a browser on this phone](#a-brows
 - One coroutine owns this machine. Nothing else opens or closes a pipe.
 - *Searching* waits for an advertisement that has the companion service. It never
   connects by address alone: the same address may be the watch's boot manager.
+- A watch with a dark screen advertises about once a second, and a phone that listens now and then hears few of these.
+  So the phone listens all the time while the app is open, for a minute at most, and then in the balanced mode of
+  Android. In the background it is the one with low power. A watch that is near is found by one of the next things it
+  says, and whoever has left it at home pays for that minute alone.
+- Another mode is another scan, and Android takes five of an app in half a minute. The app begins four at most,
+  whichever part of it wants them. The fourth is kept for a scan that somebody waits for. If there is no room for
+  another mode, the scan that runs goes on until there is: for half a minute after some quick changes between
+  apps the phone may listen harder than it needs to, but it never stops.
 - A failure waits 1 s, then twice as long each time up to 5 min, and starts over
-  after a session of a minute, when Bluetooth comes back, and when the user asks.
+  after a session of a minute, when Bluetooth comes back, when the user asks, and when
+  they open the app.
 - *Blocked* waits for the user alone. A refused key and a version that does not fit do
   not get better by trying. After [a program in RAM](#how-it-ends) a key does, with the next restart.
 - After Hello the order is: time, battery, today, settings, events, history.
@@ -473,8 +482,8 @@ the serial service that has the key, and asks it what it is.
 
 ## Updates
 
-The app can say that there is a newer version of itself, of JanusOS and of the boot manager, which users know as the
-setup helper. It only looks. A browser opens the page where the new version is, and the user installs it there.
+The app can say that there is a newer version of itself, of JanusOS and of the boot manager. It only looks. A browser
+opens the page where the new version is, and the user installs it there.
 
 ```mermaid
 flowchart LR
@@ -490,20 +499,25 @@ flowchart LR
 | --- | --- | --- |
 | `platform:updates` | One request to one address, with limits. The only network code of the app | What is in the answer |
 | `core:updates` | Reads the list, compares, decides when to look and what is still to be told and to be seen | Android, the network |
-| `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told and seen, and the switch | |
+| `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told and seen, and the switches | |
 | `app` | Says when the user opens the app, and when a watch is connected. Shows the notification, and opens the browser | |
-| `ui:screens` | The page [Updates](design.md#screens), the sign that leads there, and the switch | When it looks by itself |
+| `ui:screens` | The pages [Watch updates and App updates](design.md#screens), the sign that leads to each, and the two switches | When it looks by itself |
 
 **The list** is the one that the install page goes by, `firmware/index.json` of Janus-WebOTA: every release of JanusOS
 and of the boot manager, for which watches it has a package, and the newest release of this app. The watch is found in
 it by the name it says itself. Pre-releases are passed over.
 
-**When it looks.** When the user asks for it, always. By itself only with the switch on, which is off until the user
-turns it on: at that moment, when the app is opened and when the watch is connected, each time if more than 24 hours
-have passed since the last look, whatever that one brought. So nothing polls and nothing wakes the phone, and who
+**Two groups.** The app and the watch are brought up to date in different ways, so `UpdateGroup` keeps them apart
+wherever the user is: `APP` is this app, `WATCH` is JanusOS and its boot manager. Each has a page, a sign that leads
+there, a notification and a switch, both off until the user turns them on. Below that all is one: one list, one look,
+one day.
+
+**When it looks.** When the user asks for it, always. By itself only with one of the switches on: at the moment when it
+is turned on, when the app is opened and when the watch is connected, each time if more than 24 hours have passed since
+the last look, whatever that one brought and whoever wanted it. So nothing polls and nothing wakes the phone, and who
 neither opens the app nor connects a watch hears of nothing. The day goes by the clock on the wall. If that was put
 back, the last look lies ahead of it. Up to a day ahead it is waited for, and further ahead it does not count. There is
-one look at a time.
+one look at a time. Version 0.0.3 had one switch for both: whoever had it on has the two on.
 
 **What stays.** The last list that could be read is kept, so that the app still knows it without a network, together
 with the time it is from. No answer, half an answer or another page never replaces it. The versions of the watch are the
@@ -519,7 +533,7 @@ or `0.0.2+debug`, is older than the release of its number.
 | --- | --- | --- |
 | `NOT_LOOKED` | Nobody has looked yet | To look |
 | `LOOK_FAILED` | No look has ever brought a list | To look again later |
-| `APP_TOO_OLD` | The list has a format that a later app reads. That holds for all three | A newer app, from its page |
+| `APP_TOO_OLD` | The list has a format that a later app reads. That holds for all three | A newer app. The watch's page leads to the app's, and that one to the download |
 | `NO_WATCH` | No watch is known | To pair one |
 | `NOT_SAID` | JanusOS from before 0.0.2 does not say its boot manager | The install page, which asks the watch |
 | `NOT_READABLE` | What the watch or the app says is no version | The install page |
@@ -527,19 +541,20 @@ or `0.0.2+debug`, is older than the release of its number.
 | `NO_RELEASE` | There is none yet, or none for this watch | |
 
 **What is told and what is seen** are two things. `Updates.untold` has each new version of each program until somebody
-calls `told`, and is empty while the switch is off. Whoever shows a notification calls `told` first: rather none than
-two of the same. `Updates.unseen` has them until the user had them on the page, whatever the switch says and also if
-they were told: a notification can be wiped away unread, and the sign in the app stays. What was seen need not be told
-any more.
+calls `told`, and nothing of a group whose switch is off. Whoever shows a notification calls `told` first: rather none
+than two of the same. `Updates.unseen` has them until the user had them on their page, whatever the switch says and also
+if they were told: a notification can be wiped away unread, and the sign in the app stays. What was seen need not be
+told any more.
 
-**The notification**, `NewVersions` in `app`, is one for all that the user has not seen, on a channel of its own that
-makes no sound. It comes only with the switch on and while the app is not open, as the sign is there then. Where
-notifications or this channel are not allowed it does not call `told`, so that nothing is lost if the user allows them
-later. Android's question for them comes with the first pairing, and with the switch as long as they are not allowed,
-but never by the page alone. It goes away once the page was open, and leads to that page: `MainActivity` hears of it by
-an action of its own and hands it on once, not again when the phone is turned or the app comes back from the list of
-recent apps. There is one `MainActivity`, however it was opened: who goes to the browser from there and comes back by
-the icon is on the same page.
+**The notifications**, `NewVersions` in `app`, are one for each group with all that the user has not seen of it, on one
+channel of their own that makes no sound. One comes only with the switch of its group on and while the app is not open,
+as the sign is there then. Where notifications or this channel are not allowed it does not call `told`, so that nothing
+is lost if the user allows them later. Android's question for them comes with the first pairing, and with a switch as
+long as they are not allowed, but never by a page alone. Each goes away once the page of its group was open, and leads
+to that page: `MainActivity` hears of it by an action for each group and hands it on once, not again when the phone is
+turned or the app comes back from the list of recent apps. There is one `MainActivity`, however it was opened: who goes
+to the browser from there and comes back by the icon is on the same page. If the watch was unpaired meanwhile, there is
+no page for it, and the app opens where it always does.
 
 ### A browser on this phone
 
@@ -573,11 +588,11 @@ confirmed.
 
 **The network.** The app has the permission for one request to one address: the list of releases that the install page
 has as well, `https://janusos-project.github.io/Janus-WebOTA/firmware/index.json`. It only looks, and downloads and
-installs nothing. Until the user turns the switch on it asks only when the user taps for it, and then once a day at
-most. The request is the same on every phone: no name, no number, no version, nothing of the phone, the watch or the
-user. GitHub, which has the page, sees the address of the phone's connection as any web server does. The
-[rules](../platform/updates/AGENTS.md) are held by tests, by the app's rules for the network, which trust no other
-host, and by the list of permissions.
+installs nothing. Until the user turns one of the two switches on it asks only when the user taps for it, and then once
+a day at most, for both together. The request is the same on every phone: no name, no number, no version, nothing of the
+phone, the watch or the user. GitHub, which has the page, sees the address of the phone's connection as any web server
+does. The [rules](../platform/updates/AGENTS.md) are held by tests, by the app's rules for the network, which trust no
+other host, and by the list of permissions.
 
 What plays goes to the watch and nowhere else, and only if the user has allowed it. The app keeps none of it:
 not in the history, not in a file, not in the log. It never reads a notification, although the

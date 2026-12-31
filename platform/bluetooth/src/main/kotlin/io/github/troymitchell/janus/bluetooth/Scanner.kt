@@ -51,9 +51,9 @@ internal class AndroidScanner(private val adapter: BluetoothAdapter?, wanted: Pi
 /**
  * What advertises the service, for as long as it is collected. Fails with a [LinkException].
  *
- * The system refuses an app that has begun five scans in half a minute, and does not tell it. So this
- * asks again until something proves that the scan runs: a result, or the answer that it was started
- * already. To count the scans here instead would fail after a restart of the process.
+ * The system refuses an app that has begun five scans in half a minute, and does not tell it. [ScanStarts]
+ * keeps below that, but knows nothing of the process before this one. So this asks again until something
+ * proves that the scan runs: a result, or the answer that it was started already.
  */
 internal fun Scanner.results(settings: ScanSettings): Flow<ScanResult> = callbackFlow {
     // It runs, or it has failed. Either way there is nothing left to ask

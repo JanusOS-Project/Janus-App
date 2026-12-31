@@ -22,11 +22,13 @@ import androidx.test.uiautomator.Until
 import io.github.troymitchell.janus.fakes.PlayScene
 import io.github.troymitchell.janus.fakes.PlayUpdates
 import io.github.troymitchell.janus.model.LinkState
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.screens.R as Marks
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeFalse
 import org.junit.Test
@@ -75,9 +77,9 @@ class DemoTest {
         }
     }
 
-    /** The page about newer versions, as the notification opens it. [name] is one of `PlayUpdates.named`. */
-    private fun updates(name: String) =
-        demo("connected").setAction(MainActivity.updates(context).action).putExtra("updates", name)
+    /** The page about newer versions, as its notification opens it. [name] is one of `PlayUpdates.named`. */
+    private fun updates(name: String, group: UpdateGroup = UpdateGroup.WATCH) =
+        demo("connected").setAction(MainActivity.updates(context, group).action).putExtra("updates", name)
 
     private fun says(text: Int) = By.text(context.getString(text))
 
@@ -91,12 +93,18 @@ class DemoTest {
     }
 
     @Test
-    fun thePageAboutNewerVersionsHasEveryAnswer() {
-        for (name in PlayUpdates.named(Instant.now()).keys) {
-            ActivityScenario.launch<MainActivity>(updates(name)).use { activity ->
-                assertTrue(name, device.wait(Until.hasObject(says(Marks.string.updates)), WAIT))
-                activity.onActivity { assertFalse("$name: it is open", it.updatesWanted) }
-                assertEquals(name, Lifecycle.State.RESUMED, activity.state)
+    fun thePagesAboutNewerVersionsHaveEveryAnswer() {
+        val titles = mapOf(
+            UpdateGroup.APP to Marks.string.updates_app,
+            UpdateGroup.WATCH to Marks.string.updates_watch,
+        )
+        for ((group, title) in titles) {
+            for (name in PlayUpdates.named(Instant.now()).keys) {
+                ActivityScenario.launch<MainActivity>(updates(name, group)).use { activity ->
+                    assertTrue("$group, $name", device.wait(Until.hasObject(says(title)), WAIT))
+                    activity.onActivity { assertNull("$group, $name: it is open", it.updatesWanted) }
+                    assertEquals("$group, $name", Lifecycle.State.RESUMED, activity.state)
+                }
             }
         }
     }

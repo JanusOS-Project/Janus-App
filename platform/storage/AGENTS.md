@@ -23,7 +23,8 @@ what the user has chosen for the app itself (DataStore).
 - What the watch says of itself is replaced as a whole. A watch that no longer names its boot manager, as after it went
   back to 0.0.1, has none here either.
 - What was told and seen is kept by the names of `Program`, as what a watch can do is by those of `Ability`.
-- To look for updates is off in a file that does not say it, as 0.0.1 and 0.0.2 leave it.
+- To look for updates is off in a file that does not say it, as 0.0.1 and 0.0.2 leave it. 0.0.3 had one switch for the
+  app and the watch. What it says counts for each of the two that nobody has turned since, so never drop its key.
 - A file that cannot be read is a watch that is not known, and no crash.
 - All files stay out of backups: `app/src/main/res/xml/data_extraction.xml`.
 

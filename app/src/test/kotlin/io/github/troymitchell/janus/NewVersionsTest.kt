@@ -23,16 +23,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The notification about newer versions, and where it leads. */
+/** The notifications about newer versions, one for the app and one for the watch, and where each leads. */
 @RunWith(AndroidJUnit4::class)
 @Config(application = PlayApplication::class)
 class NewVersionsTest {
     private val android = InstrumentationRegistry.getInstrumentation()
     private val notifications = app.getSystemService(NotificationManager::class.java)
-    private val shown: Notification? get() = shadowOf(notifications).getNotification(Notifications.NEW_VERSION)
+    private val ofWatch: Notification? get() = shadowOf(notifications).getNotification(Notifications.NEW_WATCH_VERSION)
+    private val ofApp: Notification? get() = shadowOf(notifications).getNotification(Notifications.NEW_APP_VERSION)
     private val Notification.title get() = extras.getCharSequence(Notification.EXTRA_TITLE).toString()
     private val Notification.text get() = extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
@@ -65,8 +67,8 @@ class NewVersionsTest {
     @Test
     fun `it tells of a new version, without a sound`() {
         find(system)
-        val said = shown!!
-        assertEquals("New version" to "JanusOS 0.0.3", said.title to said.text)
+        val said = ofWatch!!
+        assertEquals("New version for your watch" to "JanusOS 0.0.3", said.title to said.text)
         val channel = notifications.getNotificationChannel(said.channelId)
         assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
         assertNull(channel.sound)
@@ -76,25 +78,53 @@ class NewVersionsTest {
     }
 
     @Test
-    fun `several at once are one notification, in the order of the page`() {
+    fun `both of the watch are one notification, in the order of the page, and the app has its own`() {
         find(helper, system, itself)
-        assertEquals("New versions", shown?.title)
-        assertEquals("$janus 0.0.4, JanusOS 0.0.3, and Setup helper 0.0.3", shown?.text)
-        assertEquals(1, shadowOf(notifications).size())
+        assertEquals("New versions for your watch", ofWatch?.title)
+        assertEquals("JanusOS 0.0.3 and Boot manager 0.0.3", ofWatch?.text)
+        assertEquals("New version of Janus" to "$janus 0.0.4", ofApp?.title to ofApp?.text)
+        assertEquals(2, shadowOf(notifications).size())
+        assertEquals(emptySet<NewVersion>(), app.updates.untold.value)
     }
 
     @Test
     @Config(qualifiers = "zh-rCN")
     fun `it speaks Chinese`() {
-        find(helper, system)
-        assertEquals("有新版本" to "JanusOS 0.0.3和安装助手 0.0.3", shown?.title to shown?.text)
+        find(helper, system, itself)
+        assertEquals("手表有新版本" to "JanusOS 0.0.3和引导器 0.0.3", ofWatch?.title to ofWatch?.text)
+        assertEquals("Janus 有新版本" to "$janus 0.0.4", ofApp?.title to ofApp?.text)
+    }
+
+    /** `HiddenTest` of the screens looks at theirs. */
+    @Test
+    fun `no text of the app has the old name of the boot manager`() {
+        for (language in listOf("en", "zh-rCN")) {
+            RuntimeEnvironment.setQualifiers("+$language")
+            val texts = R.string::class.java.fields.map { app.getString(it.getInt(null)) } +
+                R.plurals::class.java.fields.map { app.resources.getQuantityString(it.getInt(null), 2) }
+            assertTrue(app.getString(R.string.new_version_app) in texts)
+            for (old in listOf("setup helper", "install helper", "安装助手")) {
+                assertEquals(old, emptyList<String>(), texts.filter { it.contains(old, ignoreCase = true) })
+            }
+        }
+    }
+
+    @Test
+    fun `of what nobody wants to be told it says nothing beside what it tells`() {
+        // The switch of the watch is off, and that of the app on
+        find(system, on = false)
+        find(itself)
+        assertNull(ofWatch)
+        assertEquals("$janus 0.0.4", ofApp?.text)
+        assertEquals("nor does it take it for told", setOf(system, itself), app.updates.unseen.value)
     }
 
     @Test
     fun `with the switch off there is none`() {
-        find(system, on = false)
+        find(system, itself, on = false)
         visit()
-        assertNull(shown)
+        assertNull(ofWatch)
+        assertNull(ofApp)
     }
 
     @Test
@@ -104,29 +134,31 @@ class NewVersionsTest {
         notifications.cancelAll()
         visit()
         find()
-        assertNull(shown)
+        assertNull(ofWatch)
         find(itself)
-        assertEquals("what is not seen yet stays in it", "$janus 0.0.4 and JanusOS 0.0.3", shown?.text)
+        assertNull("the news of the app are no reason to tell of the watch again", ofWatch)
+        find(helper)
+        assertEquals("what is not seen yet stays in it", "JanusOS 0.0.3 and Boot manager 0.0.3", ofWatch?.text)
     }
 
     @Test
     fun `while the app is open it waits, as the sign is there`() {
         visit {
             find(system)
-            assertNull(shown)
+            assertNull(ofWatch)
             assertEquals(setOf(system), app.updates.untold.value)
         }
-        assertNotNull(shown)
+        assertNotNull(ofWatch)
     }
 
     @Test
     fun `what is not allowed is not told, and is told once it is`() {
         shadowOf(notifications).setNotificationsEnabled(false)
         find(system)
-        assertNull(shown)
+        assertNull(ofWatch)
         assertEquals("nobody was told", setOf(system), app.updates.untold.value)
         visit { shadowOf(notifications).setNotificationsEnabled(true) }
-        assertEquals("JanusOS 0.0.3", shown?.text)
+        assertEquals("JanusOS 0.0.3", ofWatch?.text)
         assertEquals(emptySet<NewVersion>(), app.updates.untold.value)
     }
 
@@ -135,7 +167,7 @@ class NewVersionsTest {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         shadowOf(notifications).setNotificationsEnabled(false)
         find(system)
-        assertNull(shown)
+        assertNull(ofWatch)
         assertEquals(setOf(system), app.updates.untold.value)
     }
 
@@ -145,26 +177,28 @@ class NewVersionsTest {
         channel.importance = NotificationManager.IMPORTANCE_NONE
         notifications.createNotificationChannel(channel)
         find(system)
-        assertNull(shown)
+        assertNull(ofWatch)
         assertEquals(setOf(system), app.updates.untold.value)
     }
 
     @Test
-    fun `once the user has seen them it goes away`() {
-        find(system, itself)
-        runBlocking { app.updates.seen(setOf(itself)) }
-        idle()
-        assertNotNull(shown)
-        runBlocking { app.updates.seen(setOf(system)) }
-        idle()
-        assertNull(shown)
+    fun `once the user has seen all that one tells of it goes away, and the other stays`() {
+        find(system, helper, itself)
+        fun see(version: NewVersion): Pair<Boolean, Boolean> {
+            runBlocking { app.updates.seen(setOf(version)) }
+            idle()
+            return (ofApp != null) to (ofWatch != null)
+        }
+        assertEquals("app, watch", false to true, see(itself))
+        assertEquals("app, watch", false to true, see(helper))
+        assertEquals("app, watch", false to false, see(system))
     }
 
     @Test
     fun `what the process before this one has shown stays until it is known what is new`() {
         val late = PlayUpdates()
         find(system)
-        val before = shown
+        val before = ofWatch
         assertNotNull(before)
         // Another process: it has not read its store
         val again = object : Graph by app.graph {
@@ -173,40 +207,49 @@ class NewVersionsTest {
         }
         NewVersions(app).attend(again, MutableStateFlow(false), app.scope)
         idle()
-        assertTrue(before === shown)
+        assertTrue(before === ofWatch)
     }
 
-    /** The notification is the only one there. */
-    private fun tap() = shadowOf(shown!!.contentIntent).savedIntent
+    /** What Android opens for whoever taps it. */
+    private fun tap(notification: Notification?) = shadowOf(notification!!.contentIntent).savedIntent
 
-    @Test
-    fun `it opens the page about newer versions, which is seen then`() {
+    /** Of the three that are new, [own] are on the page that [tapped] opens, and [others] are not. */
+    private fun opens(tapped: () -> Notification?, own: Set<NewVersion>, others: Set<NewVersion>) {
         app.show("connected")
         app.updates.state.value = PlayUpdates.named(Instant.now()).getValue("behind")
         find(system, helper, itself)
-        ActivityScenario.launch<MainActivity>(tap()).use { activity ->
+        ActivityScenario.launch<MainActivity>(tap(tapped())).use { activity ->
             idle()
-            activity.onActivity { assertFalse("it is open", it.updatesWanted) }
-            assertEquals(emptySet<NewVersion>(), app.updates.unseen.value)
-            assertNull(shown)
+            activity.onActivity { assertNull("it is open", it.updatesWanted) }
+            assertEquals(others, app.updates.unseen.value)
+            assertNull(tapped())
 
             // The user goes on, and turns the phone: that is no wish of now
-            find(NewVersion(Program.APP, "0.0.5"))
-            assertEquals("the page is still open", emptySet<NewVersion>(), app.updates.unseen.value)
+            val program = own.first().program
+            find(NewVersion(program, "0.0.5"))
+            assertEquals("the page is still open", others, app.updates.unseen.value)
             activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             idle()
             activity.recreate()
             idle()
-            find(NewVersion(Program.APP, "0.0.6"))
-            assertEquals(1, app.updates.unseen.value.size)
+            find(NewVersion(program, "0.0.6"))
+            assertEquals(others + NewVersion(program, "0.0.6"), app.updates.unseen.value)
         }
     }
+
+    @Test
+    fun `that of the app opens the page of the app, which is seen then`() =
+        opens(::ofApp, own = setOf(itself), others = setOf(system, helper))
+
+    @Test
+    fun `that of the watch opens the page of the watch, which is seen then`() =
+        opens(::ofWatch, own = setOf(system, helper), others = setOf(itself))
 
     @Test
     fun `it opens the page in the app that is open already`() {
         app.show("connected")
         find(system)
-        val tapped = tap()
+        val tapped = tap(ofWatch)
         ActivityScenario.launch(MainActivity::class.java).use { activity ->
             idle()
             assertEquals("nobody has seen it", setOf(system), app.updates.unseen.value)
@@ -216,7 +259,7 @@ class NewVersionsTest {
             // From the launcher the app comes back as it was left
             activity.onActivity {
                 android.callActivityOnNewIntent(it, Intent(Intent.ACTION_MAIN))
-                assertFalse(it.updatesWanted)
+                assertNull(it.updatesWanted)
             }
         }
         val one = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
@@ -227,7 +270,7 @@ class NewVersionsTest {
     fun `from the list of recent apps nobody has asked for the page`() {
         app.show("connected")
         find(system)
-        val old = tap().addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        val old = tap(ofWatch).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
         ActivityScenario.launch<MainActivity>(old).use {
             idle()
             assertEquals(setOf(system), app.updates.unseen.value)

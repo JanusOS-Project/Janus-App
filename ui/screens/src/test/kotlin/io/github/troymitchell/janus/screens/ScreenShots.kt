@@ -69,7 +69,7 @@ private val SolidDark = Look("solid-dark", dark = true, quality = GlassQuality.S
 private val FrostDark = Look("frost-dark", dark = true, quality = GlassQuality.FROST)
 private val Rtl = Look("rtl", rtl = true)
 
-/** With a JanusOS that says which setup helper is beside it. */
+/** With a JanusOS that says which boot manager is beside it. */
 private val Versions = Connected.copy(identity = Identity.copy(firmware = "0.0.2", bootManager = "0.0.2"))
 
 /** Each screen as a user finds it, by the way a user takes. */
@@ -459,21 +459,51 @@ class ScreenShots {
 
     @Test fun plainPromisesChinese() = promises(Chinese, Plain, "privacy-plain")
 
-    /** Whether there is something newer: the page in [state] of [PlayUpdates.named], from its head or at its end. */
-    private fun updates(
-        look: Look,
-        state: String,
-        end: Boolean = false,
-        watch: WatchSnapshot = Versions,
-        act: () -> Unit = {},
-    ) {
+    /**
+     * Whether there is something newer on the watch: the page in [state] of [PlayUpdates.named], from its head or at
+     * its end.
+     */
+    private fun updates(look: Look, state: String, end: Boolean = false, watch: WatchSnapshot = Versions) {
         updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue(state))
         shot("updates-$state" + if (end) "-end" else "", look, PlayCenter(watch)) {
-            open(look, R.string.updates)
+            open(look, R.string.updates_watch)
             if (end) rule.reach(hasText(text(R.string.updates_daily)))
-            act()
         }
     }
+
+    /** The same of this app, which is a page of its own. */
+    private fun appUpdates(look: Look, state: String) {
+        updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue(state))
+        shot("app-updates-$state", look, PlayCenter(Versions)) { open(look, R.string.updates_app) }
+    }
+
+    @Test fun appUpdatesLight() = appUpdates(Light, "behind")
+
+    @Test fun appUpdatesDark() = appUpdates(Dark, "behind")
+
+    @Test fun appUpdatesChinese() = appUpdates(Chinese, "behind")
+
+    @Test fun appUpdatesLarge() = appUpdates(Large, "behind")
+
+    @Test fun appUpdatesSmall() = appUpdates(Small, "behind")
+
+    @Test fun appUpdatesNewestLight() = appUpdates(Light, "newest")
+
+    @Test fun appUpdatesNewestDark() = appUpdates(Dark, "newest")
+
+    @Test fun appUpdatesNewestChinese() = appUpdates(Chinese, "newest")
+
+    @Test fun appUpdatesOldLight() = appUpdates(Light, "app-too-old")
+
+    @Test fun appUpdatesOldDark() = appUpdates(Dark, "app-too-old")
+
+    @Test fun appUpdatesOldChinese() = appUpdates(Chinese, "app-too-old")
+
+    @Test fun appUpdatesOldLarge() = appUpdates(Large, "app-too-old")
+
+    @Test fun appUpdatesNoNetworkLight() = appUpdates(Light, "no-network")
+
+    @Test fun appUpdatesNoNetworkChinese() = appUpdates(Chinese, "no-network")
 
     @Test fun updatesLight() = updates(Light, "behind")
 
@@ -567,7 +597,7 @@ class ScreenShots {
     private fun changes(look: Look) {
         updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue("behind"))
         shot("updates-changes", look, PlayCenter(Versions)) {
-            open(look, R.string.updates)
+            open(look, R.string.updates_watch)
             rule.onAllNodesWithText(text(R.string.updates_changes))[0].performScrollTo().performClick()
         }
     }
@@ -592,7 +622,7 @@ class ScreenShots {
             ""
         }
         shot("updates-go$name", look, PlayCenter(Versions.copy(link = link))) {
-            open(look, R.string.updates)
+            open(look, R.string.updates_watch)
             rule.onAllNodesWithText(text(R.string.updates_install))[0].performScrollTo().performClick()
             rule.waitForIdle()
             if (!browser) rule.onNodeWithText(text(R.string.updates_go_open)).performClick()
@@ -621,8 +651,8 @@ class ScreenShots {
     private fun closed(look: Look) {
         access.browser = false
         updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue("behind"))
-        shot("updates-closed", look, PlayCenter(Versions)) {
-            open(look, R.string.updates)
+        shot("app-updates-closed", look, PlayCenter(Versions)) {
+            open(look, R.string.updates_app)
             rule.onNodeWithText(text(R.string.updates_download)).performClick()
         }
     }
@@ -646,7 +676,7 @@ class ScreenShots {
 
     private fun lentUpdates(look: Look) {
         updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue("behind"))
-        shot("updates-with-browser", look, PlayCenter(withBrowser)) { open(look, R.string.updates) }
+        shot("updates-with-browser", look, PlayCenter(withBrowser)) { open(look, R.string.updates_watch) }
     }
 
     @Test fun lentUpdatesLight() = lentUpdates(Light)
@@ -655,7 +685,7 @@ class ScreenShots {
 
     @Test fun lentUpdatesChinese() = lentUpdates(Chinese)
 
-    /** Something is newer, and nobody has looked at it: the dot in the bar, and the row that it leads to. */
+    /** Something is newer, and nobody has looked at it: the dot in the bar, and the rows that it leads to. */
     private fun news(look: Look, end: Boolean) {
         updates = PlayUpdates(PlayUpdates.named(Now.toInstant()).getValue("behind"))
         shot(if (end) "news-groups" else "news", look, PlayCenter(Versions)) {
@@ -678,7 +708,7 @@ class ScreenShots {
 
     @Test fun newsGroupsLarge() = news(Large, end = true)
 
-    /** A watch that says which setup helper it has. [about] is one that does not. */
+    /** A watch that says which boot manager it has. [about] is one that does not. */
     private fun versions(look: Look) = shot("about-helper", look, PlayCenter(Versions)) {
         open(look, R.string.watch_about)
     }

@@ -33,6 +33,7 @@ import io.github.troymitchell.janus.glass.theme.Janus
 import io.github.troymitchell.janus.glass.theme.Radius
 import io.github.troymitchell.janus.glass.theme.Space
 import io.github.troymitchell.janus.glass.theme.continuousPath
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.LocalDate
 
@@ -42,8 +43,7 @@ internal fun ThisApp(
     onNotifications: () -> Unit,
     onLanguage: (() -> Unit)?,
     onDetail: (Route) -> Unit,
-    /** Something is newer, and the user has not been on the page about it. */
-    news: Boolean,
+    news: Set<UpdateGroup>,
     modifier: Modifier = Modifier,
     title: String? = null,
     watch: @Composable () -> Unit = {},
@@ -54,24 +54,27 @@ internal fun ThisApp(
     LinkRow(stringResource(R.string.this_app_notifications), onNotifications)
     if (onLanguage != null) LinkRow(stringResource(R.string.this_app_language), onLanguage)
     if (version != null) FactRow(stringResource(R.string.this_app_version), version)
-    UpdatesRow(news) { onDetail(Route.UPDATES) }
+    UpdatesRow(UpdateGroup.APP, news, onDetail)
     LinkRow(stringResource(R.string.this_app_privacy), { onDetail(Route.PRIVACY) })
     LinkRow(stringResource(R.string.this_app_licences), { onDetail(Route.LICENCES) })
     LinkRow(stringResource(R.string.developer), { onDetail(Route.DEVELOPER) })
 }
 
-/** Leads to [UpdatesScreen], and says beside it whether there is something new to see. */
+/**
+ * Leads to the [UpdatesScreen] of [group], and says beside it whether there is something new to see. [news] are the
+ * groups in which something is newer that was not on its page yet.
+ */
 @Composable
-private fun UpdatesRow(news: Boolean, onClick: () -> Unit) = LinkRow(
-    stringResource(R.string.updates),
-    onClick,
-    value = if (news) stringResource(R.string.updates_sign) else null,
+internal fun UpdatesRow(group: UpdateGroup, news: Set<UpdateGroup>, onDetail: (Route) -> Unit) = LinkRow(
+    stringResource(group.title),
+    { onDetail(group.route) },
+    value = if (group in news) stringResource(R.string.updates_sign) else null,
 )
 
 /** The same rows for who has no watch yet. */
 @Composable
 internal fun AppScreen(
-    news: Boolean,
+    news: Set<UpdateGroup>,
     onNotifications: () -> Unit,
     onLanguage: (() -> Unit)?,
     onDetail: (Route) -> Unit,
@@ -79,19 +82,17 @@ internal fun AppScreen(
     ThisApp(onNotifications, onLanguage, onDetail, news, Modifier.padding(top = Space.small))
 }
 
-/** What the watch says of itself. */
+/** What the watch says of itself. There is nothing to do here: what is newer has a page of its own. */
 @Composable
 internal fun AboutScreen(
     watch: WatchSnapshot,
     today: LocalDate,
     formats: Formats,
-    news: Boolean,
-    onUpdates: () -> Unit,
 ) = Page(stringResource(R.string.watch_about)) {
     Group(Modifier.padding(top = Space.small), title = watch.identity.name) {
         FactRow(stringResource(R.string.about_model), watch.identity.model)
         FactRow(stringResource(R.string.about_firmware), watch.identity.firmware)
-        // One that does not say it has no row for it. The page below says why
+        // One that does not say it has no row for it. The page about its newer versions says why
         watch.identity.bootManager?.takeIf(String::isNotBlank)?.let {
             FactRow(stringResource(R.string.about_helper), it)
         }
@@ -101,7 +102,6 @@ internal fun AboutScreen(
             watch.syncedAt?.let { formats.moment(it, today) } ?: stringResource(R.string.about_never),
         )
     }
-    Group(Modifier.padding(top = Space.medium)) { UpdatesRow(news, onUpdates) }
 }
 
 /** What the page about privacy tells: what the app keeps, where, and how it goes. */

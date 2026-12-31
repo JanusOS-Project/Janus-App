@@ -173,13 +173,15 @@
 
     <string name="about_model">型号</string>
     <string name="about_firmware">JanusOS</string>
-    <string name="about_helper">安装助手</string>
-    <string name="about_helper_what">手表上的一个小程序，负责安装、更新和修复 JanusOS。</string>
+    <string name="about_helper">引导器（Janus Boot Manager）</string>
+    <string name="about_helper_short">引导器</string>
+    <string name="about_helper_what">手表上的一个小程序：每次开机由它启动 JanusOS，安装、更新和修复也靠它。</string>
     <string name="about_serial">序列号</string>
     <string name="about_synced">上次同步</string>
     <string name="about_never">还没有</string>
 
-    <string name="updates">更新</string>
+    <string name="updates_app">App 更新</string>
+    <string name="updates_watch">手表更新</string>
     <string name="updates_sign">有新版本</string>
     <string name="updates_behind">有新版本 %1$s，%2$s发布。</string>
     <string name="updates_newest">已经是最新版本。</string>
@@ -262,7 +264,7 @@
     <string name="firmware_unknown">未知程序</string>
     <string name="firmware_made_for">适用型号</string>
     <string name="firmware_on">哪块手表</string>
-    <string name="firmware_none">手表需要运行着 JanusOS 或安装助手（Janus Boot Manager），并且没有连接其他设备。</string>
+    <string name="firmware_none">手表需要运行着 JanusOS 或引导器（Janus Boot Manager），并且没有连接其他设备。</string>
     <string name="firmware_run">加载</string>
     <string name="firmware_ask">加载 %1$s？</string>
     <string name="firmware_ask_text">程序不会装进手表，重启后就没有了。只加载来源可信的文件。\n\n程序必须是给这块手表做的。手表会马上重启，RAM 里现有的内容会丢失。</string>
@@ -277,7 +279,7 @@
     <plurals name="firmware_seconds">
         <item quantity="other">还剩 %1$s 秒</item>
     </plurals>
-    <string name="firmware_restarting">手表正在重启到安装助手</string>
+    <string name="firmware_restarting">手表正在重启到引导器</string>
     <string name="firmware_sending">正在发送</string>
     <string name="firmware_starting">手表正在启动程序</string>
     <string name="firmware_stop_waiting">不再等待</string>
@@ -299,13 +301,13 @@
     <string name="firmware_old_key">手表上运行的程序不认识这部手机，但 Android 还留着配对记录。先重启手表。如果还不行，请在 Android 的蓝牙设置里移除这块手表。</string>
     <string name="firmware_lost">连接断开了。</string>
     <string name="firmware_other_model">这个程序是给另一款手表的。</string>
-    <string name="firmware_not_offered">这块手表上的安装助手不能加载程序。</string>
-    <string name="firmware_old_helper">手表上的安装助手太旧，没有写入任何内容。请用安装网页更新一次手表。</string>
+    <string name="firmware_not_offered">这块手表上的引导器不能加载程序。</string>
+    <string name="firmware_old_helper">手表上的引导器太旧，没有写入任何内容。请用安装网页更新一次手表。</string>
     <string name="firmware_not_taken">手表没有收下这个程序。</string>
     <string name="firmware_not_trusted">连上的可能不是你的手表。</string>
     <string name="firmware_after_before">手表没有任何变化。</string>
     <string name="firmware_after_janus">手表已经重新运行 JanusOS。</string>
-    <string name="firmware_after_menu">手表停在安装助手里。</string>
+    <string name="firmware_after_menu">手表停在引导器里。</string>
     <string name="firmware_after_unknown">不知道手表现在的状态。重启后会回到手表上装好的系统。</string>
 
     <string name="ring_title">我在这里</string>

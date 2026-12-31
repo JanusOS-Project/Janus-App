@@ -548,13 +548,14 @@ flowchart LR
     Today <--> Activity
     Today <--> Watch
     Watch --> Settings
-    Watch --> About["About this watch"] --> Updates
-    Watch --> Updates
+    Watch --> WatchUpdates["Watch updates"]
+    Watch --> About["About this watch"]
+    Watch --> AppUpdates["App updates"]
     Watch --> Music["Music on your watch"]
     Watch --> Privacy
     Watch --> Licences
     Watch --> Developer["Developer options"]
-    App --> Updates
+    App --> AppUpdates
     App --> Privacy
     App --> Licences
     App --> Developer
@@ -594,8 +595,8 @@ it. Below are two groups, and their headings say whose the thing is that one cha
 
 | Group | Rows |
 | --- | --- |
-| Watch | Settings, About this watch |
-| This app | Stay connected, Music on your watch, Notifications, Language, Version, Updates, Privacy, Licences, Developer options |
+| Watch | Settings, Watch updates, About this watch |
+| This app | Stay connected, Music on your watch, Notifications, Language, Version, App updates, Privacy, Licences, Developer options |
 
 Last and apart, without a heading: unpair.
 
@@ -609,11 +610,11 @@ Last and apart, without a heading: unpair.
   While that one is away the row steps back like the settings, without a value.
 - What only some watches have is not mentioned before the watch has said that it has it. It is simply not there, on
   no page and in no notification: no row that cannot be used, no line that something is missing or how much, no hint
-  that an update would bring it. What the watch said last also counts while it is away. *Updates* is there for every
-  watch and says the same of each: which version is newer, and what its release says of itself.
-- About this watch has what the watch says of itself, with the versions of JanusOS and of the setup helper. A watch
-  that does not say the second has no row for it, and *Updates* says why. What is about the app is in the app's group:
-  its version in the row, its updates, its privacy and its licences on a page each.
+  that an update would bring it. What the watch said last also counts while it is away. *Watch updates* is there for
+  every watch and says the same of each: which version is newer, and what its release says of itself.
+- About this watch has what the watch says of itself and nothing to do, with the versions of JanusOS and of the boot
+  manager. A watch that does not say the second has no row for it, and *Watch updates* says why. What is about the app is
+  in the app's group: its version in the row, its updates, its privacy and its licences on a page each.
 
 **Settings.** What this watch lets one change, in groups: the screen, time and language, peace and quiet, the
 reminder to get up, you and your watch. If the connection goes while the page is open, the last known values
@@ -653,28 +654,38 @@ button is what to do if Android does not let the switch be turned on, with the w
 settings. That it is not allowed yet nobody needs to be told beside such a button. When it is allowed, the
 line, the button and the help are gone, and the row *Access* leads to Android.
 
-**Updates.** Whether there is something newer, in three groups that look alike: this app, JanusOS, the setup helper with
-one sentence of what it is. Each has the version there is, one sentence, and a button only where there is something to
-do.
+**Watch updates and App updates.** Whether there is something newer, on two pages, as the two are brought up to date in
+different ways and nobody has to know of the one to do the other. The watch's page has two groups that look alike:
+JanusOS, and the boot manager with one sentence of what it is. The app's page has the app alone, without a heading. Each
+of the three has the version there is, one sentence, and a button only where there is something to do.
 
 | The sentence | When | Button |
 | --- | --- | --- |
 | Which version is newer, and of which day. What is new is in a row that opens | There is one | *Open the download page* for the app, *Update the watch* for the others |
 | *This is the newest version.* | Only if it was compared | |
-| Why nobody can tell, and what helps: look first, look again, update the app first, pair a watch | Else | *Look on the setup web page* where that page knows more, and for an app that cannot read the list its download page |
+| Why nobody can tell, and what helps: look first, look again, update the app first, pair a watch | Else | *Look on the setup web page* where that page knows more. For an app that cannot read the list its download page, and on the watch's page *App updates*, which leads there |
 
 - Below them stands the day all of it is from, and why the last look brought nothing. What was read before stays, with
   its day. While it looks the button says so and waits, and nothing else on the page moves.
 - *Look now* is always there. One button of the page stands out: the first that makes something newer, or else this one.
-- *Look once a day* is off at first. Its second line is the promise: it reads one public list and sends nothing. As it
-  is turned on Android asks whether the app may notify, if it has not asked yet.
+  It looks for both pages, as there is one list: the other one has the same day.
+- *Look once a day* is on each page for what the page is about, and off at first. Its second line is the promise: it
+  reads one public list and sends nothing. As it is turned on Android asks whether the app may notify, if it has not
+  asked yet. With both on it is still one look a day.
 - The app installs nothing. The way to the page that does is a sheet that says step by step what will happen: the watch
   disconnects, the browser opens and has to be Chrome on a phone, what to choose there, and how to come back. Then one
   button, and below it the address for a computer, which can be shared. The page of the app needs no such sheet.
-- While the browser has the watch, a card says so with *Connect again*: on Today, on the watch's page, and at the top of
-  this one, where whoever comes back finds it.
-- Something newer that the user has not seen is a dot at the last place of the [bar](#bar), and *New version* in the
-  row that leads here. Both are gone once this page was open.
+- While the browser has the watch, a card says so with *Connect again*: on Today, on the page Watch, and at the top of
+  *Watch updates*, where whoever comes back finds it.
+- Something newer that the user has not seen is *New version* in the row that leads to its page, and a dot at the last
+  place of the [bar](#bar), which stands for both. To open a page takes away its own mark and leaves the other's.
+- A notification says whose version is new, *New version of Janus* or *New version for your watch*, and leads to that
+  page.
+
+**The boot manager** is called that in English, and 引导器 in Chinese. Where a page names it first in Chinese, the name
+of the program stands behind it: 引导器（Janus Boot Manager）. A notification and the steps of a program on its way to
+the RAM have the short name alone. It has no other one. The setup web page calls it the same, and explains it in the
+same sentence.
 
 **Privacy.** A row for each promise, closed: where the data is, when the app uses the network, what is kept, what plays,
 how it is deleted. The one about what plays is there only for a watch that takes music.
@@ -697,8 +708,8 @@ while a program is loaded stops that too. It is one page with two ways in, by *A
 who has no watch yet, or one that knows no JanusOS, needs it most.
 
 **Load a program into RAM.** One page that goes from step to step, with its buttons at the thumb. The web page does the
-same, and the words are the same: a program is *loaded*, and what takes it is the watch's *setup helper*. *Janus Boot
-Manager* is the name of a program or of a watch that is looked for, and is said there alone.
+same, and the words are the same: a program is *loaded*, and what takes it is the watch's *boot manager*. *Janus Boot
+Manager* is the name of a program or of a watch that is looked for.
 
 | Step | Largest | Below | Button |
 | --- | --- | --- | --- |

@@ -41,6 +41,7 @@ import io.github.troymitchell.janus.model.ProgramState
 import io.github.troymitchell.janus.model.Release
 import io.github.troymitchell.janus.model.Standing
 import io.github.troymitchell.janus.model.Unknown
+import io.github.troymitchell.janus.model.UpdateGroup
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,7 +57,7 @@ import org.robolectric.annotation.Config
 private const val INSTALL = "https://janusos-project.github.io/Janus-WebOTA/"
 private const val RELEASES = "https://github.com/JanusOS-Project/Janus-App/releases"
 
-/** The page about newer versions: what it says of each state, and where its buttons lead. */
+/** The two pages about newer versions: what they say of each state, and where their buttons lead. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-420dpi")
 class UpdatesTest {
@@ -67,7 +68,7 @@ class UpdatesTest {
     private val settings = InMemoryAppSettings()
     private val named = PlayUpdates.named(Now.toInstant())
     private val back = DirectNavigationEventInput()
-    private var wanted by mutableStateOf(false)
+    private var wanted by mutableStateOf<UpdateGroup?>(null)
     private var opened = 0
 
     private fun text(id: Int, vararg with: Any) = RuntimeEnvironment.getApplication().getString(id, *with)
@@ -91,7 +92,7 @@ class UpdatesTest {
                     updatesWanted = wanted,
                     onUpdatesOpened = {
                         opened++
-                        wanted = false
+                        wanted = null
                     },
                 ) { Now }
             }
@@ -107,12 +108,16 @@ class UpdatesTest {
         rule.waitForIdle()
     }
 
-    /** The page, as a user of [center] finds it. */
-    private fun open(state: String, center: PlayCenter = PlayCenter(Connected)): PlayUpdates {
+    /** The page of [group], as a user of [center] finds it. */
+    private fun open(
+        state: String,
+        center: PlayCenter = PlayCenter(Connected),
+        group: UpdateGroup = UpdateGroup.WATCH,
+    ): PlayUpdates {
         val updates = PlayUpdates(named.getValue(state))
         start(center, updates)
         tap(text(R.string.place_watch))
-        tap(text(R.string.updates))
+        tap(text(group.title))
         return updates
     }
 
@@ -183,7 +188,7 @@ class UpdatesTest {
             ),
             same + mapOf(
                 Standing.Behind to (behind to "Update the watch"),
-                TOO_OLD to ("Update Janus first, then this can be told." to null),
+                TOO_OLD to ("Update Janus first, then this can be told." to "App updates"),
                 NOT_SAID to
                     ("The watch does not say which version it has. The setup web page can ask it." to ask),
                 NOT_READABLE to ("$own The setup web page has the released ones." to ask),
@@ -216,7 +221,7 @@ class UpdatesTest {
             ),
             same + mapOf(
                 Standing.Behind to (behind to "更新手表"),
-                TOO_OLD to ("先更新 Janus，才能知道。" to null),
+                TOO_OLD to ("先更新 Janus，才能知道。" to "App 更新"),
                 NOT_SAID to ("手表没有说明是哪个版本，安装网页可以读出来。" to ask),
                 NOT_READABLE to ("${own}安装网页上有正式版本。" to ask),
             ),
@@ -224,36 +229,55 @@ class UpdatesTest {
         )
     }
 
+    /** The end of each page: of when it is, and how to look. */
+    private val end = listOf(
+        "As of 10:09 AM",
+        "Look now",
+        "Look once a day",
+        "It reads one public list of versions and sends nothing of you, your phone or your watch.",
+    )
+
+    private fun headings() = rule.onAllNodes(isHeading()).fetchSemanticsNodes().map {
+        it.config[SemanticsProperties.Text].single().text
+    }
+
     @Test
-    fun `it reads from the version to what is new and to the button, part after part`() {
+    fun `the page of the app has the app and nothing of the watch`() {
+        open("behind", group = UpdateGroup.APP)
+        val app = listOf("Version", "0.0.3", "0.0.4 is newer, from Dec 20, 2026.", "Open the download page")
+        assertEquals(listOf("App updates") + app + end, read())
+        assertEquals(listOf("App updates"), headings())
+    }
+
+    @Test
+    fun `the page of the watch has its two programs and nothing of the app`() {
         open("behind")
         assertEquals(
             listOf(
-                "Updates",
-                "This app", "Version", "0.0.3", "0.0.4 is newer, from Dec 20, 2026.",
-                "Open the download page",
+                "Watch updates",
                 "JanusOS", "Version", "0.0.2", "0.0.3 is newer, from Dec 21, 2026.", "What is new",
                 "Update the watch",
-                "Setup helper", "A small program on the watch that installs, updates and repairs JanusOS.",
+                "Boot manager",
+                "A small program on the watch. It starts JanusOS, and also installs, updates and repairs it.",
                 "Version", "0.0.2", "0.0.3 is newer, from Dec 14, 2026.", "What is new",
                 "Update the watch",
-                "As of 10:09 AM", "Look now",
-                "Look once a day",
-                "It reads one public list of versions and sends nothing of you, your phone or your watch.",
-            ),
+            ) + end,
             read(),
         )
-        assertEquals(
-            listOf("Updates", "This app", "JanusOS", "Setup helper"),
-            rule.onAllNodes(isHeading()).fetchSemanticsNodes().map {
-                it.config[SemanticsProperties.Text].single().text
-            },
-        )
+        assertEquals(listOf("Watch updates", "JanusOS", "Boot manager"), headings())
         rule.onAllNodesWithText("What is new")[0].performClick()
         rule.waitForIdle()
         assertTrue(
             "• The page of the week begins on the day you choose\n• The battery lasts longer at night" in read(),
         )
+    }
+
+    @Test
+    @Config(qualifiers = "+zh-rCN")
+    fun `in Chinese the boot manager has its other name too, where a page names it first`() {
+        open("behind")
+        assertEquals(listOf("手表更新", "JanusOS", "引导器（Janus Boot Manager）"), headings())
+        assertTrue("手表上的一个小程序：每次开机由它启动 JanusOS，安装、更新和修复也靠它。" in read())
     }
 
     @Test
@@ -270,10 +294,10 @@ class UpdatesTest {
     fun `a watch that does not say a version has no line for it, and the page says why`() {
         open("not-said")
         val read = read()
-        val helper = read.subList(read.indexOf("Setup helper"), read.indexOf("As of 10:09 AM"))
+        val helper = read.subList(read.indexOf("Boot manager"), read.indexOf("As of 10:09 AM"))
         assertFalse("$helper", "Version" in helper)
         assertEquals("The watch does not say which version it has. The setup web page can ask it.", helper[2])
-        assertEquals(2, read.count { it == "Version" })
+        assertEquals("that of JanusOS", 1, read.count { it == "Version" })
         assertTrue(read.none { it.isBlank() || it == "-" || it == "–" })
     }
 
@@ -289,10 +313,7 @@ class UpdatesTest {
             "watch-not-listed" to listOf("There is nothing for this model of watch yet."),
             "no-watch" to listOf("Pair your watch to find out."),
             "no-release" to listOf("There is no release yet."),
-            "app-too-old" to listOf(
-                "This Janus is too old to read the list of versions. Get the new one.",
-                "Update Janus first, then this can be told.",
-            ),
+            "app-too-old" to listOf("Update Janus first, then this can be told.", "App updates"),
             "no-network" to listOf("No network. Look again when the phone is online.", "As of Dec 14, 10:09 AM"),
             "no-network-at-first" to
                 listOf("No network. Look again when the phone is online.", "Not known yet. Look again."),
@@ -351,33 +372,58 @@ class UpdatesTest {
     @Config(qualifiers = "+zh-rCN")
     fun `the promise is that of the page, in Chinese`() = promised("检查更新", "每天检查一次")
 
-    // The switch
+    // The switches
 
-    @Test
-    fun `the switch is off, and asks to notify as it is turned on`() {
-        open("behind")
-        val switch = hasText("Look once a day") and hasClickAction()
+    private val switch = hasText("Look once a day") and hasClickAction()
+
+    private fun turns(group: UpdateGroup) {
+        open("behind", group = group)
         rule.reach(switch).assertIsOff()
         assertEquals("nobody is asked before", emptyList<String>(), access.asked)
         tap("Look once a day")
-        assertTrue(settings.looksForUpdates.value)
+        assertEquals("that of the other page stays", setOf(group), settings.looksFor.value)
         rule.onNode(switch).assertIsOn()
         assertEquals(listOf("allow notifications"), access.asked)
+        goBack()
+        tap(text((UpdateGroup.entries - group).single().title))
+        rule.reach(switch).assertIsOff()
+        goBack()
+        tap(text(group.title))
+        rule.reach(switch).assertIsOn()
         tap("Look once a day")
-        assertFalse(settings.looksForUpdates.value)
+        assertEquals(emptySet<UpdateGroup>(), settings.looksFor.value)
         assertEquals("not to turn it off", listOf("allow notifications"), access.asked)
     }
+
+    @Test
+    fun `the switch of the app is off, is its own, and asks to notify as it is turned on`() = turns(UpdateGroup.APP)
+
+    @Test
+    fun `the switch of the watch is off, is its own, and asks to notify as it is turned on`() = turns(UpdateGroup.WATCH)
 
     // The ways
 
     @Test
     fun `the app's button opens the page of its release, and the watch stays`() {
         val center = PlayCenter(Connected)
-        open("behind", center)
+        open("behind", center, UpdateGroup.APP)
         tap("Open the download page")
         assertEquals(listOf("open $RELEASES"), access.asked)
         assertEquals(emptyList<String>(), center.asked)
         assertFalse(there("The page did not open"))
+    }
+
+    @Test
+    fun `an app that is too old for the list says so on its page, and the watch's leads there`() {
+        open("app-too-old")
+        rule.onAllNodes(hasText("App updates") and hasClickAction())[0].performClick()
+        rule.waitForIdle()
+        assertEquals("App updates", read().first())
+        assertTrue("This Janus is too old to read the list of versions. Get the new one." in read())
+        tap("Open the download page")
+        assertEquals(listOf("open $RELEASES"), access.asked)
+        goBack()
+        rule.reach(hasText("About this watch")).assertIsDisplayed()
     }
 
     private fun toWatch() {
@@ -437,7 +483,7 @@ class UpdatesTest {
     fun `without a browser the release can go elsewhere too, and the watch stays`() {
         access.browser = false
         val center = PlayCenter(Connected)
-        open("behind", center)
+        open("behind", center, UpdateGroup.APP)
         tap("Open the download page")
         rule.onNodeWithText("The page did not open").assertIsDisplayed()
         rule.onNodeWithText("Open it on another device:").assertIsDisplayed()
@@ -479,61 +525,81 @@ class UpdatesTest {
             rule.onNodeWithText("The watch is with the browser").assertIsDisplayed()
             rule.onNode(hasText("Connect again") and hasClickAction()).assertIsDisplayed()
         }
+        // The app's own page has nothing to do with it
+        tap("App updates")
+        assertFalse(there("The watch is with the browser"))
+        goBack()
         tap("Connect again")
         assertEquals(listOf("take back"), center.asked)
     }
 
-    // The way to the page, and the sign that there is something on it
+    // The ways to the pages, and the signs that there is something on them
 
     private val dot = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "New version")
 
+    /** The rows that say that there is something new behind them. */
+    private fun signs() = UpdateGroup.entries.filter { group ->
+        val row = hasText(text(group.title)) and hasText("New version")
+        rule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty()
+    }
+
     @Test
-    fun `something newer has a sign on the way to it, until the page was seen`() {
+    fun `something newer has a sign on the way to it, until its own page was seen`() {
         val updates = PlayUpdates(named.getValue("behind"))
         start(PlayCenter(Connected), updates)
         rule.onNode(hasText("Watch") and dot).assertIsDisplayed()
         tap("Watch")
         rule.onNode(hasText("Watch") and dot).assertIsDisplayed()
-        rule.reach(hasText("Updates") and hasText("New version"))
+        assertEquals(UpdateGroup.entries, signs())
         assertEquals("not before it was seen", 3, updates.unseen.value.size)
-        tap("Updates")
+        tap("Watch updates")
+        assertEquals("nobody has seen that of the app", listOf(Program.APP), updates.unseen.value.map { it.program })
+        goBack()
+        assertEquals(listOf(UpdateGroup.APP), signs())
+        rule.onNode(hasText("Watch") and dot).assertIsDisplayed()
+        tap("App updates")
         assertEquals(emptySet<NewVersion>(), updates.unseen.value)
         goBack()
         rule.onAllNodes(dot).assertCountEquals(0)
         rule.onAllNodesWithText("New version").assertCountEquals(0)
-        rule.runOnIdle { updates.unseen.value = setOf(NewVersion(Program.JANUS_OS, "0.0.4")) }
-        rule.onNode(hasText("Watch") and dot).assertIsDisplayed()
+        // And each for itself
+        for (program in Program.entries) {
+            rule.runOnIdle { updates.unseen.value = setOf(NewVersion(program, "0.0.9")) }
+            rule.waitForIdle()
+            assertEquals("$program", listOf(program.group), signs())
+            rule.onNode(hasText("Watch") and dot).assertIsDisplayed()
+        }
     }
 
     @Test
     fun `with nothing newer there is no sign`() {
         start(PlayCenter(Connected), PlayUpdates(named.getValue("newest")))
         tap("Watch")
-        rule.reach(hasText("Updates"))
+        assertEquals(emptyList<UpdateGroup>(), signs())
         rule.onAllNodes(dot).assertCountEquals(0)
         rule.onAllNodesWithText("New version").assertCountEquals(0)
     }
 
     @Test
-    fun `the page about the watch has both of its versions, and leads there and back`() {
+    fun `the page about the watch has both of its versions, and is for facts alone`() {
         val identity = Identity.copy(firmware = "0.0.2", bootManager = "0.0.1")
         val center = PlayCenter(Connected.copy(identity = identity))
-        start(center, PlayUpdates(named.getValue("newest")))
+        start(center, PlayUpdates(named.getValue("behind")))
         tap("Watch")
         tap("About this watch")
         rule.onNode(hasText("JanusOS") and hasText("0.0.2")).assertIsDisplayed()
-        rule.onNode(hasText("Setup helper") and hasText("0.0.1")).assertIsDisplayed()
-        tap("Updates")
-        assertTrue("Look now" in read())
-        goBack()
+        rule.onNode(hasText("Boot manager") and hasText("0.0.1")).assertIsDisplayed()
         rule.onNodeWithText("Serial number").assertIsDisplayed()
+        // Something is newer, and this is not the place to hear of it
+        rule.onAllNodes(hasAnyAncestor(hasScrollAction()) and hasClickAction()).assertCountEquals(0)
+        assertEquals(emptyList<String>(), read().filter { "pdate" in it || "ew version" in it })
         // From before 0.0.2, and one that cannot tell
         for (silent in listOf(null, "")) {
             rule.runOnIdle {
                 center.watch.value = Connected.copy(identity = identity.copy(bootManager = silent))
             }
             rule.waitForIdle()
-            assertFalse(there("Setup helper"))
+            assertFalse(there("Boot manager"))
         }
         goBack()
         rule.reach(hasText("About this watch")).assertIsDisplayed()
@@ -543,36 +609,50 @@ class UpdatesTest {
     fun `without a watch the page is below that of the app`() {
         start(PlayCenter(), PlayUpdates(named.getValue("no-watch")))
         tap("About this app")
-        tap("Updates")
-        assertTrue("Pair your watch to find out." in read())
+        assertFalse("there is no watch to update", there("Watch updates"))
+        tap("App updates")
+        assertTrue("This is the newest version." in read())
         goBack()
         rule.onNodeWithText("Licences").assertIsDisplayed()
     }
 
     @Test
-    fun `whoever comes for the page has it at once, and the way back is as ever`() {
-        wanted = true
+    fun `whoever comes for a page has that one at once, and the way back is as ever`() {
+        wanted = UpdateGroup.WATCH
         start(PlayCenter(Connected), PlayUpdates(named.getValue("behind")))
         assertEquals(1, opened)
-        assertTrue("Look now" in read())
+        assertEquals("Watch updates", read().first())
         goBack()
         rule.reach(hasText("About this watch")).assertIsDisplayed()
-        // It is open somewhere else, and is wanted again
+        // It is open somewhere else, and the other one is wanted, and then this one while that one is open
         tap("Privacy")
-        rule.runOnIdle { wanted = true }
-        rule.waitForIdle()
-        assertEquals(2, opened)
-        assertTrue("Look now" in read())
+        for ((times, group) in listOf(UpdateGroup.APP, UpdateGroup.WATCH).withIndex()) {
+            rule.runOnIdle { wanted = group }
+            rule.waitForIdle()
+            assertEquals(times + 2, opened)
+            assertEquals(text(group.title), read().first())
+        }
+        goBack()
+        rule.reach(hasText("About this watch")).assertIsDisplayed()
     }
 
     @Test
-    fun `whoever comes for the page without a watch has it too`() {
-        wanted = true
+    fun `whoever comes for the page of the app without a watch has it too`() {
+        wanted = UpdateGroup.APP
         start(PlayCenter(), PlayUpdates(named.getValue("no-watch")))
         assertEquals(1, opened)
-        assertTrue("Pair your watch to find out." in read())
+        assertEquals("App updates", read().first())
         goBack()
         rule.onNodeWithText("Licences").assertIsDisplayed()
+    }
+
+    @Test
+    fun `whoever comes for the page of a watch that is gone stays where the app begins`() {
+        wanted = UpdateGroup.WATCH
+        start(PlayCenter(), PlayUpdates(named.getValue("no-watch")))
+        assertEquals("it is no wish for later", 1, opened)
+        assertFalse(there("Watch updates"))
+        rule.onNodeWithText("Find my watch").assertIsDisplayed()
     }
 
     private companion object {

@@ -14,6 +14,7 @@ Everything Android knows of Bluetooth LE: looking for watches, pairing, and a
 | `AndroidGatt.kt`, `AndroidBond.kt` | The system's calls and broadcasts behind them, without decisions |
 | `PipeService.kt` | The identifiers of the two services, and what `Info` says |
 | `Scanner.kt` | One scan, from its start until it is no longer wanted |
+| `ScanStarts.kt` | How many scans the app has begun, and whether there is room for one more |
 | `Nearby.kt` | The list for the pairing screen: names, order, who has gone |
 
 - Decisions live in `GattLink`, `SerialLink` and `Nearby`, behind interfaces that a test can play.
@@ -23,8 +24,12 @@ Everything Android knows of Bluetooth LE: looking for watches, pairing, and a
   `operation()`.
 - An operation that fails is often the first word of a connection that ends, and only the
   end knows the reason. Give up with `fail()`, which waits a moment for it.
-- The system refuses a scan in silence when an app has begun too many. `Scanner.results()`
-  asks again until it knows that the scan runs: start none without it.
+- The system refuses a scan in silence when an app has begun too many: five in half a minute.
+  `ScanStarts.take()` comes before every scan, and there is one `ScanStarts` for both radios. It knows
+  nothing of the process before this one, so `Scanner.results()` asks again until it knows that the
+  scan runs. Start none without the two.
+- To change how hard a scan looks is to begin another. `awaitNearby` lets the one before go on until
+  there is room, so that a watch is never missed meanwhile.
 - Connect to nothing that has not advertised the wanted service since the
   start of the process. The boot manager of the watch has the same address and no companion
   service, and the serial service only counts with one of our two names: the firmware of the maker has it too.

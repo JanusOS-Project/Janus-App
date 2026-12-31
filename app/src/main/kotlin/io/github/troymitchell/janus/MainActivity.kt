@@ -14,6 +14,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.screens.JanusApp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -35,8 +36,8 @@ internal class MainActivity : ComponentActivity() {
     lateinit var questions: BluetoothQuestions
         private set
 
-    /** Somebody has come for the page about newer versions, and it is not open yet. */
-    var updatesWanted by mutableStateOf(false)
+    /** Somebody has come for the page about newer versions of this, and it is not open yet. */
+    var updatesWanted by mutableStateOf<UpdateGroup?>(null)
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,24 +71,32 @@ internal class MainActivity : ComponentActivity() {
                 graph.browser,
                 questions,
                 updatesWanted = updatesWanted,
-                onUpdatesOpened = { updatesWanted = false },
+                onUpdatesOpened = { updatesWanted = null },
             )
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.wantsUpdates) updatesWanted = true
+        intent.wantsUpdates?.let { updatesWanted = it }
     }
 
-    private val Intent.wantsUpdates get() = action == updates(this@MainActivity).action
+    private val Intent.wantsUpdates
+        get() = UpdateGroup.entries.find { action == updates(this@MainActivity, it).action }
 
     companion object {
-        /** The app, as it was left, with the page about newer versions open. */
-        fun updates(context: Context): Intent = Intent("${context.packageName}.UPDATES")
-            .setClass(context, MainActivity::class.java)
-            .addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
-            )
+        /** The app, as it was left, with the page about newer versions of what is in [group] open. */
+        fun updates(context: Context, group: UpdateGroup): Intent {
+            // Another action for each: Android takes two pending intents that differ in nothing else for one
+            val action = when (group) {
+                UpdateGroup.APP -> "UPDATES"
+                UpdateGroup.WATCH -> "WATCH_UPDATES"
+            }
+            return Intent("${context.packageName}.$action")
+                .setClass(context, MainActivity::class.java)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
+        }
     }
 }

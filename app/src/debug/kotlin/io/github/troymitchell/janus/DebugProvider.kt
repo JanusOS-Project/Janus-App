@@ -19,6 +19,7 @@ import io.github.troymitchell.janus.model.Outcome
 import io.github.troymitchell.janus.model.PairingStep
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.Standing
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.UpdateState
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchSnapshot
@@ -144,10 +145,12 @@ internal class DebugProvider : ContentProvider() {
 
             "history" -> scope.launch { days = read() }
 
-            // What the page about newer versions does. "updates" is its button
+            // What the pages about newer versions do. "updates" is their button, and "updates-daily" the switch of both
             "updates" -> graph.updates.look()
 
-            "updates-daily" -> scope.launch { graph.settings.setLooksForUpdates(arg != "off") }
+            "updates-daily" -> scope.launch {
+                UpdateGroup.entries.forEach { graph.settings.setLooksForUpdates(it, arg != "off") }
+            }
 
             "lend" -> graph.browser.lend()
 

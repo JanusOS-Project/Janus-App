@@ -193,9 +193,10 @@ class ScreensTest {
         tap("Watch")
         val pages = mapOf(
             "Settings" to "Brightness",
+            "Watch updates" to "Look now",
             "About this watch" to "Serial number",
             "Music on your watch" to "Allow in Android's settings",
-            "Updates" to "Look now",
+            "App updates" to "Look now",
             "Privacy" to "What is kept",
             "Licences" to "Instrument Sans",
         )
@@ -240,6 +241,7 @@ class ScreensTest {
         val rows = listOf(
             isHeading() and hasText("Watch"),
             hasText("Settings"),
+            hasText("Watch updates"),
             hasText("About this watch"),
             isHeading() and hasText("This app"),
             hasText("Stay connected"),
@@ -247,7 +249,7 @@ class ScreensTest {
             hasText("Notifications"),
             hasText("Language"),
             hasText("Version") and hasText("1.2.3"),
-            hasText("Updates"),
+            hasText("App updates"),
             hasText("Privacy"),
             hasText("Licences"),
             hasText("Developer options"),
@@ -255,7 +257,7 @@ class ScreensTest {
         )
         val tops = rows.map(::top)
         assertEquals(tops.sorted(), tops)
-        rows.filterIndexed { index, _ -> index != 0 && index != 3 }.forEach {
+        rows.filterIndexed { index, _ -> index != 0 && index != 4 }.forEach {
             rule.onNode(it and page).assertHeightIsAtLeast(48.dp)
         }
     }

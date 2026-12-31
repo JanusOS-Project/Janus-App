@@ -12,6 +12,7 @@ import io.github.troymitchell.janus.model.ProgramState
 import io.github.troymitchell.janus.model.Release
 import io.github.troymitchell.janus.model.Standing
 import io.github.troymitchell.janus.model.Unknown
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.UpdateState
 import io.github.troymitchell.janus.model.Updates
 import java.time.Instant
@@ -21,7 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The page about newer versions, and the sign that leads to it. */
+/** The pages about newer versions, and the signs that lead to them. */
 internal class UpdatesModel(
     private val updates: Updates,
     private val browser: BrowserLoan,
@@ -30,16 +31,20 @@ internal class UpdatesModel(
 ) {
     val state: StateFlow<UpdateState> get() = updates.state
 
-    /** What is newer and was not on the page yet. */
+    /** What is newer and was not on its page yet. */
     val unseen: StateFlow<Set<NewVersion>> = updates.unseen.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
-    /** Whether it looks once a day. */
-    val daily: StateFlow<Boolean> = settings.looksForUpdates.stateIn(scope, SharingStarted.Eagerly, false)
+    private val switches = UpdateGroup.entries.associateWith {
+        settings.looksForUpdates(it).stateIn(scope, SharingStarted.Eagerly, false)
+    }
+
+    /** Whether it looks once a day for what is in [group]. */
+    fun daily(group: UpdateGroup): StateFlow<Boolean> = switches.getValue(group)
 
     fun look() = updates.look()
 
-    fun setDaily(on: Boolean) {
-        scope.launch { settings.setLooksForUpdates(on) }
+    fun setDaily(group: UpdateGroup, on: Boolean) {
+        scope.launch { settings.setLooksForUpdates(group, on) }
     }
 
     fun seen(versions: Set<NewVersion>) {
@@ -51,7 +56,15 @@ internal class UpdatesModel(
     fun takeBack() = browser.takeBack()
 }
 
-/** What can be done about one of them. It is always done in a browser. */
+/** The name of its page, and of the row that leads there. */
+@get:StringRes
+internal val UpdateGroup.title: Int
+    get() = when (this) {
+        UpdateGroup.APP -> R.string.updates_app
+        UpdateGroup.WATCH -> R.string.updates_watch
+    }
+
+/** What can be done about one of them. All but the last is done in a browser. */
 internal enum class Way(@param:StringRes val label: Int) {
     /** The page of this app's releases. */
     DOWNLOAD(R.string.updates_download),
@@ -61,6 +74,9 @@ internal enum class Way(@param:StringRes val label: Int) {
 
     /** The same page, as it can ask the watch what this app cannot. */
     ASK(R.string.updates_ask),
+
+    /** The page about this app, which has to be newer first. */
+    APP(R.string.updates_app),
 }
 
 /** What the page says of one of [Program]. */
@@ -94,7 +110,7 @@ internal fun partView(program: Program, state: ProgramState): PartView {
             Unknown.APP_TOO_OLD -> if (app) {
                 PartView(installed, R.string.updates_app_old, way = Way.DOWNLOAD)
             } else {
-                PartView(installed, R.string.updates_after_app)
+                PartView(installed, R.string.updates_after_app, way = Way.APP)
             }
 
             Unknown.NO_WATCH -> PartView(installed, R.string.updates_no_watch)
@@ -118,7 +134,7 @@ internal fun partView(program: Program, state: ProgramState): PartView {
     }
 }
 
-/** How the last look went, for all three together. */
+/** How the last look went. One is for all, so each page says the same of it. */
 internal data class LookView(
     val running: Boolean,
     /** Why it brought nothing, and what helps. */

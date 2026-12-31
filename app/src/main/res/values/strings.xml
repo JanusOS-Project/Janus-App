@@ -30,11 +30,13 @@
     <string name="phone_ring_text">%1$s is looking for this phone.</string>
     <string name="phone_ring_stop">Found it</string>
 
-    <!-- Something is newer, and the user looks once a day. The text is the names with their versions -->
+    <!-- Something is newer, and the user looks once a day. The text is the names with their versions. There is one
+         notification for the app, and one for what runs on the watch, which are JanusOS and its boot manager -->
     <string name="new_version_channel">New versions</string>
     <string name="new_version_channel_about">Tells you once when there is a new version, if Janus looks once a day.</string>
-    <plurals name="new_version_title">
-        <item quantity="one">New version</item>
-        <item quantity="other">New versions</item>
+    <string name="new_version_app">New version of Janus</string>
+    <plurals name="new_version_watch">
+        <item quantity="one">New version for your watch</item>
+        <item quantity="other">New versions for your watch</item>
     </plurals>
 </resources>

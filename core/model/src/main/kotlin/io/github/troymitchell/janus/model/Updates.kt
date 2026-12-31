@@ -22,8 +22,8 @@ interface Updates {
     fun look()
 
     /**
-     * What a notification has still to tell: each version of each program once. Empty while
-     * [AppSettings.looksForUpdates] is off, and as long as nobody can be told of anything.
+     * What a notification has still to tell: each version of each program once. Nothing of a group for which
+     * [AppSettings.looksForUpdates] is off, and nothing as long as nobody can be told of anything.
      */
     val untold: Flow<Set<NewVersion>>
 
@@ -40,13 +40,22 @@ interface Updates {
     suspend fun seen(versions: Set<NewVersion>)
 }
 
-/** What is released by itself. In this order somebody brings them up to date: JanusOS may need a newer boot manager. */
-enum class Program {
+/** What somebody brings up to date in one go. Each has its own page, its own switch and its own notification. */
+enum class UpdateGroup {
+    /** This app, by the phone alone. */
     APP,
 
-    /** JBM. To users it is the setup helper. */
-    BOOT_MANAGER,
-    JANUS_OS,
+    /** What runs on the watch, by the page that installs it. */
+    WATCH,
+}
+
+/** What is released by itself. In this order somebody brings them up to date: JanusOS may need a newer boot manager. */
+enum class Program(val group: UpdateGroup) {
+    APP(UpdateGroup.APP),
+
+    /** JBM, Janus Boot Manager. */
+    BOOT_MANAGER(UpdateGroup.WATCH),
+    JANUS_OS(UpdateGroup.WATCH),
 }
 
 data class NewVersion(val program: Program, val version: String)

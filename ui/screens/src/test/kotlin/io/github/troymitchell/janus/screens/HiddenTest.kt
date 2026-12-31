@@ -32,6 +32,7 @@ import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.PairingStep
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
+import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,17 +59,17 @@ private val Lacking = mapOf(
 
 /** What is behind the switch of the developer options. Off, nothing may tell it. */
 private val Behind = mapOf(
-    "en" to listOf("RAM", "program", "setup helper", "Boot Manager", "package"),
-    "zh-rCN" to listOf("RAM", "程序", "安装助手", "Boot Manager", "安装包"),
+    "en" to listOf("RAM", "program", "boot manager", "package"),
+    "zh-rCN" to listOf("RAM", "程序", "引导器", "Boot Manager", "安装包"),
 )
 
 /**
- * What the page about newer versions has to say, whatever watch there is. It is the same for all of them, and says
+ * What the pages about newer versions have to say, whatever watch there is. It is the same for all of them, and says
  * nothing of what a newer version could do: no other word of [Lacking] and [Behind], and none of [Others].
  */
 private val Newer = mapOf(
-    "en" to listOf("update", "newer", "setup helper"),
-    "zh-rCN" to listOf("更新", "新版", "旧", "安装助手"),
+    "en" to listOf("update", "newer", "boot manager"),
+    "zh-rCN" to listOf("更新", "新版", "旧", "引导器", "Boot Manager"),
 )
 private val NewerPages = setOf(Route.UPDATES, Route.WATCH_UPDATES)
 
@@ -182,9 +183,10 @@ class HiddenTest {
             goBack()
         }
         val pages = mapOf(
+            Route.WATCH_UPDATES to R.string.updates_watch,
             Route.ABOUT to R.string.watch_about,
             Route.MUSIC to R.string.music,
-            Route.UPDATES to R.string.updates,
+            Route.UPDATES to R.string.updates_app,
             Route.PRIVACY to R.string.this_app_privacy,
             Route.LICENCES to R.string.this_app_licences,
             Route.DEVELOPER to R.string.developer,
@@ -198,15 +200,9 @@ class HiddenTest {
                 read(Route.LICENCE)
                 goBack()
             }
-            if (route == Route.UPDATES) {
+            if (route == Route.WATCH_UPDATES) {
                 assertTrue(open(text(R.string.updates_install)))
                 read(route)
-                goBack()
-            }
-            if (route == Route.ABOUT) {
-                assertTrue(open(text(R.string.updates)))
-                unfold()
-                read(Route.WATCH_UPDATES)
                 goBack()
             }
             goBack()
@@ -220,7 +216,7 @@ class HiddenTest {
         rule.waitForIdle()
         read(Route.APP)
         val pages = mapOf(
-            Route.UPDATES to R.string.updates,
+            Route.UPDATES to R.string.updates_app,
             Route.PRIVACY to R.string.this_app_privacy,
             Route.LICENCES to R.string.this_app_licences,
             Route.DEVELOPER to R.string.developer,
@@ -252,10 +248,15 @@ class HiddenTest {
     private fun assertNothing(language: String) {
         // The watch buzzes to be found, which every one can and somebody has just asked for
         val known = setOf(text(R.string.watch_finding), text(R.string.welcome_missing)) +
-            // The way to the page about newer versions, which is there for every watch, what it says of the setup
-            // helper, and the promise about it
-            setOf(R.string.updates, R.string.updates_sign, R.string.about_helper_what, R.string.privacy_network_text)
-                .map(::text)
+            // The ways to the pages about newer versions, which are there for every watch, what they say of the boot
+            // manager, and the promise about them
+            setOf(
+                R.string.updates_app,
+                R.string.updates_watch,
+                R.string.updates_sign,
+                R.string.about_helper_what,
+                R.string.privacy_network_text,
+            ).map(::text)
         for ((route, words) in said) {
             // A licence speaks of programs
             val behind = Behind.getValue(language).takeIf { route != Route.LICENCE }.orEmpty()
@@ -282,12 +283,15 @@ class HiddenTest {
         }
         rule.runOnIdle { center.radio.value = RadioState.READY }
         place(R.string.place_watch)
-        assertTrue(open(text(R.string.updates)))
-        for (state in states.values) {
-            rule.runOnIdle { updates.state.value = state }
-            rule.waitForIdle()
-            unfold()
-            read(Route.UPDATES)
+        for (group in UpdateGroup.entries) {
+            assertTrue(open(text(group.title)))
+            for (state in states.values) {
+                rule.runOnIdle { updates.state.value = state }
+                rule.waitForIdle()
+                unfold()
+                read(group.route)
+            }
+            goBack()
         }
         val before = setOf(Route.WELCOME, Route.FIND, Route.PAIRING, Route.APP)
         assertEquals(Route.entries.toSet() - before - Route.MUSIC - Route.FIRMWARE, said.keys)
@@ -329,6 +333,21 @@ class HiddenTest {
 
     @Test
     fun `what is looked for is what the page of the options says, in Chinese`() = allBehind("zh-rCN")
+
+    /** Up to 0.0.3 the boot manager had another name here than on the watch. One thing has one name. */
+    @Test
+    fun `no text has the old name of the boot manager`() {
+        for (language in listOf("en", "zh-rCN")) {
+            RuntimeEnvironment.setQualifiers("+$language")
+            val resources = RuntimeEnvironment.getApplication().resources
+            val texts = R.string::class.java.fields.associate { it.name to resources.getString(it.getInt(null)) } +
+                R.plurals::class.java.fields.associate { it.name to resources.getQuantityString(it.getInt(null), 2) }
+            assertTrue("about_helper" in texts)
+            for (old in listOf("setup helper", "install helper", "安装助手")) {
+                assertEquals(old, emptySet<String>(), texts.filterValues { it.contains(old, ignoreCase = true) }.keys)
+            }
+        }
+    }
 
     /** Before there is a watch nobody knows what it will have. */
     private fun nothingBefore(language: String) {

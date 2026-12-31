@@ -179,7 +179,7 @@ class DeveloperTest {
         rule.onNodeWithContentDescription("4 2 8 6 1 3").assertExists()
         see("24 seconds left")
         step(FirmwareStep.Restarting)
-        see("The watch restarts into its setup helper")
+        see("The watch restarts into its boot manager")
         step(FirmwareStep.Sending(64))
         see("Sending")
         // To leave the page changes nothing
