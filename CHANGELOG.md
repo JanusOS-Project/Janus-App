@@ -3,6 +3,20 @@
 What is new for those who use the app. The part of a version is also the text of its release on GitHub, whose page
 breaks a line where this file does: each point is one line.
 
+## 0.0.4
+
+### New
+
+- **Watch updates** and **App updates** are two pages now, each with its own mark and its own notification. JanusOS and the boot manager are on the first, among the rows of your watch. Janus itself is on the second, among those of the app.
+- **Look once a day** can be turned on for the watch and for the app alone. If you had it on, both are on. Janus still looks no more than once a day for the two together.
+
+### Better
+
+- Janus finds your watch faster while its screen is dark: as long as the app is open it listens all the time for the first minute. In the background it saves the battery as before.
+- When you open the app, it looks for your watch at once, also if some attempts before have failed.
+- The setup helper is called the boot manager now, as on the watch. It is the same small program: it starts JanusOS, and also installs, updates and repairs it.
+- About this watch shows facts only. What is newer is on Watch updates.
+
 ## 0.0.3
 
 ### New
