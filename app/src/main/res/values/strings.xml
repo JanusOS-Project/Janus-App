@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- A name here replaces the same name in another module. The prefixes status_ and phone_ring_ are
+<!-- A name here replaces the same name in another module. The prefixes status_, phone_ring_ and new_version_ are
      used nowhere else -->
 <resources>
     <string name="app_name" translatable="false">Janus</string>
@@ -29,4 +29,12 @@
     <string name="phone_ring_title">Here I am</string>
     <string name="phone_ring_text">%1$s is looking for this phone.</string>
     <string name="phone_ring_stop">Found it</string>
+
+    <!-- Something is newer, and the user looks once a day. The text is the names with their versions -->
+    <string name="new_version_channel">New versions</string>
+    <string name="new_version_channel_about">Tells you once when there is a new version, if Janus looks once a day.</string>
+    <plurals name="new_version_title">
+        <item quantity="one">New version</item>
+        <item quantity="other">New versions</item>
+    </plurals>
 </resources>

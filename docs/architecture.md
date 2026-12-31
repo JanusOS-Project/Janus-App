@@ -483,6 +483,7 @@ flowchart LR
     U <-->|UpdateStore| S["platform:storage"]
     W["the known watch"] -->|its two versions| U
     U -->|Updates| screens["ui:screens"]
+    U -->|Updates| told["the notification in app"]
 ```
 
 | Part | Does | Knows nothing of |
@@ -490,7 +491,7 @@ flowchart LR
 | `platform:updates` | One request to one address, with limits. The only network code of the app | What is in the answer |
 | `core:updates` | Reads the list, compares, decides when to look and what is still to be told and to be seen | Android, the network |
 | `platform:storage` | Keeps the last list that could be read, when somebody looked, what was told and seen, and the switch | |
-| `app` | Says when the user opens the app, and when a watch is connected. Opens the browser | |
+| `app` | Says when the user opens the app, and when a watch is connected. Shows the notification, and opens the browser | |
 | `ui:screens` | The page [Updates](design.md#screens), the sign that leads there, and the switch | When it looks by itself |
 
 **The list** is the one that the install page goes by, `firmware/index.json` of Janus-WebOTA: every release of JanusOS
@@ -530,6 +531,13 @@ calls `told`, and is empty while the switch is off. Whoever shows a notification
 two of the same. `Updates.unseen` has them until the user had them on the page, whatever the switch says and also if
 they were told: a notification can be wiped away unread, and the sign in the app stays. What was seen need not be told
 any more.
+
+**The notification**, `NewVersions` in `app`, is one for all that the user has not seen, on a channel of its own that
+makes no sound. It comes only with the switch on and while the app is not open, as the sign is there then. Where
+notifications or this channel are not allowed it does not call `told`, so that nothing is lost if the user allows them
+later. Android's question for them comes with the switch, never before. It goes away once the page was open, and leads
+to that page: `MainActivity` hears of it by an action of its own and hands it on once, not again when the phone is
+turned or the app comes back from the list of recent apps.
 
 ### A browser on this phone
 

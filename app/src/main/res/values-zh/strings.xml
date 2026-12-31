@@ -20,4 +20,10 @@
     <string name="phone_ring_title">我在这里</string>
     <string name="phone_ring_text">%1$s 正在找这部手机。</string>
     <string name="phone_ring_stop">找到了</string>
+
+    <string name="new_version_channel">新版本</string>
+    <string name="new_version_channel_about">开启每天检查后，有新版本时告诉你一次。</string>
+    <plurals name="new_version_title">
+        <item quantity="other">有新版本</item>
+    </plurals>
 </resources>

@@ -8,10 +8,11 @@ and what there is has its own small class.
 | `Graph.kt` | Builds every object by hand, once |
 | `JanusApplication.kt` | The process: its scope, and the parts that live as long |
 | `Background.kt`, `WatchService.kt` | The foreground service, which runs while a connection is wanted or a program is sent |
-| `Notifications.kt` | The state of the connection, and the phone that rings |
+| `Notifications.kt` | The state of the connection, the phone that rings, and newer versions |
+| `NewVersions.kt` | When there is a notification about newer versions, and that there is never a second one |
 | `Ringer.kt`, `AndroidAlarm.kt` | Find my phone: may it make a sound, and the sound |
 | `Receivers.kt` | After a restart of the phone or an update; the buttons in notifications |
-| `MainActivity.kt` | The window for `JanusApp` of `ui:screens`, or for the demo mode |
+| `MainActivity.kt` | The window for `JanusApp` of `ui:screens`, or for the demo mode. The notification about newer versions opens it on their page |
 | `BluetoothQuestions.kt`, `ActivityDialogs.kt` | Permissions, system dialogs and the system's pages for the app, over the open activity. The first is the `BluetoothAccess` of the screens, and has their `MusicAccess` and their `PageAccess`, which opens a browser |
 | `AndroidPhoneClock.kt` | The time and the zone, and the word of the system that one was changed |
 | `AndroidPhoneLanguage.kt` | The system's first language, not this app's own, and the word that it was changed |
@@ -25,6 +26,8 @@ and what there is has its own small class.
   takes out what only a debugger reads: to read a crash inside the engine, take the library's own file.
 - What may lead to a look for newer versions without a word of the user is in `attend` of `Graph.kt`: the app is
   opened, and a watch is connected. Never add a job, an alarm or a timer for it.
+- A version that the user could not be told of, as notifications are not allowed, is not told. Never call `told` before
+  you know that, nor show anything before you have called it.
 - The app opens a page on the web only in a browser, and only at a tap. It never loads one itself.
 - The service holds no connection. It keeps the process alive for the one in `core:watch`.
 - A permission is a decision for the user: `permissions.txt` has the whole list of both variants, and
@@ -37,7 +40,7 @@ and what there is has its own small class.
 - Android does not say whether it has shown a question for a permission. `BluetoothQuestions` remembers a no of the
   user for that. Do not tell it from the time alone: a slow phone takes longer than a fast user.
 - A text of a module overrides one of the same name in a library. Texts here begin with
-  `status_` or `phone_ring_`.
+  `status_`, `phone_ring_` or `new_version_`.
 - The release is shrunk but not obfuscated, and nothing of ours is found by reflection. Only
   [`trial.py`](../tools/release/trial.py) runs it: rehearse a [release](../docs/release.md) after a change of a dependency.
 - The number of the next release is in `gradle.properties`, and `build.gradle.kts` makes the version of it. A key for

@@ -140,7 +140,7 @@ internal class BluetoothQuestions(
         false
     }
 
-    /** For the state of the connection and for the way to stop the ringing. Nothing depends on it. */
+    /** For the state of the connection, the way to stop the ringing, and newer versions. Nothing depends on it. */
     override fun allowNotifications() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !has(Manifest.permission.POST_NOTIFICATIONS)) {
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)

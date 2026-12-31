@@ -38,6 +38,7 @@ internal open class JanusApplication : Application() {
         background = Background(this, graph)
         ringer.attend(graph.center, visibility.visible, scope)
         background.attend(scope)
+        NewVersions(this).attend(graph, visibility.visible, scope)
     }
 
     /** Tests build another one. */

@@ -88,6 +88,9 @@ what only some watches have: no music, quiet hours, choice of vibration or remin
 has not said yet what it has. `boot-manager` has a JanusOS that says which boot manager is beside it,
 `boot-manager-unknown` one that cannot tell. All others have one from before 0.0.2, which says nothing of it.
 
+`--es updates behind` is what the page *Updates* has to say. The names are in `PlayUpdates.named`. With
+`-a io.github.troymitchell.janus.debug.UPDATES` the app opens on that page, as by the notification.
+
 `--es firmware sending` adds the developer options, with a [program for the watch's
 RAM](architecture.md#a-program-in-ram) in that step of its way. The names of the steps are in
 `PlayFirmware.named`.
