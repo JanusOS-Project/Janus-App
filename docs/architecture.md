@@ -51,6 +51,7 @@ All are in [`core:model`](../core/model/src/main/kotlin/io/github/troymitchell/j
 | --- | --- | --- |
 | `WatchCenter` | What the interface may see and want | `core:watch`; a play watch in `testing:fakes` |
 | `WatchLoan` | The watch's one connection, for somebody else for a while | `core:watch` |
+| `BrowserLoan` | The same for a browser on this phone, until the user is back | `core:updates`; a play watch in `testing:fakes` |
 | `WatchDriver`, `WatchSession` | What a protocol can do with an open pipe | `JanusDriver` in `core:watch` |
 | `Radio`, `PacketPipe` | Find a watch, get an encrypted pipe to it | `platform:bluetooth`; a pipe in memory |
 | `FirmwareRunner` | A program into the RAM of a watch | `core:firmware`; a played one in `testing:fakes` |
@@ -99,14 +100,16 @@ stateDiagram-v2
     Connected --> Searching: lost
     Connected --> Lent: somebody borrows it
     Lent --> Searching: given back
+    Connected --> WithBrowser: the user goes to the install page
+    WithBrowser --> Searching: the user is back, or half an hour
     Connecting --> Blocked: key refused, versions
     Connected --> Blocked: forgotten by the watch
     Blocked --> Connecting: the user pairs again
     Blocked --> Searching: the user tries again
 ```
 
-*Stay connected* off leads from everywhere to *Off*. *Lent* can begin anywhere: [one owner of the
-radio](#one-owner-of-the-radio).
+*Stay connected* off leads from everywhere to *Off*. *Lent* and *WithBrowser* can begin anywhere but in *Off*: [one
+owner of the radio](#one-owner-of-the-radio), [a browser on this phone](#a-browser-on-this-phone).
 
 - One coroutine owns this machine. Nothing else opens or closes a pipe.
 - *Searching* waits for an advertisement that has the companion service. It never
@@ -522,9 +525,31 @@ or `0.0.2+debug`, is older than the release of its number.
 | `NO_RELEASE` | There is none yet, or none for this watch | |
 
 **What is told and what is seen** are two things. `Updates.untold` has each new version of each program until somebody
-calls `told`, and is empty while the switch is off. Whoever shows a notification calls `told` first: rather none than two
-of the same. `Updates.unseen` has them until the user had them on the page, whatever the switch says and also if they were
-told: a notification can be wiped away unread, and the sign in the app stays. What was seen need not be told any more.
+calls `told`, and is empty while the switch is off. Whoever shows a notification calls `told` first: rather none than
+two of the same. `Updates.unseen` has them until the user had them on the page, whatever the switch says and also if
+they were told: a notification can be wiped away unread, and the sign in the app stays. What was seen need not be told
+any more.
+
+### A browser on this phone
+
+The page that installs a new version finds the watch over Bluetooth, as this app does. A watch has one connection, and
+does not advertise while the app has it: on this phone the page would find nothing. So the app lets go of the watch when
+the user goes to the page, and takes it back afterwards. `BrowserLoan` does that, with a [loan](#one-owner-of-the-radio)
+of which the borrower does nothing.
+
+- **It is not *Stay connected*.** That is what the user has decided, and it is kept. A loan is kept nowhere: an app that
+  is ended in the middle looks for the watch as soon as it starts again. If the user had switched the connection off,
+  there is nothing to let go of, and it stays off afterwards.
+- **The watch is asked for nothing**, unlike for a program from this app: after it has given its key it would let nobody
+  else in for two minutes.
+- **The link says `WithBrowser`**, on every place and in the notification, with one button that takes the watch back.
+- **It ends by itself after half an hour.** To install JanusOS for the first time takes ten minutes, and the page waits
+  ten more for somebody to choose the watch again. Half an hour is enough for both and for a second try. Whoever does
+  not come back is without the watch no longer than that. To go to the page again begins the time anew.
+- **The time is over by the clock on the wall or by that of the process**, whichever comes first. The second stands
+  still while the phone sleeps, and the first can be put back.
+- **What the user wants meanwhile counts**, such as to disconnect or to unpair, and so does a program from the developer
+  options. The other way round nothing is lent while such a program is on its way: it would be cut off.
 
 ## Privacy
 

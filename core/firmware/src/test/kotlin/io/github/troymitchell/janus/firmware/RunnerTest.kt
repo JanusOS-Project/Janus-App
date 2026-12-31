@@ -48,7 +48,7 @@ class RunnerTest {
             scope = test.backgroundScope,
             center = PlayWatchCenter(PlayScene(link = null)),
             loan = object : WatchLoan {
-                override suspend fun <T> borrow(id: WatchId, use: suspend (Loan) -> T) = use(object : Loan {
+                override suspend fun <T> borrow(id: WatchId?, use: suspend (Loan) -> T) = use(object : Loan {
                     override val key = null
                     override val recalled = this@World.recalled
                 })

@@ -13,6 +13,7 @@ import io.github.troymitchell.janus.media.AndroidPhoneMedia
 import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.AppSettings
+import io.github.troymitchell.janus.model.BrowserLoan
 import io.github.troymitchell.janus.model.FirmwareRunner
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.ReleaseSource
@@ -20,6 +21,7 @@ import io.github.troymitchell.janus.model.Updates
 import io.github.troymitchell.janus.model.WatchCenter
 import io.github.troymitchell.janus.model.WatchSnapshot
 import io.github.troymitchell.janus.storage.Storage
+import io.github.troymitchell.janus.updates.LiveBrowserLoan
 import io.github.troymitchell.janus.updates.LiveUpdates
 import io.github.troymitchell.janus.updates.network.HttpReleaseSource
 import io.github.troymitchell.janus.watch.JanusDriver
@@ -43,6 +45,7 @@ internal interface Graph {
     val settings: AppSettings
     val firmware: FirmwareRunner
     val updates: Updates
+    val browser: BrowserLoan
 
     /** The user lets the app see what this phone plays. */
     val musicAllowed: StateFlow<Boolean>
@@ -89,6 +92,13 @@ internal class LiveGraph(
         center = center,
         loan = center,
         radio = AndroidSerialRadio(context, scope, radio),
+        clock = AndroidPhoneClock(context),
+        log = { Log.i(TAG, it) },
+    )
+    override val browser = LiveBrowserLoan(
+        scope = scope,
+        loan = center,
+        watch = center.watch,
         clock = AndroidPhoneClock(context),
         log = { Log.i(TAG, it) },
     )

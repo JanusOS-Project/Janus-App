@@ -123,6 +123,7 @@ internal fun conditionName(condition: Condition): String = stringResource(
         Condition.Connected -> R.string.link_connected
         Condition.Syncing -> R.string.link_syncing
         Condition.Lent -> R.string.link_lent
+        Condition.WithBrowser -> R.string.link_with_browser
         is Condition.Blocked -> R.string.link_blocked
     },
 )
@@ -148,7 +149,7 @@ internal fun status(condition: Condition, battery: Battery?, formats: Formats): 
         },
         symbol = when (condition) {
             Condition.NotAllowed, Condition.BluetoothOff -> Symbols.Bluetooth
-            Condition.Off -> Symbols.Off
+            Condition.Off, Condition.WithBrowser -> Symbols.Off
             Condition.Syncing -> Symbols.Sync
             is Condition.Blocked -> Symbols.Warning
             else -> Symbols.Watch
@@ -156,7 +157,8 @@ internal fun status(condition: Condition, battery: Battery?, formats: Formats): 
         battery = shown?.percent,
         batteryText = shown?.let { formats.percent(it.percent) },
         charging = shown?.charge == Charge.CHARGING,
-        alert = condition.needsUser && condition != Condition.Off,
+        // What the user has done is nothing to be warned of
+        alert = condition.needsUser && condition != Condition.Off && condition != Condition.WithBrowser,
         busy = condition == Condition.Syncing,
     )
 }
@@ -183,5 +185,5 @@ internal fun todayAction(condition: Condition, actions: Actions): BarAction? = w
     Condition.Lent -> null
 
     // The card above has the button, with the words it needs
-    Condition.NotAllowed, Condition.BluetoothOff, is Condition.Blocked -> null
+    Condition.NotAllowed, Condition.BluetoothOff, Condition.WithBrowser, is Condition.Blocked -> null
 }

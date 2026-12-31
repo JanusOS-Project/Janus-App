@@ -32,14 +32,23 @@ internal data class Status(
     val watch: String?,
     @param:StringRes val text: Int,
     val battery: Int? = null,
-    /** A program is on its way to a watch. This is what the button stops then, and not the connection. */
-    val sending: Boolean = false,
+    val button: Button = Button.DISCONNECT,
 ) {
+    enum class Button {
+        DISCONNECT,
+
+        /** A program is on its way to a watch. This is what it stops then, and not the connection. */
+        STOP_SENDING,
+
+        /** The user has sent the watch to a browser, and is back. */
+        TAKE_BACK,
+    }
+
     companion object {
         fun of(watch: WatchSnapshot?, radio: RadioState, run: FirmwareRun?): Status {
             if (run.underWay && radio == RadioState.READY) {
                 val name = watch?.identity?.name.takeIf { run?.target?.known == true }
-                return Status(name, R.string.status_lent, sending = true)
+                return Status(name, R.string.status_lent, button = Button.STOP_SENDING)
             }
             val text = when {
                 radio != RadioState.READY -> R.string.status_bluetooth_off
@@ -48,12 +57,14 @@ internal data class Status(
                     is LinkState.Connected -> R.string.status_connected
                     LinkState.Connecting -> R.string.status_connecting
                     LinkState.Lent -> R.string.status_lent
+                    LinkState.WithBrowser -> R.string.status_with_browser
                     is LinkState.Blocked -> R.string.status_blocked
                     is LinkState.Searching, LinkState.Off, null -> R.string.status_searching
                 }
             }
             val battery = watch?.battery?.percent?.takeIf { text == R.string.status_connected }
-            return Status(watch?.identity?.name, text, battery)
+            val button = if (text == R.string.status_with_browser) Button.TAKE_BACK else Button.DISCONNECT
+            return Status(watch?.identity?.name, text, battery, button)
         }
     }
 }
@@ -93,20 +104,18 @@ internal fun statusNotification(context: Context, status: Status): Notification 
     val text = status.battery?.let {
         context.getString(R.string.status_battery, said, NumberFormat.getPercentInstance(locale).format(it / 100.0))
     } ?: said
+    val (label, action) = when (status.button) {
+        Status.Button.DISCONNECT -> R.string.status_disconnect to ButtonReceiver.disconnect(context)
+        Status.Button.STOP_SENDING -> R.string.status_stop to ButtonReceiver.stopSending(context)
+        Status.Button.TAKE_BACK -> R.string.status_take_back to ButtonReceiver.takeBack(context)
+    }
     return NotificationCompat.Builder(context, Notifications.STATUS_CHANNEL)
         .setSmallIcon(Marks.drawable.janus_mark)
         .setContentTitle(status.watch ?: context.getString(R.string.app_name))
         .setContentText(text)
         .setCategory(NotificationCompat.CATEGORY_SERVICE)
         .setContentIntent(openApp(context))
-        .addAction(
-            0,
-            context.getString(if (status.sending) R.string.status_stop else R.string.status_disconnect),
-            button(
-                context,
-                if (status.sending) ButtonReceiver.stopSending(context) else ButtonReceiver.disconnect(context),
-            ),
-        )
+        .addAction(0, context.getString(label), button(context, action))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setShowWhen(false)

@@ -29,6 +29,7 @@ internal class PlayApplication : JanusApplication() {
         override val settings = InMemoryAppSettings()
         override val firmware = this@PlayApplication.firmware
         override val updates = this@PlayApplication.updates
+        override val browser = play
         override val musicAllowed = MutableStateFlow(false)
 
         override suspend fun awaitReady() = ready.await()

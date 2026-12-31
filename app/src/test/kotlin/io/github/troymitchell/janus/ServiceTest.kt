@@ -166,6 +166,22 @@ class ServiceTest {
     }
 
     @Test
+    fun `while a browser has the watch the button takes it back, and does not disconnect`() {
+        app.show("connected")
+        app.ready.complete(Unit)
+        val service = run()
+        app.play.lend()
+        idle()
+        assertEquals("With the browser", shown.text)
+        assertFalse("nobody else would take it back in time", service.stopped)
+        assertEquals("Connect again", shown.actions.single().title)
+        shown.actions.single().actionIntent.send()
+        idle()
+        assertEquals("Connected, battery 76%", shown.text)
+        assertEquals("Disconnect", shown.actions.single().title)
+    }
+
+    @Test
     fun `started again by the system it waits for the store before it gives up`() {
         val service = run()
         assertFalse("nothing was read yet", service.stopped)

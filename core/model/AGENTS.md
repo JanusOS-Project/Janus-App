@@ -12,6 +12,7 @@ implements what.
 | `Driver.kt` | `WatchDriver` and `WatchSession`: what a protocol can do |
 | `Radio.kt` | Finding a watch, the pipe to it, and `LinkException` |
 | `WatchLoan.kt`, `SerialRadio.kt` | The watch's one connection, lent to somebody who needs it for its serial service, and that service |
+| `BrowserLoan.kt` | The same loan for a browser on this phone |
 | `Firmware.kt` | A program for the RAM of a watch: the file, the watches it can go to, how far it is and how it ended |
 | `AppSettings.kt` | What the user has decided about this app |
 | `Updates.kt` | Whether there are newer versions, why nobody can tell, and the list and the store behind it |

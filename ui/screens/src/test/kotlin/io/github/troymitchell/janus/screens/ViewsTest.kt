@@ -32,6 +32,8 @@ class ViewsTest {
         )
         assertEquals(Condition.Connecting, condition(RadioState.READY, Connected.copy(link = LinkState.Connecting)))
         assertEquals(Condition.Off, condition(RadioState.READY, Connected.copy(link = LinkState.Off)))
+        assertEquals(Condition.Lent, condition(RadioState.READY, Connected.copy(link = LinkState.Lent)))
+        assertEquals(Condition.WithBrowser, condition(RadioState.READY, Connected.copy(link = LinkState.WithBrowser)))
         assertEquals(
             Condition.Blocked(Problem.KEY_REFUSED),
             condition(RadioState.READY, Connected.copy(link = LinkState.Blocked(Problem.KEY_REFUSED))),
@@ -44,11 +46,16 @@ class ViewsTest {
             Condition.NotAllowed,
             Condition.BluetoothOff,
             Condition.Off,
+            Condition.WithBrowser,
             Condition.Blocked(Problem.KEY_REFUSED),
         ).forEach { assertTrue("$it", it.needsUser) }
-        listOf(Condition.Connected, Condition.Syncing, Condition.Connecting, Condition.Searching(since)).forEach {
-            assertFalse("$it", it.needsUser)
-        }
+        listOf(
+            Condition.Connected,
+            Condition.Syncing,
+            Condition.Connecting,
+            Condition.Searching(since),
+            Condition.Lent,
+        ).forEach { assertFalse("$it", it.needsUser) }
     }
 
     @Test
@@ -101,6 +108,8 @@ class ViewsTest {
             Condition.Blocked(Problem.WATCH_TOO_OLD),
             Condition.Searching(since),
             Condition.Connecting,
+            Condition.Lent,
+            Condition.WithBrowser,
         )
         for (condition in there + away) {
             assertEquals("$condition", condition in there, condition.connected)

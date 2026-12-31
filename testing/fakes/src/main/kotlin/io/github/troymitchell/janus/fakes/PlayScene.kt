@@ -25,7 +25,7 @@ data class PlayScene(
     val firmware: String = "0.0.1-play",
     val bootManager: String? = null,
 ) {
-    enum class Link { OFF, SEARCHING, CONNECTING, CONNECTED, LENT, BLOCKED }
+    enum class Link { OFF, SEARCHING, CONNECTING, CONNECTED, LENT, WITH_BROWSER, BLOCKED }
 
     companion object {
         const val DEFAULT = "connected"
@@ -42,6 +42,7 @@ data class PlayScene(
             put("connecting", PlayScene(link = Link.CONNECTING))
             put(DEFAULT, PlayScene())
             put("lent", PlayScene(link = Link.LENT))
+            put("with-browser", PlayScene(link = Link.WITH_BROWSER))
             put("plain", PlayScene(plain = true))
             put("plain-searching", PlayScene(link = Link.SEARCHING, plain = true))
             for (problem in Problem.entries) {

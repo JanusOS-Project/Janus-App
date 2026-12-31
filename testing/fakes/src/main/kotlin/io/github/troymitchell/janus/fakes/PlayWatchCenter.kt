@@ -4,6 +4,7 @@ package io.github.troymitchell.janus.fakes
 import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.Battery
+import io.github.troymitchell.janus.model.BrowserLoan
 import io.github.troymitchell.janus.model.Charge
 import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.FoundWatch
@@ -45,7 +46,7 @@ class PlayWatchCenter private constructor(
     private val now: Instant,
     zone: ZoneId,
     private val history: ActivityHistory,
-) : WatchCenter, ActivityHistory by history {
+) : WatchCenter, BrowserLoan, ActivityHistory by history {
 
     constructor(scene: PlayScene = PlayScene(), now: Instant = NOW, zone: ZoneId = ZONE) :
         this(scene, now, zone, FixedHistory(bucketsOf(scene, now, zone)))
@@ -95,6 +96,7 @@ class PlayWatchCenter private constructor(
         PlayScene.Link.CONNECTING -> LinkState.Connecting
         PlayScene.Link.CONNECTED -> connected.link
         PlayScene.Link.LENT -> LinkState.Lent
+        PlayScene.Link.WITH_BROWSER -> LinkState.WithBrowser
         PlayScene.Link.BLOCKED -> LinkState.Blocked(scene.problem)
         PlayScene.Link.OFF, null -> LinkState.Off
     }
@@ -154,6 +156,18 @@ class PlayWatchCenter private constructor(
         } else {
             it?.copy(link = LinkState.Off, locating = false)
         }
+    }
+
+    override fun lend() = watch.update {
+        when (it?.link) {
+            null, LinkState.Off, LinkState.Lent -> it
+            else -> it.copy(link = LinkState.WithBrowser, locating = false)
+        }
+    }
+
+    /** At once, where a real watch is looked for first. */
+    override fun takeBack() {
+        if (watch.value?.link == LinkState.WithBrowser) keepConnected(true)
     }
 
     override suspend fun sync(): Outcome = whenConnected {

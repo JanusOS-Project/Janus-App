@@ -31,6 +31,7 @@ internal fun demo(intent: Intent): Graph? {
         override val settings = InMemoryAppSettings(developer = step != null)
         override val firmware = PlayFirmware(step = step)
         override val updates = PlayUpdates(updates ?: PlayUpdates.NOT_LOOKED)
+        override val browser = play
         override val musicAllowed = MutableStateFlow(true)
     }
 }

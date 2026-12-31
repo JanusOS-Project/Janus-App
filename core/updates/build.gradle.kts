@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(projects.core.model)
+    testImplementation(projects.core.watch)
     testImplementation(projects.testing.fakes)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

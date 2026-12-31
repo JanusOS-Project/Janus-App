@@ -7,6 +7,7 @@ together and what each reason means.
 | File | Owns |
 | --- | --- |
 | `LiveUpdates.kt` | `Updates`: when to look, what is kept, what is still to be told and to be seen |
+| `LiveBrowserLoan.kt` | `BrowserLoan`: the watch for a browser on this phone, and when it comes back |
 | `Standings.kt` | How one program stands, and the page for it |
 | `ReleaseList.kt` | `firmware/index.json` in format 2 |
 | `Version.kt` | Which of two versions is the older one |
@@ -26,6 +27,9 @@ together and what each reason means.
 - `told` is for a notification and `seen` for the page. What was seen is told too, and never the other way round.
 - Nothing polls and nothing wakes the phone. There is no timer here, and there shall be none.
 - The address of a page comes from here. The list may only choose among the releases of this app, as the user opens it.
+- The watch goes to a browser through `WatchLoan` and never through `keepConnected`, which is the user's own setting.
+  Each way out of it has a test in `LiveBrowserLoanTest`, with the real owner of the connection: a new one needs one
+  too.
 - The log says what came of a look, and nothing of the watch.
 
 ## Verification

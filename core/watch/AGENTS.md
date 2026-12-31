@@ -19,6 +19,8 @@ and [the sync](../../docs/architecture.md#the-sync).
 - Whoever needs the watch's connection for something else borrows it: `WatchLoan`. The loan is work of `own()` like
   any other. A wish of the user recalls it, and waits for its end before it is done, as there may be a watch to bring
   back.
+- A loan for no watch, null, is one for a browser on this phone. The watch is asked for no key then: having given one it
+  lets nobody else in for a while.
 - After a loan a watch may run a program that knows no phone. Its refusal of the key is then no last word: it is asked
   again in silence every few minutes and when the user looks, until it is connected.
 - `LiveWatchCenter` and `Attendance` know no protocol. What is special to ours belongs
