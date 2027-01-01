@@ -40,6 +40,36 @@ class ReleaseListTest {
         assertEquals(Release("0.0.2", LocalDate.of(2026, 12, 29), null), list.app)
         assertEquals("$APP_PAGE/tag/v0.0.2", list.appPage)
         assertNull(list.modelOf("HK10 Pro Max"))
+        assertNull(list.modelOf("HK10 ULTRA3"))
+    }
+
+    /** As the page's tools make it: `watches` has those that anything is released for, each release those it is for. */
+    @Test
+    fun `a watch that comes later has its own releases, and the others keep theirs`() {
+        val (plus, ultra) = "hk10promaxplus" to "hk10ultra3"
+        val watches = mapOf(plus to "HK10 Pro Max+", ultra to "HK10 ULTRA3")
+        val older = listOf(entry("0.0.2", model = plus), entry("0.0.1", model = plus))
+        val both = read(
+            list(
+                jbm = listOf(entry("0.0.4", model = plus), entry("0.0.3", models = listOf(plus, ultra))) + older,
+                janusos = listOf(entry("0.0.3", models = listOf(plus, ultra))) + older,
+                watches = watches,
+            ),
+        )
+        assertEquals(listOf(plus, ultra), watches.values.map(both::modelOf))
+        assertEquals("0.0.4", both.newest(Program.BOOT_MANAGER, plus)?.version)
+        assertEquals("one for the others is none for it", "0.0.3", both.newest(Program.BOOT_MANAGER, ultra)?.version)
+        assertEquals(listOf("0.0.3", "0.0.3"), listOf(plus, ultra).map { both.newest(Program.JANUS_OS, it)?.version })
+        // Its boot manager comes first, and JanusOS after it
+        val first = read(
+            list(
+                jbm = listOf(entry("0.0.3", models = listOf(plus, ultra))),
+                janusos = older,
+                watches = watches,
+            ),
+        )
+        assertEquals("0.0.3", first.newest(Program.BOOT_MANAGER, ultra)?.version)
+        assertNull(first.newest(Program.JANUS_OS, ultra))
     }
 
     @Test

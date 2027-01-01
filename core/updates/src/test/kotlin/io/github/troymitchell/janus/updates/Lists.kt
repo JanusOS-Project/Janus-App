@@ -11,11 +11,12 @@ internal fun entry(
     pre: Boolean = false,
     kinds: List<String> = listOf("stock", "jbm", "janus"),
     model: String = MODEL,
+    models: List<String> = listOf(model),
     changes: String = """{"en": ["New in $version"], "zh": ["$version 的新内容"]}""",
 ): String {
     val packages = kinds.joinToString { """"$it": {"file": "$it.zip", "size": 1, "sha256": "00"}""" }
     return """{"version": "$version", "date": "2026-12-20", "pre": $pre, "changes": $changes, "dir": "$version",
-        "models": {"$model": {$packages}}}"""
+        "models": {${models.joinToString { """"$it": {$packages}""" }}}}"""
 }
 
 internal fun app(version: String, page: String = "$APP_PAGE/tag/v$version") =
@@ -27,9 +28,10 @@ internal fun list(
     janusos: List<String> = listOf(entry("0.0.1")),
     app: String? = app("0.0.2"),
     format: String = "2",
+    watches: Map<String, String> = mapOf("other" to "Other Watch", MODEL to WATCH),
 ) = """
     {"format": $format,
-     "watches": {"other": {"name": "Other Watch"}, "$MODEL": {"name": "$WATCH"}},
+     "watches": {${watches.entries.joinToString { (model, name) -> """"$model": {"name": "$name"}""" }}},
      "programs": {"jbm": [${jbm.joinToString()}], "janusos": [${janusos.joinToString()}]}
      ${app?.let { """, "app": $it""" }.orEmpty()}}
 """

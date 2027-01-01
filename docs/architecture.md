@@ -548,7 +548,7 @@ or `0.0.2+debug`, is older than the release of its number.
 | `NO_WATCH` | No watch is known | To pair one |
 | `NOT_SAID` | JanusOS from before 0.0.2 does not say its boot manager | The install page, which asks the watch |
 | `NOT_READABLE` | What the watch or the app says is no version | The install page |
-| `WATCH_NOT_LISTED` | The list has no watch of that name | |
+| `WATCH_NOT_LISTED` | The list has no watch of that name: it names those that something is released for | |
 | `NO_RELEASE` | There is none yet, or none for this watch | |
 
 **What is told and what is seen** are two things. `Updates.untold` has each new version of each program until somebody

@@ -192,6 +192,31 @@ class LiveUpdatesTest {
         assertEquals("the app is on the phone all the same", Standing.Newest, world.of(Program.APP).standing)
     }
 
+    /** The library of this app may know a watch long before there is a release for it. */
+    @Test
+    fun `a watch that the list does not have yet hears of no version, until the list has one for it`() = runTest {
+        val (old, new) = "hk10promaxplus" to "hk10ultra3"
+        val names = mapOf(old to "HK10 Pro Max+", new to "HK10 ULTRA3")
+        val world = World(this, setOf(UpdateGroup.WATCH))
+        fun both() = listOf(Program.BOOT_MANAGER, Program.JANUS_OS).map { world.of(it).standing }
+        world.watch.value = World.watch("0.0.2", "0.0.2", model = "HK10 ULTRA3")
+        val others = listOf(entry("0.0.9", model = old))
+        world.source.put(list(jbm = others, janusos = others, watches = names - new))
+        world.look()
+        assertEquals(List(2) { Standing.NotKnown(Unknown.WATCH_NOT_LISTED) }, both())
+        assertEquals(listOf(null, null), listOf(Program.BOOT_MANAGER, Program.JANUS_OS).map { world.of(it).newest })
+        assertEquals(emptySet<NewVersion>(), world.untold())
+        // Its boot manager is released first
+        val first = listOf(entry("0.0.3", model = new))
+        world.source.put(list(jbm = first, janusos = others, watches = names))
+        world.look()
+        assertEquals(listOf(Standing.Behind, Standing.NotKnown(Unknown.NO_RELEASE)), both())
+        world.source.put(list(jbm = first, janusos = listOf(entry("0.0.2", model = new)), watches = names))
+        world.look()
+        assertEquals(listOf(Standing.Behind, Standing.Newest), both())
+        assertEquals(setOf(NewVersion(Program.BOOT_MANAGER, "0.0.3")), world.untold())
+    }
+
     @Test
     fun `a list without the app, or with pre-releases alone, makes nothing the newest`() = runTest {
         val world = World(this)
