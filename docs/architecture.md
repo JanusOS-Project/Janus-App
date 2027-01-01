@@ -369,6 +369,13 @@ compares each byte.
   installs no JanusOS through a boot manager from before 0.0.1 (`jbm-behind`). That one is updated first, once, on the
   setup web page. The app does not do it, and says so. The RAM is open on any watch, whatever its table and its boot
   manager: none of this comes in the way of what the app does today.
+- **Which boot manager.** There are two, for watches with different screens, and the library installs none on a watch that
+  it is not for. One that is there all the same stays dark, does not know the watch and installs nothing (`jbm-foreign`).
+  The setup web page puts the watch's own firmware back then, and brings the right one. The app does not do it, and has
+  the words for it. A program for the RAM goes through either.
+- **Which watches have a release** is a thing the library can be told (`released` in its rules). It decides whether a
+  watch may get a boot manager that is not made for it. The app installs none and so does not tell, and a program for the
+  RAM never waits for [the list](#updates).
 
 ### One owner of the radio
 

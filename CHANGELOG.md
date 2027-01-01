@@ -16,6 +16,7 @@ breaks a line where this file does: each point is one line.
 - When you open the app, it looks for your watch at once, also if some attempts before have failed.
 - The setup helper is called the boot manager now, as on the watch. It is the same small program: it starts JanusOS, and also installs, updates and repairs it.
 - About this watch shows facts only. What is newer is on Watch updates.
+- Developer options: a program that is made for the HK10 ULTRA3 is shown with the name of that watch, and is not loaded into another model.
 
 ## 0.0.3
 

@@ -28,13 +28,16 @@ export const REASONS = [
   'manifest-bad', 'download-failed', 'package-altered',
   // The watch is not the one picked
   'named-other', 'named-unknown', 'model-other', 'model-unknown',
+  // It may well be, but the JBM on it is one for other watches: its own firmware has to go back first
+  'jbm-foreign',
   // An action cannot be done now (rules.js)
   'not-connected', 'busy', 'no-such-action', 'not-stock', 'not-jbm', 'not-janus', 'jbm-starting', 'not-at-menu', 'at-menu',
   'checking', 'failed-trials', 'not-installed', 'not-taken-over', 'flash-unknown', 'flash-unreadable', 'jbm-too-old',
   'no-package', 'package-kind', 'package-model', 'needs-sys', 'other-watch', 'taken-over', 'no-ram-load',
-  // The watch's partition table is none there can be; its JBM is from before the session, and has to be updated first;
-  // it was, and is the one from before all the same
-  'table-unknown', 'jbm-behind', 'jbm-stayed',
+  // The watch's partition table is none there can be; its JBM is from before the session, or older than JanusOS needs,
+  // and has to be updated first; it was, and is the one from before all the same; the one to take its place is not
+  // newer; or nobody can say whether it is
+  'table-unknown', 'jbm-behind', 'jbm-stayed', 'jbm-newest', 'jbm-unknown',
   // What must be known before a write is not
   'model-missing', 'package-model-missing', 'package-unchecked', 'package-not-linked', 'not-agreed',
   'charger', 'battery-unknown', 'battery-low',

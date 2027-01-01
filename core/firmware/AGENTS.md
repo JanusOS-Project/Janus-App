@@ -21,6 +21,8 @@ does not have.
 - What a script does comes to it as one event after the other, and all of it, in Kotlin too, runs on the thread of the
   engine. The last event is `end`. A task that ends without it hangs, as the engine waits for the open call.
 - One engine for one task, with a limit to its memory and its stack. The file comes from the user and may be anything.
+- The library is told neither which watch the user has nor which ones have a release. Both are for what is installed, and
+  a program for the RAM must not wait for a list from the network.
 - Once all of it is sent an address means nothing, as what comes up has a new one: by its name alone it is a guess, and
   the key that passes over the restart is the proof. Without the proof the end is `Silent`.
 - What is said at the end about the watch has to be true. `WatchAfter.UNKNOWN` is an answer, a guess is none.
@@ -32,5 +34,5 @@ does not have.
 
 `./gradlew :core:firmware:test` runs in virtual time. `RecordingsTest` plays all recordings of the library, also the
 whole way of a program with the app's own cryptography, and compares each byte, `RunnerTest` is a watch in memory with what can go wrong on the way, and loses the connection
-at every frame, `PairedTest` has the companion's connection beside it. The tests use the engine for a computer. On a
+at every frame, `WatchesTest` asks the library about each kind of watch, `PairedTest` has the companion's connection beside it. The tests use the engine for a computer. On a
 device the same version of it runs [end to end](../../docs/testing.md#end-to-end).

@@ -37,7 +37,11 @@ export async function describe() {
 
 /*
  * The file on its way into the watch's RAM, until the host's last event. That it is made for this watch the user has
- * said before (agreed): the library may know neither, and asks nobody
+ * said before (agreed): the library may know neither, and asks nobody.
+ *
+ * It is not told which watches there are releases for (released in webota/lib/rules.js). That decides only whether a
+ * boot manager may be installed on a watch that could have one of its own, and nothing is installed here. So a program
+ * goes into the RAM of any watch, whether the app has ever seen the list or not
  */
 export function load() {
   const kept = phone.key();

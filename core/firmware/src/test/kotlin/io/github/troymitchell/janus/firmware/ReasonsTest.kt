@@ -23,11 +23,12 @@ class ReasonsTest {
         assertEquals("new in the library: give them a place in problem()", emptyList<String>(), nowhere)
     }
 
-    /** Of the reasons that only an install has, the user can do something about this one. */
+    /** Of the reasons that only an install has, the user can do something about these. */
     @Test
-    fun `a boot manager that is too old for JanusOS has words of its own`() {
+    fun `a boot manager that is too old for JanusOS, or for other watches, has words of its own`() {
         assertEquals(FirmwareProblem.OLD_BOOT_MANAGER, problem("jbm-behind"))
-        for (reason in listOf("table-unknown", "jbm-stayed")) {
+        assertEquals(FirmwareProblem.OTHER_BOOT_MANAGER, problem("jbm-foreign"))
+        for (reason in listOf("table-unknown", "jbm-stayed", "jbm-newest", "jbm-unknown")) {
             assertEquals(reason, FirmwareProblem.FAILED, problem(reason))
         }
     }

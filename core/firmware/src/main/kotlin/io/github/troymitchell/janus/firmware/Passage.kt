@@ -243,8 +243,10 @@ internal fun problem(reason: String): FirmwareProblem? = when (reason) {
 
     "no-ram-load" -> FirmwareProblem.NOT_OFFERED
 
-    // Of a JanusOS to be installed, which the app does not ask for yet. It has words because the user can help it
+    // Of what is to be installed, which the app does not ask for yet. They have words because the user can help it
     "jbm-behind" -> FirmwareProblem.OLD_BOOT_MANAGER
+
+    "jbm-foreign" -> FirmwareProblem.OTHER_BOOT_MANAGER
 
     "package-refused", "start-refused", "image-refused", "image-bad", "packet-refused", "end-refused",
     "package-not-taken",
@@ -269,7 +271,7 @@ internal fun problem(reason: String): FirmwareProblem? = when (reason) {
     "not-agreed", "charger", "battery-unknown", "battery-low", "original-bad", "tables-bad", "tables-broken",
     "backup-refused", "page-bad", "read-failed", "pages-missing", "file-not-written", "not-a-backup", "manifest-bad",
     "download-failed", "package-altered", "named-other", "named-unknown", "model-other", "model-unknown",
-    "connect-taken", "pick-again", "jbm-stayed",
+    "connect-taken", "pick-again", "jbm-stayed", "jbm-newest", "jbm-unknown",
     -> FirmwareProblem.FAILED
 
     else -> null

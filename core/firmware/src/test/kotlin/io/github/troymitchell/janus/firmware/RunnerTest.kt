@@ -104,6 +104,7 @@ class RunnerTest {
         assertEquals(null, boot.model)
         // By the library's names. A model it has none for is shown as the package has it
         assertEquals("HK10 Pro Max", file(MadeProgram.forRam(model = "hk10promax")).model)
+        assertEquals("HK10 ULTRA3", file(MadeProgram.forRam(model = "hk10ultra3")).model)
         assertEquals("newwatch2", file(MadeProgram.forRam(model = "newwatch2")).model)
         val unknown = file(MadeProgram.forRam(MadeProgram.bytes("Something else")))
         assertEquals(null, unknown.program)
@@ -207,6 +208,41 @@ class RunnerTest {
         assertFalse("${watch.log}", watch.log.any { "restarts" in it })
         start(WatchProgram.JANUS_OS, MadeProgram.forRam(model = "hk10promax"))
         assertEquals(FirmwareEnd.Runs(WatchProgram.JANUS_OS, "0.0.9", sent = true), end())
+    }
+
+    /** Each says which watch it is, in its own boot manager as in JanusOS. */
+    @Test
+    fun `an ULTRA3 takes what is made for it, and neither it nor another what is made for the other kind`() {
+        val kinds = listOf(
+            "hk10ultra3" to "hk10promaxplus",
+            "hk10promaxplus" to "hk10ultra3",
+            "hk10promax" to "hk10ultra3",
+        )
+        for ((model, other) in kinds) {
+            for (from in WatchProgram.entries) {
+                world(watch = whole) {
+                    watch.script.model = model
+                    start(from, MadeProgram.forRam(model = other))
+                    failed(FirmwareProblem.OTHER_MODEL, WatchAfter.AS_BEFORE)
+                    assertEquals("for $other, on $model in $from", null, watch.received)
+                    assertFalse("${watch.log}", watch.log.any { "restarts" in it })
+                    start(from, MadeProgram.forRam(model = model))
+                    assertEquals(FirmwareEnd.Runs(WatchProgram.JANUS_OS, "0.0.9", sent = true), end())
+                }
+            }
+        }
+    }
+
+    /**
+     * It is dark there and installs nothing, and until there is a release for the watch it is all its owner can have.
+     * Nobody has looked for releases here, and the program does not wait for that.
+     */
+    @Test
+    fun `through a boot manager for other watches an ULTRA3 takes a program into its RAM`() = world(watch = empty) {
+        watch.script.ownName = "HK10 ULTRA3"
+        start(WatchProgram.BOOT_MANAGER, MadeProgram.forRam(model = "hk10ultra3"))
+        assertEquals(FirmwareEnd.Runs(WatchProgram.JANUS_OS, "0.0.9", sent = true), end())
+        assertArrayEquals(MadeProgram.bytes(), watch.received)
     }
 
     @Test

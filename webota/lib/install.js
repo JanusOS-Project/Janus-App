@@ -108,6 +108,16 @@ export class Installer {
     this.changed();
   }
 
+  /*
+   * The watches that the list has something for, by their keys, once whoever picks the packages has read it. As long as
+   * it is not said, no JBM goes to one that may have its own there (watches.js goesByOther)
+   */
+  released(keys) {
+    this.f.released = keys;
+    this.facts();
+    this.changed();
+  }
+
   facts() {
     const f = this.f, watch = f.watch === OTHER.key ? OTHER : watchByKey(f.watch);
     f.bad = watch ? checkWatch(watch, f) : [];
@@ -132,7 +142,7 @@ export class Installer {
     const { f, asksOnly } = this;
     this.link = l;
     l.onDisconnect = () => this.gone(l);
-    for (const k of ['program', 'version', 'model', 'nandId', 'ftab', 'nand', 'view', 'info', 'vendor', 'parts', 'ramLoad', 'trust', 'moves']) delete f[k];
+    for (const k of ['program', 'version', 'model', 'nandId', 'ftab', 'nand', 'view', 'info', 'vendor', 'parts', 'ramLoad', 'trust', 'moves', 'jbm']) delete f[k];
     f.name = l.name;
     f.conn = 'on';
     f.again = null;
@@ -158,7 +168,7 @@ export class Installer {
       f.program = /JanusOS/.test(f.name) ? 'janus' : 'jbm';
     } else {
       this.expect = null;
-      Object.assign(f, { model: d.model, version: d.version, nandId: d.nandId, info: d.info, program: d.janus ? 'janus' : 'jbm', vendor: d.vendor, parts: d.parts, ramLoad: d.ramLoad, moves: d.moves });
+      Object.assign(f, { model: d.model, version: d.version, nandId: d.nandId, info: d.info, program: d.janus ? 'janus' : 'jbm', vendor: d.vendor, parts: d.parts, ramLoad: d.ramLoad, moves: d.moves, jbm: d.jbm });
       // Plain only with a program that has no session: one that has it takes nothing so
       f.trust = l.sealed ? 'sealed' : d.gate ? undefined : 'plain';
       if (d.ftab.length) f.ftab = d.ftab;
@@ -682,12 +692,14 @@ export class Installer {
 
   /*
    * JBM's own update, from its menu: once it is up, the new JBM starts JanusOS by
-   * itself if one is installed. Refused as it opens on a watch off its charger or below 50%
+   * itself if one is installed, which is where to look for the watch if they are two devices. Refused as it opens on a
+   * watch off its charger or below 50%
    */
   _selfUpdate({ file }) {
     return this.task('self-update', async () => {
+      const { moves, view } = this.f;
       this.p.watch = true;
-      this.restarts('jbm', 'jbm-starts');
+      this.restarts(moves && view.canBoot ? 'janus' : 'jbm', 'jbm-starts');
       try {
         await this.send(file.pkg);
       } catch (e) {

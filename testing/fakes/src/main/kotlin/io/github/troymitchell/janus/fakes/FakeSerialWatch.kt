@@ -51,6 +51,12 @@ class FakeSerialWatch(
         /** What it says it is. By itself a new one, that nobody knows yet. */
         var model = "unknown"
 
+        /**
+         * The name that the watch's own firmware has for it, as the boot manager has read it there. With one that is
+         * known and [model] unknown the boot manager is one for other watches. Null: it has read none.
+         */
+        var ownName: String? = null
+
         /** The table that its boot loader goes by, as [tableOf] makes one. Empty: it has none to say. */
         var table = ByteArray(0)
 
@@ -344,6 +350,7 @@ class FakeSerialWatch(
                 it[69] = if (program == WatchProgram.JANUS_OS) 1 else 0
                 le(2, script.table.size.toLong()).copyInto(it, 70)
                 script.table.copyInto(it, 72)
+                if (program == WatchProgram.BOOT_MANAGER) script.ownName?.let { name -> ascii(name).copyInto(it, 397) }
                 val takes = if (program == WatchProgram.BOOT_MANAGER && script.takesPrograms) 1 else 0
                 it[348] = (takes or 4 or if (place(WatchProgram.JANUS_OS) == bootId) 0 else 8).toByte()
             }

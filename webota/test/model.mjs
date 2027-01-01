@@ -27,6 +27,9 @@ export const PRO_MAX_LAYOUT = [
   { name: 'slot B', base: 0x660000, size: 0x389000, ftab: 8 },
 ];
 
+// An ULTRA3's: its slots are shorter, and so the second one begins sooner
+export const ULTRA3_LAYOUT = PRO_MAX_LAYOUT.map((p) => ({ ...p, ...{ 4: { size: 0x360000 }, 8: { base: 0x620000, size: 0x360000 } }[p.ftab] }));
+
 export const NAND = {
   pageSize: 2048, spareSize: 64, pagesPerBlock: 4, blocks: 3,
   id: Uint8Array.of(0xef, 0xaa, 0x21),
@@ -55,12 +58,13 @@ export const DEVICE = {
 // DEVICE_INFO_RSP as dfu/info.c sends it, version 6: the chip's geometry past the ftab,
 // then the flags, the whole version, and what JBM read of the watch's own firmware, its
 // name, number and version and its partitions (vendor: { name, typeId, version, parts }), none
-// in tests/dfu's
-export function deviceInfoMessage(ready = true, janus = false, vendor = null) {
-  const b = new Uint8Array(962);
+// in tests/dfu's. With boot, a string, version 7: past them the version of the JBM beside JanusOS, '' for not known
+export function deviceInfoMessage(ready = true, janus = false, vendor = null, boot = null) {
+  const b = new Uint8Array(boot === null ? 962 : 1010);
   const text = (at, t) => { for (let i = 0; i < t.length; i++) b[at + i] = t.charCodeAt(i); };
-  put16(b, 0, ready ? ERR.NONE : ERR.NOT_READY); put16(b, 2, 6);
+  put16(b, 0, ready ? ERR.NONE : ERR.NOT_READY); put16(b, 2, boot === null ? 6 : 7);
   if (ready) {
+    text(962, boot ?? '');
     text(4, DEVICE.model);
     text(28, DEVICE.version.slice(0, 31));
     text(349, DEVICE.version);

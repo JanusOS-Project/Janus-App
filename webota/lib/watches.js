@@ -8,8 +8,12 @@
  * of the model, "unknown" for any watch it does not know. Offsets are from the NAND's start, as its
  * boot table, the ftab, has them less 0x62000000.
  *
- * The Pro Max and the Pro Max+ are the ones known. To any other goes JBM at most, for a backup, with
+ * The Pro Max, the Pro Max+ and the ULTRA3 are the ones known. To any other goes JBM at most, for a backup, with
  * the watch's own firmware put back after it: the user picks OTHER for that.
+ *
+ * There are two JBMs, for two screens: one is the Pro Max's and the Pro Max+'s, the other the ULTRA3's alone. On an
+ * ULTRA3 the first one is dark, does not know the watch and installs nothing. Which is whose is jbm below, and rules.js
+ * lets none go to a watch it is not for.
  */
 import { DfuError, Endpoint, ERR, MSG, u16, u32 } from './protocol.js';
 
@@ -28,20 +32,29 @@ export const WATCHES = [
   {
     key: 'hk10promax',
     name: 'HK10 Pro Max',
+    jbm: 'promax',
     // The watch's own firmware's name, with its space at the end
     ble: ['HK10 PRO MAX '],
   },
   {
     key: 'hk10promaxplus',
     name: 'HK10 Pro Max+',
+    jbm: 'promax',
     // The watch's own firmware's name, with its space at the end where it pads one
     ble: ['HK10 PRO MAX+'],
+  },
+  {
+    key: 'hk10ultra3',
+    name: 'HK10 ULTRA3',
+    jbm: 'ultra3',
+    ble: ['HK10 ULTRA3'],
   },
 ];
 
 // A watch the page does not know, as somebody has picked it. None of WATCHES, so that nobody who goes
-// over those has an install for it; what may be done to it is in rules.js
-export const OTHER = { key: 'other', ble: [] };
+// over those has an install for it; what may be done to it is in rules.js. Its JBM is the Pro Max's, as it was before
+// there was a second one
+export const OTHER = { key: 'other', jbm: 'promax', ble: [] };
 
 export function watchByKey(key) {
   return WATCHES.find((w) => w.key === key) || null;
@@ -53,6 +66,14 @@ export function watchByName(name) {
   const bare = name.trimEnd();
   return WATCHES.find((w) => w.ble.some((n) => n.trimEnd() === bare)) || null;
 }
+
+/*
+ * Whether one of WATCHES may go by OTHER: true, false, or null while nobody can say. A watch is known here before there
+ * is a release for it, and until then OTHER is all there is for it: a backup, and programs in its RAM. So one with a JBM
+ * of its own goes by that as long as the list (manifest.js) has nothing for it, and no longer. released: the keys of
+ * those it has something for, undefined while it was not read. One that has OTHER's JBM never does
+ */
+export const goesByOther = (watch, released) => (watch.jbm === OTHER.jbm ? false : released ? !released.includes(watch.key) : null);
 
 // Whether a Bluetooth name is that of a watch's own firmware, whichever watch it is: any but JBM's and
 // JanusOS's, "Janus Boot Manager" and "JanusOS". No name tells nothing
@@ -80,16 +101,20 @@ export function parseFtab(b) {
  * Each of the facts may be missing: that nothing speaks against a watch is not yet that it is the
  * one picked (rules.js).
  *
- * @param watch  one of WATCHES; or OTHER, against which only one of WATCHES speaks
- * @param facts  name: its Bluetooth name, checked only if its own firmware's; model: JBM's take,
- *               from askDevice()
+ * A JBM that is for other watches does not say so, it calls the model unknown. But it has read the name of the watch's
+ * own firmware (vendor): where that is one with a JBM of its own, it is not this one that runs (jbm-foreign). The
+ * right one calls a watch unknown as well if it cannot write its flash, so whoever has just sent it knows better.
+ *
+ * @param watch  one of WATCHES; or OTHER, against which only one of WATCHES speaks that does not go by it (goesByOther)
+ * @param facts  name: its Bluetooth name, checked only if its own firmware's; model: JBM's take, and vendor: what it
+ *               read of the watch's own firmware, from askDevice(); released, as goesByOther() has it
  */
 export function checkWatch(watch, facts) {
-  const bad = [];
+  const bad = [], fits = (is) => is === watch || (is && watch === OTHER && goesByOther(is, facts.released) !== false);
 
   if (facts.name !== undefined && facts.name !== null) {
     const other = watchByName(facts.name);
-    if (other === watch) {
+    if (fits(other)) {
       // as it should be
     } else if (other) {
       bad.push({ reason: 'named-other', called: facts.name, model: other.key });
@@ -99,8 +124,12 @@ export function checkWatch(watch, facts) {
     }
   }
   if (facts.model) {
-    const other = watchByKey(facts.model);
-    if (facts.model === watch.key) {
+    const says = watchByKey(facts.model), read = says ? null : watchByName(facts.vendor?.name ?? '');
+    // A watch whose own JBM this is not
+    const on = read && read.jbm !== OTHER.jbm ? read : null, other = says ?? on;
+    if (on && on === watch) {
+      bad.push({ reason: 'jbm-foreign', called: facts.vendor.name });
+    } else if (fits(other)) {
       // as it should be
     } else if (other) {
       bad.push({ reason: 'model-other', model: other.key });
@@ -143,14 +172,15 @@ const text = (b) => String.fromCharCode(...b.subarray(0, b.indexOf(0) < 0 ? b.le
 
 /*
  * Ask JBM or JanusOS what the watch is, telling it the model picked (key, '' for
- * none): { model, version, nandId, ftab, janus, info, nand, ramLoad, gate, moves, vendor, parts }, ftab the table
+ * none): { model, version, nandId, ftab, janus, info, nand, ramLoad, gate, moves, vendor, parts, jbm }, ftab the table
  * the boot loader goes by, empty if the program has none to say, janus true if JanusOS
  * answered, info the message's version, 2 from a program that takes /sys in pages
  * (dfu/info.c), nand the chip's { pageSize, spareSize, pagesPerBlock, blocks } as its
  * driver reads them, null from JanusOS, a JBM without the chip, or one older than
  * version 4; vendor what JBM read of the watch's own firmware, { name, typeId, version },
  * null if nothing or older than version 6, and parts its partition table, [{ name, base, size
- * }], empty if not read. Or null if it does not say (not ready after tries asks, or no answer:
+ * }], empty if not read; jbm the version of the JBM beside the JanusOS that answers, alone ("0.0.2"), null if it
+ * is not known to it or it is older than version 7. Or null if it does not say (not ready after tries asks, or no answer:
  * the watch's own firmware, or a JBM older than the message).
  */
 export async function askDevice(link, key, opts = {}) {
@@ -180,6 +210,8 @@ export async function askDevice(link, key, opts = {}) {
       const vendor = v6 && b[397] ? {
         name: text(b.subarray(397, 429)), typeId: u32(b, 429), version: text(b.subarray(433, 449)),
       } : null;
+      // From version 7 the JBM beside JanusOS. Of itself JBM leaves it empty
+      const jbm = info >= 7 && b.length >= 1010 ? text(b.subarray(962, 1010)) || null : null;
       const parts = [];
       for (let i = 0; v6 && i < Math.min(b[449], 16); i++) {
         const at = 450 + 32 * i;
@@ -191,7 +223,7 @@ export async function askDevice(link, key, opts = {}) {
         // The program answering: JBM, or JanusOS (dfu/info.c)
         janus: b[69] === 1, nand, ramLoad: !!(flags & 1), resources: !!(flags & 2),
         // It takes nothing without the session (session.js); JBM and JanusOS are two Bluetooth devices
-        gate: !!(flags & 4), moves: !!(flags & 8), vendor, parts,
+        gate: !!(flags & 4), moves: !!(flags & 8), vendor, parts, jbm,
       };
     }
     await new Promise((res) => link.clock.setTimeout(res, opts.pollMs ?? 500));

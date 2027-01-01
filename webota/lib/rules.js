@@ -10,9 +10,13 @@
  *   conn       'off', 'connecting', 'on'
  *   program    what answers the link: 'stock', 'jbm', 'janus'
  *   watch      the key of the watch picked (watches.js), OTHER's for one the page does not know
+ *   version    the version the program says, its name before it ("JanusOS 0.0.2")
+ *   jbm        the version of the JBM beside JanusOS, alone, null where JanusOS does not say it (watches.js askDevice)
  *   name       the watch's Bluetooth name
  *   model      the watch the program takes it for, from DEVICE_INFO
  *   bad        what of the watch is not the model picked, for sure (watches.js checkWatch)
+ *   vendor     what JBM read of the watch's own firmware, its name with it (watches.js askDevice)
+ *   released   the keys of the watches that the list has something for (watches.js goesByOther)
  *   trust      'sealed', by the session (session.js); 'plain' with a program from before it
  *   takenOver  the table the boot loader goes by runs JBM's slots (watches.js takenOver)
  *   strangeTable  it is none that a watch the program knows can have (watches.js strangeTable)
@@ -33,15 +37,19 @@
  * JanusOS's own page has, which the watch keeps as well. missing() is what must be known for
  * sure before the first byte of a write goes, and closes on everything that is not known.
  *
+ * JBM is not one for all watches: a package of it goes to those it is for (watches.js jbm), by what the package says and
+ * by what the watch says, each on its own, and both by missing() too. On the others its screen is dark.
+ *
  * On a watch the page does not know (OTHER) JBM changes nothing but which of the watch's two programs
  * starts: it backs the flash up, loads a program into RAM, which is gone with the next restart, and puts the
  * watch's own firmware back. Nothing else is ever done to it,
  * whatever it turns out to be and whatever package there is: OTHER_TAKES is all.
  */
+import { compareVersions, numberOf } from './manifest.js';
 import { checkHcpu } from './package.js';
 import { IMG } from './protocol.js';
 import { ANSWER, SCREEN } from './remote.js';
-import { OTHER, ownFirmware, watchByKey, watchByName } from './watches.js';
+import { OTHER, goesByOther, ownFirmware, watchByKey, watchByName } from './watches.js';
 
 // The screens that say what went wrong, and have the watch restarted from them
 export const FAILED = [SCREEN.ERROR, SCREEN.RESTORE_FAILED];
@@ -79,8 +87,8 @@ export function actionWhy(action, f, file) {
     if (f.bad?.length) return f.bad[0];
     if (!file) return { reason: 'no-package' };
     if (!kinds.includes(file.kind)) return { reason: 'package-kind', kind: file.kind };
-    // One and the same JBM is in the package of each watch (jbm/watch/model.c finds out on which it runs)
-    if (file.model && file.model !== f.watch && f.watch !== OTHER.key) return { reason: 'package-model', model: file.model };
+    // To one the page does not know goes the JBM of the Pro Max, which is in the Pro Max+'s package too, and no other
+    if (file.model && (f.watch === OTHER.key ? (watchByKey(file.model)?.jbm ?? OTHER.jbm) !== OTHER.jbm : file.model !== f.watch)) return { reason: 'package-model', model: file.model };
     return null;
   };
   if (f.watch === OTHER.key && !OTHER_TAKES.includes(action)) return { reason: 'other-watch', action };
@@ -167,6 +175,29 @@ export function powerWhy(v) {
  */
 export function behind(f) { return f.program === 'jbm' && f.trust === 'plain' && !!f.takenOver; }
 
+// The version of the watch's JBM alone, by itself or by the JanusOS beside it; null where it is not known
+export function jbmOf(f) {
+  const says = f.program === 'janus' ? f.jbm : f.program === 'jbm' && f.version?.startsWith('Janus Boot Manager ') ? f.version.slice(19) : null;
+  return numberOf(says) && says;
+}
+
+// Whether version a is a newer one than b, or no older than b: neither where one of the two is not known
+const known = (...all) => all.every((v) => numberOf(v));
+export const newer = (a, b) => known(a, b) && compareVersions(a, b) > 0;
+export const atLeast = (a, b) => known(a, b) && compareVersions(a, b) >= 0;
+
+/*
+ * Why the package file must not go to the JBM that answers as its update, or null: only a newer one takes its place.
+ * One from before the session is older than any, whatever its number says. A file of the user's own (file.own) is
+ * theirs to choose
+ */
+function notNewer(f, file) {
+  const is = jbmOf(f);
+  if (file.own || behind(f) || newer(file.version, is)) return null;
+  const they = { version: f.version, offered: file.version };
+  return known(is, file.version) ? { reason: 'jbm-newest', ...they } : { reason: 'jbm-unknown', ...they };
+}
+
 /*
  * What is missing for a write to begin, or null if nothing is. All of it has to be known: that
  * nothing speaks against the write is not enough.
@@ -175,12 +206,15 @@ export function behind(f) { return f.program === 'jbm' && f.trust === 'plain' &&
  *     say what a write goes over, not even that of its own firmware put back;
  *   - the watch says itself which it is, and it is the one picked: by its own firmware's name, or
  *     by what JBM or JanusOS says of it. One picked as unknown has its own firmware, with a name that
- *     is none of the known ones';
+ *     is none of the known ones', or of one that goes by that as long as nothing is released for it, which is to be
+ *     known too (watches.js goesByOther);
  *   - who is at the other end is known, by the session, unless the program has none;
- *   - JBM is no older than the session where it installs JanusOS, as far as it can be updated first (behind());
- *   - the package says which watch it is for, it is this one, or any for an unknown one, its programs are linked for the
- *     watch, and its bytes were checked: against the release's SHA-256, or the user took it from
- *     a file of their own (file.checked, set by who read it);
+ *   - JBM is no older than the session where it installs JanusOS, as far as it can be updated first (behind()), and no
+ *     older than that JanusOS needs (file.needs, a version, by its release or by who asks for a newer one);
+ *   - JBM's own update is newer than the JBM there, unless it is the user's own file (notNewer());
+ *   - the package says which watch it is for, it is this one, or for an unknown one any with the JBM that goes there
+ *     (OTHER.jbm), its programs are linked for the watch, and its bytes were checked: against the release's SHA-256, or
+ *     the user took it from a file of their own (file.checked, set by who read it);
  *   - before the watch's own system is gone for good the user has said that they know (agreed);
  *   - the watch is on its charger with 50% or more. JBM tells both. Its own firmware does not: there
  *     agreed stands for them too, and what is written is only its second slot, which it
@@ -205,13 +239,15 @@ export function missing(action, f, file, agreed) {
   }
   if (!WRITES.includes(action)) return null;
   if (other && action !== 'send-jbm') return { reason: 'other-watch', action };
-  const is = p === 'stock' ? watchByName(f.name ?? '')?.key : f.model;
-  if (other ? p !== 'stock' || !ownFirmware(f.name) || is : !f.watch || is !== f.watch) return { reason: 'model-missing' };
+  const named = watchByName(f.name ?? ''), is = p === 'stock' ? named?.key : f.model;
+  if (other ? p !== 'stock' || !ownFirmware(f.name) || (named && !goesByOther(named, f.released)) : !f.watch || is !== f.watch) return { reason: 'model-missing' };
   if (!trusted) return { reason: 'not-trusted' };
   if (action === 'install' && behind(f)) return { reason: 'jbm-behind', version: f.version };
-  if (other ? !watchByKey(file.model) : file.model !== f.watch) return { reason: 'package-model-missing' };
+  if (action === 'install' && file.needs && !atLeast(jbmOf(f), file.needs)) return { reason: 'jbm-behind', version: f.version, needs: file.needs };
+  if (other ? watchByKey(file.model)?.jbm !== OTHER.jbm : file.model !== f.watch) return { reason: 'package-model-missing' };
   if (!file.checked) return { reason: 'package-unchecked' };
   if (!file.pkg.images.every((i) => i.id !== IMG.HCPU || checkHcpu(i.body).ok)) return { reason: 'package-not-linked' };
+  if (action === 'self-update' && notNewer(f, file)) return notNewer(f, file);
   if (!agreed && (p === 'stock' || (p === 'jbm' && !f.takenOver && !v?.takenOver))) return { reason: 'not-agreed' };
   return p === 'jbm' ? powerWhy(v) : null;
 }
