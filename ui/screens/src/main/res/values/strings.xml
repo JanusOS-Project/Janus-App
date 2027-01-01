@@ -369,6 +369,8 @@
     <string name="firmware_not_offered">The boot manager on this watch cannot load programs.</string>
     <!-- The web page updates the boot manager by itself, and then JanusOS -->
     <string name="firmware_old_helper">The boot manager on this watch is too old, and nothing was written. Update the watch on the setup web page once.</string>
+    <!-- The web page puts the watch's own firmware back first, and then brings the right boot manager -->
+    <string name="firmware_other_helper">The boot manager on this watch is for other watches: use the setup web page to put the original system back first.</string>
     <string name="firmware_not_taken">The watch did not take this program.</string>
     <string name="firmware_not_trusted">That may not have been your watch.</string>
     <!-- How the watch is after it did not work -->

@@ -361,7 +361,8 @@ class DeveloperTest {
                 step(FirmwareStep.Ended(FirmwareEnd.Failed(problem, "its-name ($after)", after)))
                 see("Try again")
                 see("Done")
-                if (problem != FirmwareProblem.STOPPED) see("its-name ($after)")
+                val plain = problem == FirmwareProblem.STOPPED || problem == FirmwareProblem.OTHER_BOOT_MANAGER
+                if (plain) none("its-name ($after)") else see("its-name ($after)")
                 val words = rule.onAllNodes(hasText(".", substring = true)).fetchSemanticsNodes()
                     .map { it.config[SemanticsProperties.Text] }
                 said += "${problem == FirmwareProblem.STOPPED} $words"

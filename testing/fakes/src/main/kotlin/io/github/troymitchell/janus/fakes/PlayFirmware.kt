@@ -87,6 +87,9 @@ class PlayFirmware(
             "old-helper" to FirmwareStep.Ended(
                 FirmwareEnd.Failed(FirmwareProblem.OLD_BOOT_MANAGER, "jbm-behind", WatchAfter.JANUS_OS_AGAIN),
             ),
+            "other-helper" to FirmwareStep.Ended(
+                FirmwareEnd.Failed(FirmwareProblem.OTHER_BOOT_MANAGER, "jbm-foreign", WatchAfter.AS_BEFORE),
+            ),
             "old-key" to FirmwareStep.Ended(
                 FirmwareEnd.Failed(FirmwareProblem.OLD_KEY, "disconnected, status 5", WatchAfter.AS_BEFORE),
             ),

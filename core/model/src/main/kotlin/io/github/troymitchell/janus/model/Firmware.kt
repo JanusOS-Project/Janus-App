@@ -159,6 +159,13 @@ enum class FirmwareProblem {
      */
     OLD_BOOT_MANAGER,
 
+    /**
+     * The boot manager on the watch is one for watches with another screen: it stays dark here, and nothing is installed
+     * through it. The web page puts the watch's own firmware back and then brings the right one. The app does not. A
+     * program for the RAM goes through the wrong one too.
+     */
+    OTHER_BOOT_MANAGER,
+
     /** The watch does not take this program. */
     NOT_TAKEN,
 

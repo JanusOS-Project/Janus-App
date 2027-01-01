@@ -397,10 +397,13 @@ private fun ColumnScope.Over(view: FirmwareView.Over, side: Dp, known: Boolean, 
     if (well && known && runs.program == WatchProgram.JANUS_OS && view.program.leavesFlash != false) {
         Quiet(stringResource(R.string.firmware_runs_known))
     }
-    (end as? FirmwareEnd.Failed)?.takeIf { it.problem != FirmwareProblem.STOPPED }?.detail?.let {
+    (end as? FirmwareEnd.Failed)?.takeIf { it.problem !in PLAIN }?.detail?.let {
         Text(it, Modifier.fillMaxWidth(), Janus.type.tabular, Janus.colors.quiet, TextAlign.Center)
     }
 }
+
+/** Where the words are all there is to say. The library's name for the reason would only puzzle whoever reads it. */
+private val PLAIN = setOf(FirmwareProblem.STOPPED, FirmwareProblem.OTHER_BOOT_MANAGER)
 
 /** JanusOS 0.0.9, as far as it says so. */
 @Composable
@@ -467,6 +470,7 @@ private val FirmwareProblem.text
         FirmwareProblem.OTHER_MODEL -> R.string.firmware_other_model
         FirmwareProblem.NOT_OFFERED -> R.string.firmware_not_offered
         FirmwareProblem.OLD_BOOT_MANAGER -> R.string.firmware_old_helper
+        FirmwareProblem.OTHER_BOOT_MANAGER -> R.string.firmware_other_helper
         FirmwareProblem.NOT_TAKEN -> R.string.firmware_not_taken
         FirmwareProblem.NOT_TRUSTED -> R.string.firmware_not_trusted
     }
