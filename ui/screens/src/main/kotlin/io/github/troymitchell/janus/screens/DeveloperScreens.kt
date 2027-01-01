@@ -448,8 +448,12 @@ private val FirmwareStep.title
 private val FirmwareStep.text
     get() = when (this) {
         FirmwareStep.Connecting, is FirmwareStep.Sending -> R.string.pair_connecting_text
+
         FirmwareStep.Waiting -> R.string.firmware_waiting_text
-        is FirmwareStep.Comparing -> R.string.firmware_compare_text
+
+        is FirmwareStep.Comparing ->
+            if (by == WatchProgram.BOOT_MANAGER) R.string.firmware_compare_boot_text else R.string.firmware_compare_text
+
         FirmwareStep.Restarting, FirmwareStep.Starting, FirmwareStep.Returning, is FirmwareStep.Ended -> null
     }
 

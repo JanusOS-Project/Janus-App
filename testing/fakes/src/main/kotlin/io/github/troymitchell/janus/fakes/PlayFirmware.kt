@@ -64,7 +64,8 @@ class PlayFirmware(
         /** The steps by name, as [PlayScene.named] has the watches. */
         fun named(now: Instant): Map<String, FirmwareStep> = mapOf(
             "connecting" to FirmwareStep.Connecting,
-            "comparing" to FirmwareStep.Comparing("428613", now.plusSeconds(24)),
+            "comparing" to FirmwareStep.Comparing("428613", now.plusSeconds(24), WatchProgram.JANUS_OS),
+            "comparing-boot" to FirmwareStep.Comparing("428613", now.plusSeconds(24), WatchProgram.BOOT_MANAGER),
             "waiting" to FirmwareStep.Waiting,
             "restarting" to FirmwareStep.Restarting,
             "sending" to FirmwareStep.Sending(64),

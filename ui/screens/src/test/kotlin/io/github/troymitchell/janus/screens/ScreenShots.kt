@@ -1116,6 +1116,16 @@ class ScreenShots {
 
     @Test fun firmwareComparingSmall() = firmwareStep(Small, "comparing")
 
+    @Test fun firmwareComparingBootLight() = firmwareStep(Light, "comparing-boot")
+
+    @Test fun firmwareComparingBootDark() = firmwareStep(Dark, "comparing-boot")
+
+    @Test fun firmwareComparingBootChinese() = firmwareStep(Chinese, "comparing-boot")
+
+    @Test fun firmwareComparingBootLarge() = firmwareStep(Large, "comparing-boot")
+
+    @Test fun firmwareComparingBootSmall() = firmwareStep(Small, "comparing-boot")
+
     @Test fun firmwareWaitingLight() = firmwareStep(Light, "waiting")
 
     @Test fun firmwareWaitingChinese() = firmwareStep(Chinese, "waiting")

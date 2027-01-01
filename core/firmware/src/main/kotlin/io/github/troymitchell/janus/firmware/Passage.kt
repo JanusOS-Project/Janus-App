@@ -48,6 +48,9 @@ internal class Passage(
     }
     private val end = CompletableDeferred<FirmwareEnd>()
 
+    /** What answered the last connection. */
+    private var answers = start
+
     /** Until its end, which comes soon once [stop] is complete. */
     suspend fun go(stop: Job): FirmwareEnd = withEngine(thread) { js ->
         coroutineScope {
@@ -98,6 +101,7 @@ internal class Passage(
                 FirmwareStep.Comparing(
                     said.text("digits").orEmpty(),
                     clock.now().plusSeconds(said.number("seconds")?.toLong() ?: 0),
+                    answers,
                 ),
             )
 
@@ -166,6 +170,7 @@ internal class Passage(
                 try {
                     val new = radio.open(found.id)
                     finder.reached(found)
+                    answers = found.program
                     pipe = new
                     wasUp = true
                     // The library knows the programs by these names

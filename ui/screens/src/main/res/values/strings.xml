@@ -334,6 +334,8 @@
     <string name="firmware_no_large">It is larger than the RAM of any watch.</string>
     <!-- What is under way -->
     <string name="firmware_compare_text">Then allow it on the watch.</string>
+    <!-- The boot manager asks, and may not know the screen of this watch -->
+    <string name="firmware_compare_boot_text">Then allow it on the watch. If its screen stays dark, hold the crown and the lower key together for a second.</string>
     <plurals name="firmware_seconds">
         <item quantity="one">%1$s second left</item>
         <item quantity="other">%1$s seconds left</item>

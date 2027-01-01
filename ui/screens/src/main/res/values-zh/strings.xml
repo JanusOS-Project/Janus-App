@@ -276,6 +276,7 @@
     <string name="firmware_no_install">这是安装包，请在安装网页上使用。</string>
     <string name="firmware_no_large">它比任何手表的 RAM 都大。</string>
     <string name="firmware_compare_text">一致的话，在手表上允许。</string>
+    <string name="firmware_compare_boot_text">一致的话，在手表上允许。如果屏幕一直是黑的，就一起按住表冠和下键一秒钟。</string>
     <plurals name="firmware_seconds">
         <item quantity="other">还剩 %1$s 秒</item>
     </plurals>

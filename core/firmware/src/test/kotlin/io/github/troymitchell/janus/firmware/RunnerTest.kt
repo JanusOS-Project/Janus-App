@@ -149,7 +149,9 @@ class RunnerTest {
         start(WatchProgram.BOOT_MANAGER)
         assertEquals(FirmwareEnd.Runs(WatchProgram.JANUS_OS, "0.0.9", sent = true), end())
         assertArrayEquals(MadeProgram.bytes(), watch.received)
-        assertEquals(watch.numbers, steps.filterIsInstance<FirmwareStep.Comparing>().map { it.number })
+        val compared = steps.filterIsInstance<FirmwareStep.Comparing>()
+        assertEquals(watch.numbers, compared.map { it.number })
+        assertEquals(WatchProgram.BOOT_MANAGER, compared.single().by)
         val percents = steps.filterIsInstance<FirmwareStep.Sending>().map { it.percent }
         assertTrue("$percents", percents.size > 5 && percents == percents.sorted())
         assertEquals(FirmwareStep.Starting, steps[steps.lastIndex - 1])
@@ -403,6 +405,9 @@ class RunnerTest {
         // The second number gave a new key, and the next restart takes that as well: nothing proves who answers
         assertEquals(FirmwareEnd.Silent, end())
         assertEquals(2, watch.numbers.size)
+        // First by JanusOS, and then by the boot manager, whose screen may be dark
+        val asked = steps.filterIsInstance<FirmwareStep.Comparing>().map { it.by }
+        assertEquals(listOf(WatchProgram.JANUS_OS, WatchProgram.BOOT_MANAGER), asked)
     }
 
     @Test

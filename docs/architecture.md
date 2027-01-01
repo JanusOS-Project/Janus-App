@@ -422,6 +422,10 @@ companion service, no key and perhaps a model that nobody knows yet, and none of
 | The known one, which gives the app a key | The number that was compared as it was paired. It asks nothing |
 | Any other, or if there is no key to be had | The number on both screens. After a refusal only the user begins again |
 
+**A dark screen.** The boot manager may be on a watch whose screen it does not know, and then nobody can compare the
+number there. It takes the crown and the lower key, held together for a second, for a yes. So the app says that as
+well wherever it is the boot manager that asks, on any watch: the library asks which one it is only after the yes.
+
 After each restart the watch is another device to Android, or may be. JBM is looked for at the address that came with
 the key, else at the watch's own, and after 12 s by its name alone, but never at a place where another watch was before
 the restart. The key is in memory only, for one task, and in no log. So a second load right after a first may find the

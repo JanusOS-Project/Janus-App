@@ -89,8 +89,11 @@ sealed interface FirmwareStep {
     /** The watch is busy with something else, and is waited for. */
     data object Waiting : FirmwareStep
 
-    /** Both show [number], six digits. The user allows it on the watch until [until]. */
-    data class Comparing(val number: String, val until: Instant) : FirmwareStep
+    /**
+     * Both show [number], six digits. The user allows it on the watch until [until]. [by] is the program of the watch
+     * that asks: the screen may be dark to the boot manager, which takes the watch's two keys for a yes as well.
+     */
+    data class Comparing(val number: String, val until: Instant, val by: WatchProgram) : FirmwareStep
 
     /** The watch goes from JanusOS to its boot manager. */
     data object Restarting : FirmwareStep

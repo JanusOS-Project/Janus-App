@@ -175,9 +175,17 @@ class DeveloperTest {
         tap("Load")
         assertEquals(PlayFirmware.KNOWN, firmware.run.value?.target)
 
-        step(FirmwareStep.Comparing("428613", Now.plusSeconds(24).toInstant()))
+        val until = Now.plusSeconds(24).toInstant()
+        step(FirmwareStep.Comparing("428613", until, WatchProgram.JANUS_OS))
         rule.onNodeWithContentDescription("4 2 8 6 1 3").assertExists()
+        see("Then allow it on the watch.")
         see("24 seconds left")
+        // The boot manager may not know this watch's screen
+        step(FirmwareStep.Comparing("428613", until, WatchProgram.BOOT_MANAGER))
+        see(
+            "Then allow it on the watch. " +
+                "If its screen stays dark, hold the crown and the lower key together for a second.",
+        )
         step(FirmwareStep.Restarting)
         see("The watch restarts into its boot manager")
         step(FirmwareStep.Sending(64))
