@@ -41,12 +41,14 @@ export const REASONS = [
   // What must be known before a write is not
   'model-missing', 'package-model-missing', 'package-unchecked', 'package-not-linked', 'not-agreed',
   'charger', 'battery-unknown', 'battery-low',
+  // The watch's own firmware takes nothing on so little charge. It does not say how much there is, nor how much it wants
+  'stock-battery-low',
   // Nor that a program for the RAM was made for this watch, which the user has not said either
   'fit-unknown',
   // What was sent was taken whole, but another version answers; or a program in RAM does not answer at all
   'other-version', 'ram-silent',
   // JBM's own words (watch-words.js)
-  'package-not-taken', 'came-broken', 'menu-asked', 'menu-keys', 'janus-damaged', 'watch-failed', 'watch-said',
+  'package-not-taken', 'came-broken', 'menu-asked', 'menu-keys', 'janus-damaged', 'watch-failed', 'watch-said', 'jbm-in-ram', 'not-powered-off',
   // and why the watch's own firmware was not put back: it is not whole; its boot tables are not as they have
   // to be; they are now half written
   'original-bad', 'tables-bad', 'tables-broken',
