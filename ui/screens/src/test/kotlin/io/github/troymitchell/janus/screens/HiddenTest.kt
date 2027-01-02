@@ -47,8 +47,21 @@ import org.robolectric.annotation.Config
 
 /** What a page would speak of if it told of what only other watches have. */
 private val Others = mapOf(
-    "en" to listOf("music", "plays", "volume", "disturb", "quiet", "vibrat", "remind", "get up", "sitting"),
-    "zh-rCN" to listOf("音乐", "播放", "音量", "勿扰", "安静", "振动", "提醒", "久坐"),
+    "en" to listOf(
+        "music",
+        "plays",
+        "volume",
+        "disturb",
+        "quiet",
+        "vibrat",
+        "remind",
+        "get up",
+        "sitting",
+        "heart",
+        "bpm",
+        "resting",
+    ),
+    "zh-rCN" to listOf("音乐", "播放", "音量", "勿扰", "安静", "振动", "提醒", "久坐", "心率", "次/分"),
 )
 
 /** And if it told that there are others: that this one is older, or that something is not there. */
@@ -96,7 +109,7 @@ class HiddenTest {
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 
-    private fun start(center: PlayCenter, language: String) {
+    private fun start(center: PlayCenter, language: String, history: PlayHistory) {
         RuntimeEnvironment.setQualifiers("+$language")
         rule.setContent {
             val dispatcher = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher
@@ -105,7 +118,7 @@ class HiddenTest {
                 onDispose { dispatcher.removeInput(back) }
             }
             JanusTheme(false, GlassQuality.SOLID, motion = true) {
-                JanusContent(center, PlayHistory(), settings, firmware, updates, center, access) { Now }
+                JanusContent(center, history, settings, firmware, updates, center, access) { Now }
             }
         }
         rule.waitForIdle()
@@ -163,6 +176,10 @@ class HiddenTest {
     /** From Today to all places and all pages below them, and back. */
     private fun walk() {
         read(Route.TODAY)
+        if (open(text(R.string.heart))) {
+            read(Route.HEART)
+            goBack()
+        }
         place(R.string.place_activity)
         read(Route.ACTIVITY)
         place(R.string.place_watch)
@@ -270,7 +287,7 @@ class HiddenTest {
 
     private fun nothingWithAWatch(language: String) {
         val center = PlayCenter(Plain)
-        start(center, language)
+        start(center, language, PlayHistory(firstHeart = null))
         for (watch in states(Plain)) {
             rule.runOnIdle { center.watch.value = watch }
             rule.waitForIdle()
@@ -294,7 +311,7 @@ class HiddenTest {
             goBack()
         }
         val before = setOf(Route.WELCOME, Route.FIND, Route.PAIRING, Route.APP)
-        assertEquals(Route.entries.toSet() - before - Route.MUSIC - Route.FIRMWARE, said.keys)
+        assertEquals(Route.entries.toSet() - before - Route.MUSIC - Route.HEART - Route.FIRMWARE, said.keys)
         assertNothing(language)
     }
 
@@ -306,9 +323,10 @@ class HiddenTest {
 
     /** The same way finds the words where they are, or it would prove nothing. */
     private fun allWithTheOther(language: String) {
-        start(PlayCenter(Connected), language)
+        start(PlayCenter(Connected), language, PlayHistory())
         walk()
         assertTrue(Route.MUSIC in said)
+        assertTrue(Route.HEART in said)
         val all = said.values.flatten()
         for (word in Others.getValue(language)) {
             assertTrue(word, all.any { it.contains(word, ignoreCase = true) })
@@ -355,7 +373,7 @@ class HiddenTest {
         val steps = MutableStateFlow<PairingStep>(PairingStep.Connecting)
         center.found.value = listOf(FoundWatch(WatchId("1"), "Ada's watch", -48, false))
         center.steps = steps
-        start(center, language)
+        start(center, language, PlayHistory(firstHeart = null))
         for (radio in RadioState.entries) {
             rule.runOnIdle { center.radio.value = radio }
             rule.waitForIdle()

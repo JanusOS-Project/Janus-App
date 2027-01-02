@@ -248,7 +248,7 @@ A few things take a share of a token, because they are the same thing in less ro
 | Where | Size |
 | --- | --- |
 | The number of the dial | 74 % of `hero` |
-| The steps of the chosen day on Activity | 68 % of `hero` |
+| The steps of the chosen day on Activity, and its range on Heart rate | 68 % of `hero` |
 | Segments | 15 sp of `action` |
 | The status capsule | 88 % of `action` |
 | The line under the steps on Today | 15 sp of `label` |
@@ -512,7 +512,8 @@ lies on the ring with a shadow.
 
 ### Chart
 
-The plot is 168 dp high, for the hours on Activity 96 and on Today 64. A bar is 24 dp wide at most.
+The plot is 168 dp high, 96 for the hours on a page and for the resting rate, and 64 on Today. A bar is 24 dp wide at
+most.
 
 ![A week with a chosen day, one without steps and two that have not come yet](../ui/glass/src/test/screenshots/figure-chart.png)
 
@@ -529,7 +530,7 @@ The small icons are in `Symbols`, drawn for this app.
 - A grid of 24 × 24, lines of 1.8 with round ends and corners. The three bars of Activity are 2.6, as
   they are nothing but lines. Filled parts are for dots and small signs, never for a whole symbol.
 - One ink, that of the text beside it. Only a symbol that says what a color says has the color: a warning, the
-  tiles on Today.
+  tiles on Today, the heart of its card.
 - They grow with the text beside them, half as much: at 200 % text one and a half times.
 - What points along the way of reading, back and on, is mirrored from right to left. A clock, a watch
   and a sync are not.
@@ -555,6 +556,7 @@ flowchart LR
     Welcome --> App["About this app"]
     Today <--> Activity
     Today <--> Watch
+    Today --> Heart["Heart rate"]
     Watch --> Settings
     Watch --> WatchUpdates["Watch updates"]
     Watch --> About["About this watch"]
@@ -586,9 +588,10 @@ one line that says where to answer. After eight seconds without an answer the li
 where the dialog may be instead: Android can put it among the notifications.
 
 **Today.** The hero is a ring with the steps in it and the goal below. A glass capsule at
-the top says how the watch is: connected, battery. Below the ring what else the watch has:
-heart rate, distance, active energy, a tile for each. Then the day by the hour, small: a tap leads to
-Activity. The main action is to sync. Pulling down does the same, once for
+the top says how the watch is: connected, battery. Below the ring what else the watch counts:
+distance, active energy, a tile for each. Then the day by the hour, small: a tap leads to
+Activity. Then the heart rate, if the watch has one: the latest with its age, the range of the day, and its
+hours, small. A tap leads to its page. The main action is to sync. Pulling down does the same, once for
 each pull: a drop leaves the capsule, and goes back in when the finger lets go. What went wrong
 is told in the capsule for five seconds; what needs the user stays, as a card above the ring
 with the way out.
@@ -597,6 +600,22 @@ with the way out.
 below. The switch between week and month is below the chart, where the thumb is. The
 average and the best day in words. A day or an hour that has not come yet is empty; one
 without steps has a dot.
+
+**Heart rate.** Built as Activity is, so that nobody has to learn it: the range of the chosen day, large, a week or
+a month of days as bars from the lowest to the highest, the switch below the chart, and the hours of the day on the
+same scale. Last the resting rate of the same days. It changes by a few beats only and has a scale of its own. Its
+card is there only if the watch has said one for any of these days.
+
+- The app says what was measured and when, and never whether that is high, low, good or bad: no zones, no colors for
+  them, no advice, no notification. One line at the end of the page says that Janus and the watch are no medical
+  devices. It stands there only: a warning that is everywhere is read nowhere.
+- The latest one says how long ago it was within the last hour, and when it was before that. The watch tells it
+  before it gives the quarter of an hour that it belongs to. Until then the app adds it to its day and its hour, so
+  that it is never outside of the range beside it.
+- It is the watch that measures by itself, or does not. The switch is among its settings, with the daily goal, and is
+  called *Measure heart rate all day*, as the watch has it as *Measure All Day* among its own. What was measured stays
+  on the page when it is off.
+- The unit beside a number is short, *bpm*. TalkBack reads "beats per minute", and each bar as a sentence.
 
 **Watch.** The watch itself, drawn, with its name and battery. The main action is to find
 it. Below are two groups, and their headings say whose the thing is that one changes:
@@ -696,7 +715,8 @@ the RAM have the short name alone. It has no other one. The setup web page calls
 same sentence.
 
 **Privacy.** A row for each promise, closed: where the data is, when the app uses the network, what is kept, what plays,
-how it is deleted. The one about what plays is there only for a watch that takes music.
+how it is deleted. The one about what plays is there only for a watch that takes music. The heart rate is named only if
+the watch has one, or if that of an earlier watch is still on the phone.
 
 **Licences.** What the app is made of, a row each with the name of its licence: Janus and its typeface, then
 the libraries. A row leads to a page that says who made it, for those two with a sentence in the

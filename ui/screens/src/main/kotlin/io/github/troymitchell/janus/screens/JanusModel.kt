@@ -7,6 +7,7 @@ import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.AppSettings
 import io.github.troymitchell.janus.model.BrowserLoan
 import io.github.troymitchell.janus.model.FirmwareRunner
+import io.github.troymitchell.janus.model.HourHeart
 import io.github.troymitchell.janus.model.HourSteps
 import io.github.troymitchell.janus.model.Updates
 import io.github.troymitchell.janus.model.WatchCenter
@@ -40,10 +41,17 @@ internal class JanusModel(
     val watch = WatchModel(center, viewModelScope)
     val firmware = FirmwareModel(settings, runner, viewModelScope) { now().toInstant() }
     val updates = UpdatesModel(updates, browser, settings, viewModelScope)
-    val activity = ActivityModel(history, today, { WeekFields.of(Locale.getDefault()).firstDayOfWeek }, viewModelScope)
+    val activity = ActivityModel(history, today, ::firstDay, viewModelScope)
+    val heart = HeartModel(history, today, ::firstDay, viewModelScope)
 
-    /** The hours of the day the watch shows. */
-    val hours: StateFlow<List<HourSteps>> = center.watch.map { it?.today?.day }.distinctUntilChanged()
-        .flatMapLatest { history.hours(it ?: today.value) }
+    private fun firstDay() = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+
+    /** The day the watch shows. */
+    private val shown = center.watch.map { it?.today?.day }.distinctUntilChanged()
+
+    /** The hours of it. */
+    val hours: StateFlow<List<HourSteps>> = shown.flatMapLatest { history.hours(it ?: today.value) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val heartHours: StateFlow<List<HourHeart>> = shown.flatMapLatest { history.heartHours(it ?: today.value) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 }

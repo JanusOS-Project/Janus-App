@@ -25,7 +25,7 @@ read which versions there are, and only when you ask it to.
 - **Has the watch speak the phone's language**, and follow when that is changed, unless you choose
   another one for it.
 - **Copies the steps**, in quarters of an hour, whenever the two meet, and keeps them for good:
-  today, by the hour, by week and month.
+  today, by the hour, by week and month. The heart rate as well, if the watch measures it.
 - **Shows** the battery, and the distance if the watch measures it.
 - **Changes settings** of the watch: brightness, raise to wake, when the screen turns off, who sets the
   time, 24-hour clock, language, goal, name.

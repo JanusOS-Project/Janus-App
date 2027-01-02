@@ -3,8 +3,10 @@ package io.github.troymitchell.janus.screens
 
 import android.content.Context
 import android.icu.number.NumberFormatter
+import android.icu.number.NumberRangeFormatter
 import android.icu.number.Precision
 import android.icu.text.NumberFormat
+import android.icu.text.RelativeDateTimeFormatter
 import android.icu.util.LocaleData
 import android.icu.util.MeasureUnit
 import android.icu.util.ULocale
@@ -20,10 +22,12 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import java.text.CharacterIterator
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
@@ -36,6 +40,11 @@ private const val NO_BREAK_SPACE = "\u00A0"
 internal class Formats(private val locale: Locale, private val hours24: Boolean, private val zone: ZoneId) {
     private val integer = NumberFormat.getIntegerInstance(locale)
     private val share = NumberFormat.getPercentInstance(locale)
+    private val ranges by lazy {
+        NumberRangeFormatter.withLocale(locale)
+            .identityFallback(NumberRangeFormatter.RangeIdentityFallback.SINGLE_VALUE)
+    }
+    private val relative by lazy { RelativeDateTimeFormatter.getInstance(locale) }
 
     val firstDay: DayOfWeek = WeekFields.of(locale).firstDayOfWeek
 
@@ -124,6 +133,25 @@ internal class Formats(private val locale: Locale, private val hours24: Boolean,
         name: String,
         small: SpanStyle,
     ): AnnotatedString = joined(number(bpm), name, unitFirst = false, small)
+
+    /** From the lowest to the highest, "52–118", and one number if they are the same. */
+    fun range(low: Int, high: Int): String = ranges.formatRange(low, high).toString()
+
+    /** "5 minutes ago" within the last hour, and the moment before that. A watch that is a little ahead says now. */
+    fun ago(at: Instant, now: ZonedDateTime): String {
+        val minutes = Duration.between(at, now.toInstant()).toMinutes()
+        return when (minutes) {
+            0L -> relative.format(RelativeDateTimeFormatter.Direction.PLAIN, RelativeDateTimeFormatter.AbsoluteUnit.NOW)
+
+            in 1L..<60L -> relative.format(
+                minutes.toDouble(),
+                RelativeDateTimeFormatter.Direction.LAST,
+                RelativeDateTimeFormatter.RelativeUnit.MINUTES,
+            )
+
+            else -> moment(at, now.toLocalDate())
+        }
+    }
 
     private fun measure(value: Double, unit: MeasureUnit, digits: Int, small: SpanStyle): AnnotatedString {
         val text = unit(value, unit, digits, NumberFormatter.UnitWidth.SHORT)

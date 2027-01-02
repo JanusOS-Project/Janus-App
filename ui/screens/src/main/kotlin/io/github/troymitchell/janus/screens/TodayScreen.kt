@@ -44,7 +44,8 @@ import io.github.troymitchell.janus.glass.figure.ProgressRing
 import io.github.troymitchell.janus.glass.figure.RollingNumber
 import io.github.troymitchell.janus.glass.theme.Janus
 import io.github.troymitchell.janus.glass.theme.Space
-import io.github.troymitchell.janus.model.HeartRate
+import io.github.troymitchell.janus.model.Ability
+import io.github.troymitchell.janus.model.HourHeart
 import io.github.troymitchell.janus.model.HourSteps
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.Instant
@@ -61,22 +62,32 @@ internal data class TodayView(
     val goal: Int?,
     val meters: Int?,
     val kcal: Int?,
-    val heart: HeartRate?,
+    val heart: HeartToday?,
     val asOf: Instant?,
 ) {
     val share: Float? get() = if (steps == null || goal == null || goal <= 0) null else steps / goal.toFloat()
     val empty: Boolean get() = steps == null && meters == null && kcal == null && heart == null
 }
 
-internal fun todayView(watch: WatchSnapshot, condition: Condition, today: LocalDate): TodayView {
+/** [heartHours] are of the watch's day, as its steps are. */
+internal fun todayView(
+    watch: WatchSnapshot,
+    condition: Condition,
+    today: LocalDate,
+    heartHours: List<HourHeart> = emptyList(),
+): TodayView {
     val day = watch.today
     val fresh = condition.connected && day?.day == today
+    val heart = HeartToday(day?.heart, day?.day ?: today, heartHours).takeIf {
+        // The hours may be those of another watch that this phone had, and even an old one may tell a rate
+        feature(Ability.HEART, watch, condition).present && (it.latest != null || heartHours.any { it.range != null })
+    }
     return TodayView(
         day?.steps,
         day?.stepGoal,
         day?.distanceMeters,
         day?.activeKcal,
-        day?.heart,
+        heart,
         if (fresh || day == null) null else watch.heardAt,
     )
 }
@@ -112,8 +123,9 @@ internal fun TodayScreen(
             return@Page
         }
         Hero(view, today, formats, Modifier.align(Alignment.CenterHorizontally).padding(vertical = Space.card))
-        Tiles(view, today, formats)
+        Tiles(view, formats)
         if (hours.any { it.steps > 0 }) Hours(hours, now.hour, formats, actions.activity)
+        view.heart?.let { HeartCard(it, now, formats, actions.heart) }
     }
 }
 
@@ -176,23 +188,11 @@ private fun Hero(view: TodayView, today: LocalDate, formats: Formats, modifier: 
 
 private fun min(a: Dp, b: Dp): Dp = if (a < b) a else b
 
-/** What else the watch measures, as many as there are. */
+/** What else the watch counts of a day, as many as there are. */
 @Composable
-private fun Tiles(view: TodayView, today: LocalDate, formats: Formats) {
+private fun Tiles(view: TodayView, formats: Formats) {
     val small = SpanStyle(fontSize = Janus.type.figure.fontSize * .56f, color = Janus.colors.quiet)
-    val heartUnit = stringResource(R.string.today_heart_unit)
     val tiles = listOfNotNull<@Composable () -> Unit>(
-        view.heart?.let {
-            {
-                Tile(
-                    Symbols.Heart,
-                    Janus.colors.heart,
-                    stringResource(R.string.today_heart),
-                    formats.rate(it.bpm, heartUnit, small),
-                    formats.moment(it.at, today),
-                )
-            }
-        },
         view.meters?.let {
             {
                 Tile(
@@ -221,14 +221,7 @@ private fun Tiles(view: TodayView, today: LocalDate, formats: Formats) {
         val gap = Space.card.roundToPx()
         val least = (136.dp * scale).roundToPx()
         val fits = ((constraints.maxWidth + gap) / (least + gap)).coerceIn(1, measurables.size)
-        // Three in rows of two would leave a hole: then the first has a row of its own
-        val rows = if (fits >= measurables.size) {
-            listOf(measurables)
-        } else if (fits == 1) {
-            measurables.map { listOf(it) }
-        } else {
-            listOf(measurables.take(1), measurables.drop(1))
-        }
+        val rows = measurables.chunked(fits)
         val placed = rows.map { row ->
             val width = (constraints.maxWidth - gap * (row.size - 1)) / row.size
             val height = row.maxOf { it.minIntrinsicHeight(width) }
@@ -254,14 +247,12 @@ private fun Tile(
     color: Color,
     name: String,
     value: AnnotatedString,
-    note: String? = null,
 ) = Card(Modifier.semantics(mergeDescendants = true) {}) {
     Row(horizontalArrangement = Arrangement.spacedBy(Space.small), verticalAlignment = Alignment.CenterVertically) {
         Symbol(symbol, null, size = 18.dp, color = color)
         Text(name, style = Janus.type.label, color = Janus.colors.quiet)
     }
     Text(value, Modifier.padding(top = Space.small), Janus.type.figure)
-    if (note != null) Text(note, style = Janus.type.label, color = Janus.colors.quiet)
 }
 
 /** Null for an hour that has not begun. Should the watch be ahead, what it counted is shown. */

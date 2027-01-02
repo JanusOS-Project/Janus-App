@@ -75,6 +75,29 @@ class FormatsTest {
         assertText("12月22日 10:09", chinese.moment(Now.minusDays(1).toInstant(), Day))
     }
 
+    @Test
+    fun `a range is one number if it has only one`() {
+        for (formats in listOf(american, german, chinese)) {
+            assertEquals("52–118", formats.range(52, 118).filterNot(Char::isWhitespace).replace('-', '–'))
+            assertText("64", formats.range(64, 64))
+        }
+    }
+
+    @Test
+    fun `what was within the last hour says how long ago, and what was before says when`() {
+        fun american(minutes: Long) = american.ago(Now.minusMinutes(minutes).toInstant(), Now)
+        assertText("now", american(0))
+        assertText("1 minute ago", american(1))
+        assertText("59 minutes ago", american(59))
+        assertText("9:09 AM", american(60))
+        assertText("Dec 22, 10:09 AM", american(24 * 60))
+        assertText("vor 5 Minuten", german.ago(Now.minusMinutes(5).toInstant(), Now))
+        assertText("5分钟前", chinese.ago(Now.minusMinutes(5).toInstant(), Now).replace(" ", ""))
+        // The clocks of the two are never quite the same
+        assertText("now", american.ago(Now.plusSeconds(40).toInstant(), Now))
+        assertText("10:12 AM", american.ago(Now.plusMinutes(3).toInstant(), Now))
+    }
+
     /** That of a release may be of another year. */
     @Test
     fun `a day that may be long ago has its year`() {

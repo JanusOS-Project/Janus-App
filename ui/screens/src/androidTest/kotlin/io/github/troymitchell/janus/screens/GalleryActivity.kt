@@ -122,5 +122,6 @@ class GalleryActivity : ComponentActivity() {
         sitReminder = change.sitReminder ?: sitReminder,
         sitInterval = change.sitInterval ?: sitInterval,
         sitHours = change.sitHours ?: sitHours,
+        automaticHeartRate = change.automaticHeartRate ?: automaticHeartRate,
     )
 }

@@ -70,6 +70,7 @@ private operator fun SettingsChange.plus(other: SettingsChange) = SettingsChange
     sitReminder = other.sitReminder ?: sitReminder,
     sitInterval = other.sitInterval ?: sitInterval,
     sitHours = other.sitHours ?: sitHours,
+    automaticHeartRate = other.automaticHeartRate ?: automaticHeartRate,
 )
 
 /** Without what [other] has with the same value. */
@@ -89,4 +90,5 @@ private operator fun SettingsChange.minus(other: SettingsChange) = SettingsChang
     sitReminder = sitReminder.takeIf { it != other.sitReminder },
     sitInterval = sitInterval.takeIf { it != other.sitInterval },
     sitHours = sitHours.takeIf { it != other.sitHours },
+    automaticHeartRate = automaticHeartRate.takeIf { it != other.automaticHeartRate },
 )

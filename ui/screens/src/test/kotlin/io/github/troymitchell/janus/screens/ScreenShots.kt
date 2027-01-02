@@ -177,6 +177,68 @@ class ScreenShots {
         tap("Month")
     }
 
+    private fun heart(look: Look) = shot("heart", look, PlayCenter(Connected)) {
+        rule.reach(hasText(text(R.string.heart))).performClick()
+    }
+
+    @Test fun heartLight() = heart(Light)
+
+    @Test fun heartDark() = heart(Dark)
+
+    @Test fun heartChinese() = heart(Chinese)
+
+    @Test fun heartLarge() = heart(Large)
+
+    @Test fun heartSmall() = heart(Small)
+
+    @Test fun heartRtl() = heart(Rtl)
+
+    /** The end of the page: the resting rate, and what Janus is not. */
+    private fun heartEnd(look: Look) = shot("heart-end", look, PlayCenter(Connected)) {
+        rule.reach(hasText(text(R.string.heart))).performClick()
+        rule.waitForIdle()
+        rule.reach(hasText(text(R.string.heart_not_medical)))
+    }
+
+    @Test fun heartEndLight() = heartEnd(Light)
+
+    @Test fun heartEndDark() = heartEnd(Dark)
+
+    @Test fun heartEndChinese() = heartEnd(Chinese)
+
+    @Test fun heartEndLarge() = heartEnd(Large)
+
+    @Test fun heartEndSmall() = heartEnd(Small)
+
+    @Test fun heartMonth() = shot("heart-month", Dark, PlayCenter(Connected)) {
+        rule.reach(hasText("Heart rate")).performClick()
+        rule.waitForIdle()
+        tap("Month")
+    }
+
+    /** The watch has one, and has given nothing of it yet but the last. */
+    @Test fun heartEmpty() = shot("heart-empty", Light, PlayCenter(Connected), PlayHistory(firstHeart = null)) {
+        rule.reach(hasText("Heart rate")).performClick()
+    }
+
+    /** Today down to its card of the heart rate, with a chart that is still short in the morning. */
+    private fun heartCard(look: Look) = shot("today-heart", look, PlayCenter(Connected)) {
+        rule.reach(hasText(text(R.string.heart)))
+    }
+
+    @Test fun heartCardLight() = heartCard(Light)
+
+    @Test fun heartCardDark() = heartCard(Dark)
+
+    @Test fun heartCardChinese() = heartCard(Chinese)
+
+    @Test fun heartCardLarge() = heartCard(Large)
+
+    @Test fun heartCardSmall() = heartCard(Small)
+
+    /** The first watches have none, and nothing is missing on the page. */
+    @Test fun todayPlainLight() = shot("today-plain", Light, PlayCenter(Plain), PlayHistory(firstHeart = null))
+
     private fun watch(look: Look) = shot("watch", look, PlayCenter(Connected)) {
         tap(
             if (look.language == "en") "Watch" else "手表",
@@ -436,11 +498,12 @@ class ScreenShots {
 
     @Test fun privacySmall() = privacy(Small)
 
-    /** All of it open, as long as the page is: for a watch that takes music, and for one that does not. */
+    /** All of it open, as long as the page is: for a watch that has everything, and for one without music and heart rate. */
     private fun promises(look: Look, watch: WatchSnapshot = Connected, name: String = "privacy-open") = shot(
         name,
         look,
         PlayCenter(watch),
+        if (watch == Plain) PlayHistory(firstHeart = null) else PlayHistory(),
     ) {
         open(look, R.string.this_app_privacy)
         val rows = Promise.entries - setOfNotNull(Promise.MUSIC.takeIf { watch == Plain })

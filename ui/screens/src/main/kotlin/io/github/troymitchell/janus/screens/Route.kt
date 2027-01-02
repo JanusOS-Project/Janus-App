@@ -44,6 +44,9 @@ internal enum class Route {
 
     /** Below [DEVELOPER], and only while the developer options are on. */
     FIRMWARE,
+
+    /** All of the heart rate. Today leads to it, if the watch has one. */
+    HEART,
 }
 
 internal val Places = listOf(Route.TODAY, Route.ACTIVITY, Route.WATCH)

@@ -9,11 +9,12 @@ The screens, the way between them, and every text of the app. It sees `core:mode
 | `JanusApp.kt` | The window: what lies behind, the pages, what floats, sheets, the phone that rings. Hands each page its view |
 | `Route.kt` | Every screen by name, what lies below what, and how one gives way to another |
 | `Page.kt` | The column that all pages with a watch have, and the room for what floats |
-| `JanusModel.kt`, `PairingModel.kt`, `ActivityModel.kt`, `WatchModel.kt` | State: the way to a watch, the days, the wishes that are open |
+| `JanusModel.kt`, `PairingModel.kt`, `ActivityModel.kt`, `HeartModel.kt`, `WatchModel.kt` | State: the way to a watch, the days, the wishes that are open |
 | `Span.kt` | The week or month that a page of days shows, the day chosen in it, and the switch below its chart. Each page has its own |
 | `Condition.kt`, `Problems.kt`, `Notice.kt` | How the watch is, in one value, in words, and with its way out |
 | `Formats.kt` | Numbers, dates and units in the user's language |
 | `TodayScreen.kt`, `ActivityScreen.kt`, `WatchScreen.kt` | The three places |
+| `HeartScreen.kt` | The heart rate: its card on Today and the page behind it |
 | `SettingsScreen.kt`, `AboutScreen.kt` | The pages behind the watch: its settings, about it, privacy, licences |
 | `DeveloperScreens.kt`, `FirmwareModel.kt`, `FilePicker.kt` | Developer options, and a program for the watch's RAM: the page, its steps, the file |
 | `MusicScreen.kt` | Music on the watch: what it is, the access it needs, the way to give it |
@@ -27,14 +28,14 @@ The screens, the way between them, and every text of the app. It sees `core:mode
 All of it is one package with one set of rules. A screen is one or two files, and none has rules that the others
 do not, but for those of the pages before a watch, below.
 
-- `JanusModel` is the one view model. `PairingModel`, `WatchModel`, `ActivityModel` and `FirmwareModel` hold
-  the state, plain classes in its scope. The `…View` types are what a screen shows, made by functions without side
-  effects. A screen gets a view and callbacks, nothing else.
+- `JanusModel` is the one view model. `PairingModel`, `WatchModel`, `ActivityModel`, `HeartModel` and `FirmwareModel`
+  hold the state, plain classes in its scope. The `…View` types are what a screen shows, made by functions without
+  side effects. A screen gets a view and callbacks, nothing else.
 - `Condition` is the one place that turns radio, link and sync into what the user is
   told, and `Problem.words` the one that gives a problem its words and its way out.
 - `feature` in `Condition.kt` is the one place that decides whether a part that only some watches have is on the
   screen, by what the watch has listed. Never look into `abilities` elsewhere, and never at a version. A single
-  setting is there if the watch has sent a value for it.
+  setting is there if the watch has sent a value for it. Only that of the heart rate also needs `Ability.HEART`.
 - What the watch does not have is hidden, and nothing tells that: no line, no number, no hint that it is older or
   that an update would bring something. `HiddenTest` reads every screen for it, and has the words. The one
   exception is a watch whose major version the app does not speak. The page *Watch updates* may say that a version is
@@ -51,7 +52,9 @@ do not, but for those of the pages before a watch, below.
 - The display of the pages keeps an open page as it was first made. What changes meanwhile,
   such as the time, comes to a page as state: a plain value from outside stands still.
 - `Formats` writes every number, date and unit. Do not put a unit or a number format into
-  a text.
+  a text. The one exception is beats per minute, for which Android has no name.
+- No text, color or order says whether a heart rate is high, low, good or bad. `heart_not_medical` is the one
+  sentence about that, on the one page. What a chart of it shows is spoken with `heart_beats`, never as "bpm".
 - `src/play` is a played watch for the tests and for the gallery in `src/androidTest`. Its
   data is made up. Never put data of a real person or watch there.
 

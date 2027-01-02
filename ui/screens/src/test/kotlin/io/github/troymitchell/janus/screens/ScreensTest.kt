@@ -35,6 +35,7 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -67,6 +68,7 @@ import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.WatchId
 import io.github.troymitchell.janus.model.WatchSettings
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.abs
 import kotlinx.coroutines.awaitCancellation
@@ -461,6 +463,7 @@ class ScreensTest {
             "Remind me",
             "After sitting for",
             "Between",
+            "Measure heart rate all day",
         ).forEach { rule.onNodeWithText(it).assertDoesNotExist() }
     }
 
@@ -472,7 +475,7 @@ class ScreensTest {
         for (there in listOf("Screen", "Raise to wake", "Set time automatically", "Daily goal", "Name")) {
             rule.onNodeWithText(there).assertExists()
         }
-        for (other in listOf("Peace", "Vibration", "Disturb", "Quiet", "Remind", "sitting", "Between")) {
+        for (other in listOf("Peace", "Vibration", "Disturb", "Quiet", "Remind", "sitting", "Between", "Heart")) {
             rule.onAllNodesWithText(other, substring = true, ignoreCase = true).assertCountEquals(0)
         }
     }
@@ -677,30 +680,61 @@ class ScreensTest {
     }
 
     @Test
+    fun `the page about privacy names the heart rate if there is one to keep, also that of an earlier watch`() {
+        val history = PlayHistory()
+        val center = PlayCenter(Plain)
+        start(center, history)
+        tap("Watch")
+        tap("Privacy")
+        tap("What is kept")
+        rule.onNodeWithText(context.getString(Promise.KEPT.withHeart)).assertExists()
+        tap("How to delete it")
+        rule.onNodeWithText(context.getString(Promise.GONE.withHeart)).assertExists()
+    }
+
+    @Test
+    fun `the page about privacy does not name a heart rate that nobody has`() {
+        val center = PlayCenter(Plain)
+        start(center, PlayHistory(firstHeart = null))
+        tap("Watch")
+        tap("Privacy")
+        tap("What is kept")
+        tap("How to delete it")
+        rule.onAllNodesWithText("heart", substring = true, ignoreCase = true).assertCountEquals(0)
+        rule.onNodeWithText(context.getString(Promise.KEPT.text)).assertExists()
+        // The first rate of a new watch may still be to come, and the promise is made before
+        rule.runOnIdle { center.watch.value = Connected }
+        rule.waitForIdle()
+        rule.onNodeWithText(context.getString(Promise.KEPT.withHeart)).assertExists()
+    }
+
+    @Test
     fun `the page about privacy has a row for each promise, which opens when it is tapped`() {
         start(PlayCenter(Connected))
         tap("Watch")
         tap("Privacy")
         for (promise in Promise.entries) {
-            val text = context.getString(promise.text)
+            val text = context.getString(promise.withHeart)
             rule.onNodeWithText(text).assertDoesNotExist()
             tap(context.getString(promise.title))
             rule.onNodeWithText(text).assertExists()
         }
         tap("What is kept")
         val open = Promise.entries.filter { promise ->
-            rule.onAllNodesWithText(context.getString(promise.text)).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText(context.getString(promise.withHeart)).fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals("each by itself", Promise.entries - Promise.KEPT, open)
         // Whoever comes back finds the short page again
         goBack()
         tap("Privacy")
-        rule.onNodeWithText(context.getString(Promise.GONE.text)).assertDoesNotExist()
+        rule.onNodeWithText(context.getString(Promise.GONE.withHeart)).assertDoesNotExist()
     }
 
     @Test
     fun `whoever wants to know more about one promise finds it open`() {
-        rule.setContent { JanusTheme(false, GlassQuality.SOLID, motion = false) { PrivacyScreen(true, Promise.KEPT) } }
+        rule.setContent {
+            JanusTheme(false, GlassQuality.SOLID, motion = false) { PrivacyScreen(music = true, opened = Promise.KEPT) }
+        }
         for (promise in Promise.entries) {
             val text = rule.onNodeWithText(context.getString(promise.text))
             if (promise == Promise.KEPT) text.assertIsDisplayed() else text.assertDoesNotExist()
@@ -759,16 +793,134 @@ class ScreensTest {
     }
 
     @Test
-    fun `a heart rate is there once a watch has sent one`() {
-        val center = PlayCenter(Connected)
+    fun `a watch without a heart rate has no card of it, whatever another one has left on the phone`() {
+        val center = PlayCenter(Plain)
         start(center)
-        rule.onNodeWithText("Distance").assertExists()
-        rule.onNodeWithText("Heart rate").assertDoesNotExist()
+        rule.onNodeWithText("Through the day").assertExists()
+        // The last one: a watch may tell a rate and have no history to give
+        for (watch in listOf(Plain, Plain.copy(link = LinkState.Off), Connected.copy(abilities = Plain.abilities))) {
+            rule.runOnIdle { center.watch.value = watch }
+            rule.waitForIdle()
+            rule.onAllNodesWithText("Heart", substring = true, ignoreCase = true).assertCountEquals(0)
+        }
+        rule.runOnIdle { center.watch.value = Connected }
+        rule.waitForIdle()
+        rule.onNodeWithText("Heart rate").assertExists()
+    }
+
+    @Test
+    fun `the card has the latest rate with its age and the range of the day, and says them in words`() {
+        val history = PlayHistory()
+        val center = PlayCenter(Connected)
+        start(center, history)
+        val hours = history.heartOf(Day).filterNotNull()
+        val low = hours.minOf { it.low }
+        val high = hours.maxOf { it.high }
+        rule.onNodeWithContentDescription("64 beats per minute, 7 minutes ago").assertExists()
+        rule.onNodeWithContentDescription("Today, $low to $high beats per minute").assertExists()
+        // The one just measured belongs to the day before its quarter of an hour has come
         rule.runOnIdle {
-            val heart = HeartRate(72, Now.minusMinutes(4).toInstant())
-            center.watch.value = Connected.copy(today = Connected.today?.copy(heart = heart))
+            val latest = HeartRate(high + 20, Now.toInstant())
+            center.watch.value = Connected.copy(today = Connected.today?.copy(heart = latest))
         }
         rule.waitForIdle()
+        rule.onNodeWithContentDescription("${high + 20} beats per minute, now").assertExists()
+        rule.onNodeWithContentDescription("Today, $low to ${high + 20} beats per minute").assertExists()
+        // And the page says the same
+        tap("Heart rate")
+        rule.onNodeWithContentDescription("Latest ${high + 20} beats per minute, now").assertExists()
+        rule.onAllNodesWithContentDescription("Today, $low to ${high + 20} beats per minute").assertCountEquals(2)
+    }
+
+    @Test
+    fun `a day without a measurement has the last rate and no range`() {
+        val latest = HeartRate(58, Now.minusDays(1).toInstant())
+        val center = PlayCenter(Connected.copy(today = Connected.today?.copy(heart = latest)))
+        start(center, PlayHistory(firstHeart = null))
+        rule.onNodeWithContentDescription("58 beats per minute, Dec 22", substring = true).assertExists()
+        rule.onAllNodesWithContentDescription("beats per minute", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `the card leads to the page, which tells every bar in words and says once what it is not`() {
+        val history = PlayHistory()
+        start(PlayCenter(Connected), history)
+        fun words(day: LocalDate) = history.heartOf(day).filterNotNull().let { hours ->
+            "${hours.minOf { it.low }} to ${hours.maxOf { it.high }} beats per minute"
+        }
+        tap("Heart rate")
+        rule.onNode(hasText("Heart rate") and isHeading()).assertExists()
+        // The chosen day above the chart, and its bar
+        rule.onAllNodesWithContentDescription("Today, ${words(Day)}").assertCountEquals(2)
+        rule.onNodeWithContentDescription("Latest 64 beats per minute, 7 minutes ago").assertExists()
+        rule.onNodeWithContentDescription("Heart rate by day, a week").assertExists()
+        rule.onAllNodesWithText("medical", substring = true).assertCountEquals(1)
+        // The day before, by its bar
+        rule.onNodeWithContentDescription("Yesterday, ${words(Day.minusDays(1))}")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        rule.onAllNodesWithContentDescription("Yesterday, ${words(Day.minusDays(1))}").assertCountEquals(2)
+        rule.onNodeWithContentDescription("Latest", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("Highest between", substring = true).assertExists()
+        val resting = "Yesterday, ${history.restingOf(Day.minusDays(1))} beats per minute"
+        rule.onAllNodesWithContentDescription(resting).assertCountEquals(2)
+        // An hour of it
+        val eight = history.heartOf(Day.minusDays(1))[8]!!
+        val hour = "8${SPACE}AM to 9${SPACE}AM, ${eight.low} to ${eight.high} beats per minute"
+        rule.onNodeWithContentDescription(hour).performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        rule.onAllNodesWithContentDescription(hour).assertCountEquals(2)
+        goBack()
+        rule.onNodeWithText("Through the day").assertExists()
+        // Whoever opens it again comes from today's card
+        tap("Heart rate")
+        rule.onAllNodesWithContentDescription("Today, ${words(Day)}").assertCountEquals(2)
+    }
+
+    @Test
+    fun `a watch that does not say a resting rate has no card for it`() {
+        start(PlayCenter(Connected), PlayHistory(resting = false))
+        tap("Heart rate")
+        rule.onNodeWithText("By the hour").assertExists()
+        rule.onNodeWithText("Resting rate").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the page closes when the watch says that it has no heart rate`() {
+        val center = PlayCenter(Connected)
+        start(center)
+        tap("Heart rate")
+        rule.onNodeWithText("Resting rate").assertExists()
+        // Away is not without
+        rule.runOnIdle { center.watch.value = Connected.copy(link = LinkState.Off) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Resting rate").assertExists()
+        rule.runOnIdle { center.watch.value = Plain }
+        rule.waitForIdle()
+        rule.onNodeWithText("Resting rate").assertDoesNotExist()
+        rule.onNodeWithText("Through the day").assertExists()
+    }
+
+    @Test
+    fun `the heart rate is measured by itself only as long as the watch is asked to`() {
+        val center = PlayCenter(Connected).apply { answer = null }
+        start(center)
+        tap("Watch")
+        tap("Settings")
+        val switch = "Measure heart rate all day"
+        rule.reach(hasText(switch)).assertIsOn()
+        tap(switch)
+        rule.onNodeWithText(switch).assertIsOn().assert(hasStateDescription("Waiting for the watch"))
+        rule.runOnIdle {
+            center.watch.value = Connected.copy(settings = Settings.copy(automaticHeartRate = false))
+            center.release(Outcome.Done)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText(switch).assertIsOff()
+        assertEquals(listOf("change ${SettingsChange(automaticHeartRate = false)}"), center.asked)
+        // What it has measured stays to be seen
+        goBack()
+        tap("Today")
         rule.onNodeWithText("Heart rate").assertExists()
     }
 

@@ -2,7 +2,10 @@
 package io.github.troymitchell.janus.screens
 
 import io.github.troymitchell.janus.model.Ability
+import io.github.troymitchell.janus.model.DayHeart
+import io.github.troymitchell.janus.model.HeartRange
 import io.github.troymitchell.janus.model.HeartRate
+import io.github.troymitchell.janus.model.HourHeart
 import io.github.troymitchell.janus.model.HourSteps
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.PairingStep
@@ -11,6 +14,7 @@ import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.SyncState
 import io.github.troymitchell.janus.model.UpdateGroup
 import io.github.troymitchell.janus.model.WatchId
+import io.github.troymitchell.janus.model.WatchSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -76,20 +80,92 @@ class ViewsTest {
                 Condition.Connected,
                 Day,
             )
-        assertNull(view.heart)
         assertNull(view.meters)
         assertNull("no goal, no share", view.share)
         assertFalse(view.empty)
         assertTrue(todayView(Connected.copy(today = null), Condition.Connected, Day).empty)
-        val heart = HeartRate(72, Now.toInstant())
-        assertEquals(
-            heart,
-            todayView(Connected.copy(today = today.copy(heart = heart)), Condition.Connected, Day).heart,
-        )
         assertNull(
             "a goal of 0 is none",
             todayView(Connected.copy(today = today.copy(stepGoal = 0)), Condition.Connected, Day).share,
         )
+    }
+
+    @Test
+    fun `the heart rate is there if the watch has said that it has one, and then only once there is some`() {
+        val hours = List(24) { HourHeart(it, HeartRange(58, 97).takeIf { _ -> it == 8 }) }
+        val none = List(24) { HourHeart(it, null) }
+        val without = Connected.today!!.copy(heart = null)
+        for (condition in listOf(Condition.Connected, Condition.Searching(since))) {
+            fun heart(watch: WatchSnapshot, hours: List<HourHeart>) = todayView(watch, condition, Day, hours).heart
+            assertEquals(HeartToday(Connected.today!!.heart, Day, none), heart(Connected, none))
+            assertEquals(HeartToday(null, Day, hours), heart(Connected.copy(today = without), hours))
+            assertNull("nothing measured yet", heart(Connected.copy(today = without), none))
+            assertNull("before the first sync", heart(Connected.copy(today = null), emptyList()))
+            // The hours are those of another watch, and a watch may tell its last rate and still not give a history
+            for (abilities in listOf(Connected.abilities!! - Ability.HEART, emptySet(), null)) {
+                assertNull("$abilities", heart(Connected.copy(abilities = abilities), hours))
+            }
+        }
+    }
+
+    @Test
+    fun `the latest is in its hour and its day before the watch has given them, and in no others`() {
+        // It is nine minutes past ten
+        fun hours(ten: HeartRange?) = List(24) { HourHeart(it, if (it == 10) ten else HeartRange(58, 97)) }
+        fun with(ten: HeartRange?, bpm: Int) = hours(ten).with(HeartRate(bpm, Now.toInstant()), Day, Zone)
+        assertEquals(hours(HeartRange(64, 64)), with(null, 64))
+        assertEquals(hours(HeartRange(61, 88)), with(HeartRange(61, 88), 64))
+        assertEquals(hours(HeartRange(61, 131)), with(HeartRange(61, 88), 131))
+        assertEquals(hours(HeartRange(50, 88)), with(HeartRange(61, 88), 50))
+        assertEquals(hours(null), hours(null).with(null, Day, Zone))
+        val before = HeartRate(131, Now.minusDays(1).toInstant())
+        assertEquals(hours(null), hours(null).with(before, Day, Zone))
+
+        val days = listOf(DayHeart(Day.minusDays(1), HeartRange(50, 90), 55), DayHeart(Day, null, null))
+        val span = ChosenSpan(Range.WEEK, Day.minusDays(1), Day, Day, Day, Day)
+        val view = HeartView(span, days, hours(null))
+        assertEquals(
+            HeartView(span, listOf(days[0], DayHeart(Day, HeartRange(64, 64), null)), hours(HeartRange(64, 64))),
+            view.with(HeartRate(64, Now.toInstant()), Zone),
+        )
+        assertEquals(
+            HeartView(span, listOf(DayHeart(Day.minusDays(1), HeartRange(50, 131), 55), days[1]), hours(null)),
+            view.with(before, Zone),
+        )
+        assertEquals(view, view.with(null, Zone))
+    }
+
+    @Test
+    fun `a chart of heart rates begins and ends at round numbers, and no bar reaches them`() {
+        fun scale(vararg ranges: HeartRange) = scaleOf(ranges.toList())?.toList()
+        assertNull(scale())
+        assertEquals(listOf(60, 70), scale(HeartRange(64, 64)))
+        assertEquals(listOf(40, 60, 80, 100), scale(HeartRange(52, 88)))
+        assertEquals(listOf(40, 80, 120, 160), scale(HeartRange(47, 131)))
+        assertEquals(listOf(40, 80, 120, 160), scale(HeartRange(47, 60), HeartRange(70, 131)))
+        // One that is a round number itself stays clear of the edge
+        assertEquals(listOf(50, 60, 70), scale(HeartRange(60, 60)))
+        for (low in 20..250) {
+            for (high in low..255) {
+                val scale = scaleOf(listOf(HeartRange(low, high)))!!
+                assertTrue("$low to $high: $scale", scale.first < low && high < scale.last)
+                assertTrue("$low to $high: $scale", scale.count() in 2..4)
+            }
+        }
+    }
+
+    @Test
+    fun `the switch of the heart rate is there only with the rest of it`() {
+        for (condition in listOf(Condition.Connected, Condition.Searching(since))) {
+            assertEquals(Settings, settings(Connected, condition))
+            for (abilities in listOf(Connected.abilities!! - Ability.HEART, null)) {
+                assertEquals(
+                    Settings.copy(automaticHeartRate = null),
+                    settings(Connected.copy(abilities = abilities), condition),
+                )
+            }
+            assertNull(settings(Connected.copy(settings = null), condition))
+        }
     }
 
     @Test

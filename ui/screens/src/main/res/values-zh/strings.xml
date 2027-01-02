@@ -86,8 +86,6 @@
     <string name="today_reached">目标达成</string>
     <string name="today_as_of">截至%1$s</string>
     <string name="today_hours">这一天</string>
-    <string name="today_heart">心率</string>
-    <string name="today_heart_unit">次/分</string>
     <string name="today_distance">距离</string>
     <string name="today_energy">活动消耗</string>
     <string name="today_none_title">还没有步数</string>
@@ -112,6 +110,26 @@
     <string name="activity_yesterday">昨天</string>
     <string name="activity_none_title">这里会有你的每一天</string>
     <string name="activity_none_text">第一次同步后，就能看到每天、每小时的步数。</string>
+
+    <string name="heart">心率</string>
+    <string name="heart_unit">次/分</string>
+    <string name="heart_bpm">%1$s 次/分</string>
+    <string name="heart_beats">每分钟 %1$s 次</string>
+    <string name="heart_beats_range">每分钟 %1$s 到 %2$s 次</string>
+    <string name="heart_none">没有测量</string>
+    <string name="heart_latest">最近一次 %1$s，%2$s</string>
+    <string name="heart_hours_none">这一天没有测量。</string>
+    <string name="heart_hours_highest">%1$s到%2$s最高</string>
+    <string name="heart_chart_week">一周每天的心率</string>
+    <string name="heart_chart_month">一个月每天的心率</string>
+    <string name="heart_chart_hours">每小时的心率</string>
+    <string name="heart_resting">静息心率</string>
+    <string name="heart_resting_none">还没有</string>
+    <string name="heart_resting_week">一周每天的静息心率</string>
+    <string name="heart_resting_month">一个月每天的静息心率</string>
+    <string name="heart_none_title">这里会有你的心率</string>
+    <string name="heart_none_text">戴着手表时，它会测量心率，同步后就能在这里看到。</string>
+    <string name="heart_not_medical">Janus 和手表都不是医疗器械。这些数字仅供参考，不能用于诊断。</string>
 
     <string name="watch_picture">你的手表，%1$s</string>
     <string name="watch_picture_steps">你的手表，%1$s，%2$s</string>
@@ -167,6 +185,7 @@
     <string name="settings_you">你和手表</string>
     <string name="settings_goal">每日目标</string>
     <string name="settings_goal_unit">步／天</string>
+    <string name="settings_heart">全天测量心率</string>
     <string name="settings_name">名称</string>
     <string name="settings_name_note">其他设备会看到这个名字</string>
     <string name="settings_set">设定</string>
@@ -240,10 +259,12 @@
     <string name="privacy_network_text">只在检查新版本时联网：你点“检查更新”时，或者打开“每天检查一次”后，每天一次。Janus 只读取 GitHub 上一份公开的列表，所有人读到的都一样，不会发送你、手机或手表的任何信息。和打开任何网页一样，对方能看到你的网络地址。</string>
     <string name="privacy_kept">保存了什么</string>
     <string name="privacy_kept_text">你的步数、手表最近一次传来的数据，以及用来认出它的信息：名称、型号、序列号和蓝牙地址。还有上次读到的版本列表。</string>
+    <string name="privacy_kept_text_heart">你的步数和心率、手表最近一次传来的数据，以及用来认出它的信息：名称、型号、序列号和蓝牙地址。还有上次读到的版本列表。</string>
     <string name="privacy_music">正在播放</string>
     <string name="privacy_music_text">如果你允许，手表能看到这部手机在播放什么。这些内容只发给手表，不会保存。Android 只能连同通知访问权限一起给出这项权限：Janus 不读取任何通知。</string>
     <string name="privacy_gone">怎样删除</string>
     <string name="privacy_gone_text">卸载 Janus，这些数据就全部删除。只取消配对，步数会保留。</string>
+    <string name="privacy_gone_text_heart">卸载 Janus，这些数据就全部删除。只取消配对，步数和心率会保留。</string>
 
     <string name="licence_janus_text">自由软件，采用 GNU 通用公共许可证第 3 版。你可以使用、分享和修改它。不提供任何担保。</string>
     <string name="licence_font_text">数字和标题的字体，采用 SIL 开放字体许可证 1.1 版。</string>

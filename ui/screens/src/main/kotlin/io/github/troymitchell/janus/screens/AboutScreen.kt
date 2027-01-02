@@ -104,25 +104,32 @@ internal fun AboutScreen(
     }
 }
 
-/** What the page about privacy tells: what the app keeps, where, and how it goes. */
-internal enum class Promise(@StringRes val title: Int, @StringRes val text: Int) {
+/** What the page about privacy tells: what the app keeps, where, and how it goes. [withHeart] names the heart rate too. */
+internal enum class Promise(@StringRes val title: Int, @StringRes val text: Int, @StringRes val withHeart: Int = text) {
     HERE(R.string.privacy_here, R.string.privacy_here_text),
     NETWORK(R.string.privacy_network, R.string.privacy_network_text),
-    KEPT(R.string.privacy_kept, R.string.privacy_kept_text),
+    KEPT(R.string.privacy_kept, R.string.privacy_kept_text, R.string.privacy_kept_text_heart),
     MUSIC(R.string.privacy_music, R.string.privacy_music_text),
-    GONE(R.string.privacy_gone, R.string.privacy_gone_text),
+    GONE(R.string.privacy_gone, R.string.privacy_gone_text, R.string.privacy_gone_text_heart),
 }
 
 /**
- * A row for each [Promise]. [music]: the watch takes what plays, which others need not read about. [opened]: the one
- * that the user comes to learn more about.
+ * A row for each [Promise]. [music]: the watch takes what plays, which others need not read about. [heart]: there is
+ * a heart rate to keep, which is the same. [opened]: the one that the user comes to learn more about.
  */
 @Composable
-internal fun PrivacyScreen(music: Boolean, opened: Promise? = null) = Page(stringResource(R.string.this_app_privacy)) {
+internal fun PrivacyScreen(
+    music: Boolean,
+    heart: Boolean = false,
+    opened: Promise? = null,
+) = Page(stringResource(R.string.this_app_privacy)) {
     Group(Modifier.padding(top = Space.small)) {
         Promise.entries.filter { music || it != Promise.MUSIC }.forEach {
             // By name: what is open stays so also if the one above comes or goes
-            key(it) { FoldRow(stringResource(it.title), stringResource(it.text), opened = it == opened) }
+            key(it) {
+                val text = if (heart) it.withHeart else it.text
+                FoldRow(stringResource(it.title), stringResource(text), opened = it == opened)
+            }
         }
     }
 }

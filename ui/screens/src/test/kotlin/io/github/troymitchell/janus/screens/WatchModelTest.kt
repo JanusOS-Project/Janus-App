@@ -79,6 +79,7 @@ class WatchModelTest {
             SettingsChange(sitReminder = true),
             SettingsChange(sitInterval = 90),
             SettingsChange(sitHours = DayPeriod(LocalTime.of(10, 0), LocalTime.of(18, 0))),
+            SettingsChange(automaticHeartRate = false),
         )
         for (wish in wishes) {
             model.change(wish)

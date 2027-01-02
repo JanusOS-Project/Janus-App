@@ -6,6 +6,7 @@ import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Problem
 import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.model.SyncState
+import io.github.troymitchell.janus.model.WatchSettings
 import io.github.troymitchell.janus.model.WatchSnapshot
 import java.time.Instant
 
@@ -86,7 +87,7 @@ internal enum class Feature {
 /**
  * The one place that decides what of a watch is on the screen: by what the watch has listed itself, now or when it
  * was last connected, and never by a version. A single setting needs none of this. It is there if the watch has
- * sent a value for it.
+ * sent a value for it: [settings].
  */
 internal fun feature(ability: Ability, watch: WatchSnapshot, condition: Condition): Feature {
     val abilities = watch.abilities ?: return Feature.UNKNOWN
@@ -96,3 +97,11 @@ internal fun feature(ability: Ability, watch: WatchSnapshot, condition: Conditio
         else -> Feature.AWAY
     }
 }
+
+/** The settings as the page shows them. To measure the heart rate is no question of a watch that gives none. */
+internal fun settings(watch: WatchSnapshot, condition: Condition): WatchSettings? =
+    if (feature(Ability.HEART, watch, condition).present) {
+        watch.settings
+    } else {
+        watch.settings?.copy(automaticHeartRate = null)
+    }

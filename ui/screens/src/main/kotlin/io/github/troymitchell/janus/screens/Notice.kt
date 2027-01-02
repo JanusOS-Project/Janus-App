@@ -37,6 +37,7 @@ internal class Actions(
     val turnOn: () -> Unit,
     val locate: (Boolean) -> Unit,
     val activity: () -> Unit,
+    val heart: () -> Unit,
 )
 
 /** The card that says why nothing moves, and has the one button that changes it. */

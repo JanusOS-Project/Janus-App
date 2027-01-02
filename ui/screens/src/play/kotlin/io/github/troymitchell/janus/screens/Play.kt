@@ -11,6 +11,7 @@ import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.DaySteps
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.HeartRange
+import io.github.troymitchell.janus.model.HeartRate
 import io.github.troymitchell.janus.model.HourHeart
 import io.github.troymitchell.janus.model.HourSteps
 import io.github.troymitchell.janus.model.Language
@@ -60,6 +61,7 @@ internal val Settings = WatchSettings(
     sitReminder = false,
     sitInterval = 60,
     sitHours = DayPeriod(LocalTime.of(9, 0), LocalTime.of(21, 0)),
+    automaticHeartRate = true,
     languages = listOf(Language("en", "English"), Language("zh", "简体中文")),
 )
 
@@ -68,15 +70,15 @@ internal val Connected = WatchSnapshot(
     LinkState.Connected(Now.minusHours(1).toInstant()),
     Ability.entries.toSet(),
     Battery(82, Charge.NOT_CHARGING, false),
-    Today(Day, 6240, 8000, 4210),
+    Today(Day, 6240, 8000, 4210, heart = HeartRate(64, Now.minusMinutes(7).toInstant())),
     Settings,
     syncedAt = Now.minusMinutes(12).toInstant(),
     heardAt = Now.minusMinutes(1).toInstant(),
 )
 
-/** A watch with nothing but what every one has: no music, no quiet hours, no choice of vibration, no reminder. */
+/** A watch with nothing but what every one has: no music, heart rate, quiet hours, choice of vibration or reminder. */
 internal val Plain = Connected.copy(
-    abilities = Ability.entries.toSet() - Ability.MEDIA,
+    abilities = Ability.entries.toSet() - Ability.MEDIA - Ability.HEART,
     today = Today(Day, 6240, 8000),
     settings = plain(Settings),
 )
@@ -88,6 +90,7 @@ internal fun plain(settings: WatchSettings) = settings.copy(
     sitReminder = null,
     sitInterval = null,
     sitHours = null,
+    automaticHeartRate = null,
 )
 
 /** A center a test drives by hand. What is asked of it is written down, and answered with [answer]. */
@@ -158,10 +161,15 @@ internal class PlayCenter(watch: WatchSnapshot? = null, radio: RadioState = Radi
     }
 }
 
-/** Two months of days that look like somebody's, always the same. */
+/**
+ * Two months of days that look like somebody's, always the same. [firstHeart] null: of a watch without a heart rate.
+ * [resting]: it also knows the resting rate.
+ */
 internal class PlayHistory(
     private val today: ZonedDateTime = Now,
     private val first: LocalDate? = today.toLocalDate().minusDays(50),
+    private val firstHeart: LocalDate? = first,
+    private val resting: Boolean = true,
 ) : ActivityHistory {
     fun stepsOf(day: LocalDate): Int = when {
         first == null || day < first || day > today.toLocalDate() -> 0
@@ -206,17 +214,18 @@ internal class PlayHistory(
         val charged = if (now) 6 else 16 + seed % 6
         val highest = listOf(7, 6, 5, 5, 6, 8, 14, 58, 66, 29, 22, 24, 47, 39, 18, 20, 24, 52, 71, 48, 31, 19, 12, 9)
         return List(24) { hour ->
-            val there = first != null && day in first..today.toLocalDate() && (!now || hour <= today.hour)
+            val there = firstHeart != null && day in firstHeart..today.toLocalDate() && (!now || hour <= today.hour)
             if (!there || hour == charged) return@List null
-            val low = (if (hour < 7) 47 else 58) + (seed + hour * 5) % 6
-            HeartRange(low, low + highest[hour] + seed % 7)
+            val low = (if (hour < 7) 46 + seed % 7 else 58) + (seed + hour * 5) % 6
+            // Some days are livelier than others
+            HeartRange(low, low + highest[hour] * (50 + seed % 61) / 100)
         }
     }
 
     /** Some days have none: the watch was not worn for long enough. */
     fun restingOf(day: LocalDate): Int? {
         val seed = (day.toEpochDay() * 7919 % 1000).toInt()
-        return (53 + seed % 8).takeIf { heartOf(day).any { it != null } && day.toEpochDay() % 9 != 0L }
+        return (53 + seed % 8).takeIf { resting && heartOf(day).any { it != null } && day.toEpochDay() % 9 != 0L }
     }
 
     override fun heartDays(first: LocalDate, last: LocalDate): Flow<List<DayHeart>> = flowOf(
@@ -230,7 +239,7 @@ internal class PlayHistory(
     override fun heartHours(day: LocalDate): Flow<List<HourHeart>> =
         flowOf(heartOf(day).mapIndexed { hour, range -> HourHeart(hour, range) })
 
-    override fun firstHeartDay(): Flow<LocalDate?> = flowOf(first)
+    override fun firstHeartDay(): Flow<LocalDate?> = flowOf(firstHeart)
 }
 
 internal class PlayAccess(

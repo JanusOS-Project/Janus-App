@@ -170,6 +170,9 @@ internal fun JanusContent(
         if (home || opens == UpdateGroup.APP) detail = opens.route
         onUpdatesOpened()
     }
+    // The watch may say that it has no heart rate while its page is open
+    val heart = watch?.let { feature(Ability.HEART, it, condition(radio, it)).present } == true
+    LaunchedEffect(heart, detail) { if (!heart && detail == Route.HEART) detail = null }
     val leaves = !home && pairing is PairingView.Welcome && detail != null
 
     val sheets = remember { SheetHost() }
@@ -191,6 +194,10 @@ internal fun JanusContent(
             turnOn = { scope.launch { access.turnOn() } },
             locate = model.watch::locate,
             activity = { place = Route.ACTIVITY },
+            heart = {
+                model.heart.chooseToday()
+                detail = Route.HEART
+            },
         )
     }
 
@@ -341,8 +348,12 @@ private fun Screen(
         }
 
         Route.PRIVACY -> {
-            val watch by model.center.watch.collectAsStateWithLifecycle()
-            PrivacyScreen(kept(watch)?.let { feature(Ability.MEDIA, it, condition(radio, it)).present } == true)
+            val now by model.center.watch.collectAsStateWithLifecycle()
+            val heart by model.heart.view.collectAsStateWithLifecycle()
+            val watch = kept(now)
+            fun has(ability: Ability) = watch?.let { feature(ability, it, condition(radio, it)).present } == true
+            // What an earlier watch has measured is kept all the same
+            PrivacyScreen(music = has(Ability.MEDIA), heart = has(Ability.HEART) || heart is HeartModel.Days)
         }
 
         Route.FIND -> {
@@ -371,7 +382,22 @@ private fun Screen(
             when (route) {
                 Route.TODAY -> {
                     val hours by model.hours.collectAsStateWithLifecycle()
-                    TodayScreen(todayView(watch, condition, today), condition, hours, time, formats, pull, actions)
+                    val heart by model.heartHours.collectAsStateWithLifecycle()
+                    val view = todayView(watch, condition, today, heart)
+                    TodayScreen(view, condition, hours, time, formats, pull, actions)
+                }
+
+                Route.HEART -> {
+                    val shown by model.heart.view.collectAsStateWithLifecycle()
+                    HeartScreen(
+                        shown,
+                        watch.today?.heart,
+                        time,
+                        formats,
+                        model.heart::show,
+                        model.heart::choose,
+                        model.heart::turn,
+                    )
                 }
 
                 Route.ACTIVITY -> {
@@ -407,7 +433,13 @@ private fun Screen(
 
                 Route.SETTINGS -> {
                     val wishes by model.watch.wishes.collectAsStateWithLifecycle()
-                    SettingsScreen(watch.settings, wishes, condition.connected, formats, model.watch::change)
+                    SettingsScreen(
+                        settings(watch, condition),
+                        wishes,
+                        condition.connected,
+                        formats,
+                        model.watch::change,
+                    )
                 }
 
                 else -> AboutScreen(watch, today, formats)

@@ -94,7 +94,7 @@ internal fun SettingsScreen(
             TimeGroup(settings, wish, connected, onChange) { question = it }
             CalmGroup(settings, wish, connected, formats, onChange) { question = it }
             SitGroup(settings, wish, connected, formats, onChange) { question = it }
-            YouGroup(settings, wish, connected, formats) { question = it }
+            YouGroup(settings, wish, connected, formats, onChange) { question = it }
         }
     }
     if (settings != null) Questions(question, settings, formats, onChange) { question = null }
@@ -259,14 +259,20 @@ private fun YouGroup(
     wish: SettingsChange,
     connected: Boolean,
     formats: Formats,
+    onChange: (SettingsChange) -> Unit,
     onAsk: (Question) -> Unit,
 ) {
-    if (settings.stepGoal == null && settings.name == null) return
+    if (settings.stepGoal == null && settings.automaticHeartRate == null && settings.name == null) return
     Group(title = stringResource(R.string.settings_you)) {
         settings.stepGoal?.let {
             LinkRow(stringResource(R.string.settings_goal), {
                 onAsk(Question.GOAL)
             }, value = formats.number(wish.stepGoal ?: it), waiting = wish.stepGoal != null, enabled = connected)
+        }
+        settings.automaticHeartRate?.let {
+            SwitchRow(stringResource(R.string.settings_heart), it, { on ->
+                onChange(SettingsChange(automaticHeartRate = on))
+            }, wish = wish.automaticHeartRate, enabled = connected)
         }
         settings.name?.let {
             LinkRow(

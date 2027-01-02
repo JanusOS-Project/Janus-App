@@ -97,8 +97,6 @@
     <string name="today_reached">Goal reached</string>
     <string name="today_as_of">As of %1$s</string>
     <string name="today_hours">Through the day</string>
-    <string name="today_heart">Heart rate</string>
-    <string name="today_heart_unit">bpm</string>
     <string name="today_distance">Distance</string>
     <string name="today_energy">Active energy</string>
     <string name="today_none_title">No steps yet</string>
@@ -124,6 +122,32 @@
     <string name="activity_yesterday">Yesterday</string>
     <string name="activity_none_title">Your days go here</string>
     <string name="activity_none_text">After the first sync you see each day, and every hour of it.</string>
+
+    <!-- The heart rate: a card on Today and the page it leads to. Never a word about whether a rate is good or bad -->
+    <string name="heart">Heart rate</string>
+    <!-- Beats per minute, as short as people write it. It stands beside the number, which is large -->
+    <string name="heart_unit">bpm</string>
+    <!-- "52–118 bpm" in a line of text -->
+    <string name="heart_bpm">%1$s bpm</string>
+    <!-- The same for TalkBack, which reads "bpm" letter by letter -->
+    <string name="heart_beats">%1$s beats per minute</string>
+    <string name="heart_beats_range">%1$s to %2$s beats per minute</string>
+    <string name="heart_none">nothing measured</string>
+    <!-- "Latest 64 bpm, 5 minutes ago" -->
+    <string name="heart_latest">Latest %1$s, %2$s</string>
+    <string name="heart_hours_none">Nothing measured on this day.</string>
+    <string name="heart_hours_highest">Highest between %1$s and %2$s</string>
+    <string name="heart_chart_week">Heart rate by day, a week</string>
+    <string name="heart_chart_month">Heart rate by day, a month</string>
+    <string name="heart_chart_hours">Heart rate by the hour</string>
+    <string name="heart_resting">Resting rate</string>
+    <string name="heart_resting_none">not known</string>
+    <string name="heart_resting_week">Resting rate by day, a week</string>
+    <string name="heart_resting_month">Resting rate by day, a month</string>
+    <string name="heart_none_title">Your heart rate goes here</string>
+    <string name="heart_none_text">The watch measures it while you wear it, and each sync brings it here.</string>
+    <!-- Below the page, once in the whole app -->
+    <string name="heart_not_medical">Janus and your watch are not medical devices. These numbers are for your own interest, not for a diagnosis.</string>
 
     <!-- The watch -->
     <string name="watch_picture">Your watch, %1$s</string>
@@ -190,6 +214,9 @@
     <string name="settings_you">You and your watch</string>
     <string name="settings_goal">Daily goal</string>
     <string name="settings_goal_unit">steps a day</string>
+    <!-- A switch: the watch does it now and then while it is worn. Off, it does so only when asked at the wrist.
+         The watch has the same one as "Measure All Day", 全天测量. Keep the two alike -->
+    <string name="settings_heart">Measure heart rate all day</string>
     <string name="settings_name">Name</string>
     <string name="settings_name_note">Other devices see the watch by this name</string>
     <string name="settings_set">Set</string>
@@ -286,10 +313,13 @@
     <string name="privacy_network_text">Only to look for newer versions: when you tap \"Look now\", and once a day if you turn that on. Janus then reads one public list on GitHub, the same for everybody, and sends nothing of you, your phone or your watch. As with every web page, the other side sees your network address.</string>
     <string name="privacy_kept">What is kept</string>
     <string name="privacy_kept_text">Your steps, the last values from the watch, and what identifies it: name, model, serial number, Bluetooth address. Also the last list of versions.</string>
+    <!-- The same two for who has a watch that measures it. Keep each pair together -->
+    <string name="privacy_kept_text_heart">Your steps and your heart rate, the last values from the watch, and what identifies it: name, model, serial number, Bluetooth address. Also the last list of versions.</string>
     <string name="privacy_music">What plays</string>
     <string name="privacy_music_text">If you allow it, your watch sees what this phone plays. It goes to the watch and nowhere else, and is not kept. Android gives this only together with access to notifications: Janus reads none of them.</string>
     <string name="privacy_gone">How to delete it</string>
     <string name="privacy_gone_text">Uninstall Janus, and all of it is gone. Unpairing the watch keeps your steps.</string>
+    <string name="privacy_gone_text_heart">Uninstall Janus, and all of it is gone. Unpairing the watch keeps your steps and your heart rate.</string>
 
     <!-- Licences. The works and the texts themselves are in assets/licences, in English only -->
     <string name="licence_janus_text">Free software under the GNU General Public License, version 3. You may use it, share it and change it. There is no warranty.</string>
