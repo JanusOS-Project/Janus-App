@@ -139,6 +139,14 @@ class ContrastTest {
     }
 
     @Test
+    fun `a quiet bar is as far from the chosen one as from the ground`() = both.forEach { (colors, _) ->
+        for ((full, quiet) in listOf(colors.motion to colors.motionQuiet, colors.heart to colors.heartQuiet)) {
+            val apart = listOf(full, colors.surface).map { distance(quiet, it) }
+            assertTrue("$apart", apart.all { it > .15f } && apart.max() < apart.min() * 1.3f)
+        }
+    }
+
+    @Test
     fun `a pressed button is readable in every form of the material`() = both.forEach { (colors, tone) ->
         val press = colors.ink.copy(alpha = PRESSED)
         val labels = listOf(

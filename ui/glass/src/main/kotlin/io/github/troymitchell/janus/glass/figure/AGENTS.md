@@ -9,7 +9,7 @@ What is only looked at: values as a picture, and the light behind the pages. How
 | File | Has |
 | --- | --- |
 | `ProgressRing.kt` | A share of a goal, and more than all of it |
-| `BarChart.kt` | Values side by side. The one figure a finger can use: it chooses a bar |
+| `BarChart.kt` | Values side by side, from the ground or from a lowest to a highest. The one figure a finger can use: it chooses a bar |
 | `RollingNumber.kt` | A number that rolls to the next one |
 | `LivingBackground.kt` | The hour and the nearness of the goal, as light behind the places |
 | `BeginSky.kt`, `MilkyWay.kt` | The sky of the launcher icon, behind the pages before there is a watch |

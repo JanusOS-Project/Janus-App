@@ -61,6 +61,7 @@ import io.github.troymitchell.janus.glass.figure.BarChart
 import io.github.troymitchell.janus.glass.figure.Level
 import io.github.troymitchell.janus.glass.figure.LivingBackground
 import io.github.troymitchell.janus.glass.figure.ProgressRing
+import io.github.troymitchell.janus.glass.figure.Scale
 import io.github.troymitchell.janus.glass.material.GlassQuality
 import io.github.troymitchell.janus.glass.material.LocalGlassSource
 import io.github.troymitchell.janus.glass.material.glassSource
@@ -322,6 +323,27 @@ class ControlShots {
                     {},
                     "Steps",
                     level = Level(8000, "Goal 8,000"),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun range() = both("figure-chart-range", 300) {
+        Rows {
+            Card {
+                val days = listOf(52 to 118, 49 to 131, null, 55 to 104, 61 to 61, null, null)
+                BarChart(
+                    days.mapIndexed { index, range ->
+                        val none = 0.takeIf { index < 5 }
+                        Bar(range?.second ?: none, "MTWTFSS"[index].toString(), "", from = range?.first ?: 0)
+                    },
+                    1,
+                    {},
+                    "Heart rate",
+                    scale = Scale(40, 160, listOf(40, 80, 120, 160).map { Level(it, "$it") }),
+                    color = Janus.colors.heart,
+                    quiet = Janus.colors.heartQuiet,
                 )
             }
         }

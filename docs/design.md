@@ -134,10 +134,11 @@ A percentage is the opacity.
 | `quiet` | `#0B0B0F` 62 % | `#F7F7FA` 62 % | Labels, units, the second line of a row, what cannot be used now. On solid ground and in the sky of the first steps, not on glass |
 | `quietOnGlass` | `#0B0B0F` 74 % | `#F7F7FA` 76 % | The same on glass, whose brightness is only known within limits |
 | `well` | `#0B0B0F` 8 % | `#F7F7FA` 13 % | The bed of a solid or round button, of segments and of a field, and at 5 % that of a choice in a sheet. Not for text |
-| `hairline` | `#0B0B0F` 9 % | `#F7F7FA` 12 % | Lines between rows, the ground of a chart, the dot of a day without steps |
+| `hairline` | `#0B0B0F` 9 % | `#F7F7FA` 12 % | Lines between rows, the ground and the lines of a chart, the dot of a day without steps |
 | `motion` | `#0FA968` | `#30D158` | Steps, distance, energy, goal, "done": the ring, the chosen bar, the main button, a switch that is on, the mark of the dial, a battery that charges, the cursor. The green of the watch's own interface |
 | `motionQuiet` | `#8CD2B2` | `#23703C` | The bars that are not chosen: half way between the ground and the chosen one |
-| `heart` | `#E5304A` | `#FF5C72` | Heart rate only, once a watch measures it |
+| `heart` | `#E5304A` | `#FF5C72` | Heart rate only, once a watch measures it: its symbol and the chosen bar |
+| `heartQuiet` | `#FCA2A2` | `#8E3E49` | The bars of the heart rate that are not chosen, as `motionQuiet` |
 | `power` | `#0E86E8` | `#4DB8FF` | The ring that shows where the keyboard is, and nothing else |
 | `warning` | `#B25E00` | `#FFB340` | The symbol of what needs the user, and a battery at 15 % or less that does not charge |
 | `grave` | `#B91C1C` | `#C92522` | The button that takes something away, and nothing else |
@@ -212,11 +213,12 @@ every ground, on glass and in the sky of the first steps as well, pressed and di
 | `motion` on `ground` | 2.7 | 10.4 |
 | `motionQuiet` on `surface` | 1.8 | 3.0 |
 | `heart` on `surface` | 4.3 | 6.0 |
+| `heartQuiet` on `surface` | 1.9 | 2.5 |
 | `power` on `surface` | 3.8 | 8.3 |
 | `warning` on `surface` | 4.7 | 10.1 |
 
-Two of them are below 3 on purpose. The ring on Today lies on the ground, and the bars that are
-not chosen shall step back. Neither says anything alone: the number and the goal are in the ring in
+Three of them are below 3 on purpose. The ring on Today lies on the ground, and the bars that are
+not chosen shall step back. None says anything alone: the number and the goal are in the ring in
 ink, and the chosen day is named above the bars.
 
 ## Type
@@ -513,6 +515,12 @@ lies on the ring with a shadow.
 The plot is 168 dp high, for the hours on Activity 96 and on Today 64. A bar is 24 dp wide at most.
 
 ![A week with a chosen day, one without steps and two that have not come yet](../ui/glass/src/test/screenshots/figure-chart.png)
+
+What has a lowest and a highest hangs between the two, round at both ends. Its height alone does not say where
+it hangs, so there are up to four fine lines with their numbers beside the plot, which does not begin at 0. A
+single value is a bar 4 dp high. On Today, where a card has the numbers in words, the lines are left out.
+
+![A week of heart rates: a chosen day, one without any, one with a single value and two that have not come yet](../ui/glass/src/test/screenshots/figure-chart-range.png)
 
 ## Symbols
 
