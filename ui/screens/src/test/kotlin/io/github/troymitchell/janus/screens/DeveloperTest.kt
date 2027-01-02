@@ -364,13 +364,20 @@ class DeveloperTest {
         start()
         open()
         val said = mutableSetOf<String>()
+        // Where the words are all there is to say. All others have the library's name for the reason below
+        val plain = setOf(
+            FirmwareProblem.STOPPED,
+            FirmwareProblem.OTHER_BOOT_MANAGER,
+            FirmwareProblem.BATTERY_LOW,
+            FirmwareProblem.BOOT_MANAGER_IN_RAM,
+            FirmwareProblem.NOT_POWERED_OFF,
+        )
         for (problem in FirmwareProblem.entries) {
             for (after in WatchAfter.entries) {
                 step(FirmwareStep.Ended(FirmwareEnd.Failed(problem, "its-name ($after)", after)))
                 see("Try again")
                 see("Done")
-                val plain = problem == FirmwareProblem.STOPPED || problem == FirmwareProblem.OTHER_BOOT_MANAGER
-                if (plain) none("its-name ($after)") else see("its-name ($after)")
+                if (problem in plain) none("its-name ($after)") else see("its-name ($after)")
                 val words = rule.onAllNodes(hasText(".", substring = true)).fetchSemanticsNodes()
                     .map { it.config[SemanticsProperties.Text] }
                 said += "${problem == FirmwareProblem.STOPPED} $words"

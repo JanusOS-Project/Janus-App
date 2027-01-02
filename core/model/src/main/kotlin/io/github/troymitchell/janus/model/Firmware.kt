@@ -169,6 +169,18 @@ enum class FirmwareProblem {
      */
     OTHER_BOOT_MANAGER,
 
+    /**
+     * The firmware of the watch's maker takes nothing on so little charge. It does not say how much there is. The app
+     * sends nothing to that firmware: the words are there for when the library says it.
+     */
+    BATTERY_LOW,
+
+    /** The boot manager that answers was itself loaded into the RAM, and the one that is installed is another. */
+    BOOT_MANAGER_IN_RAM,
+
+    /** Somebody wanted to turn the watch off, and it stays on: it might not turn on again. */
+    NOT_POWERED_OFF,
+
     /** The watch does not take this program. */
     NOT_TAKEN,
 

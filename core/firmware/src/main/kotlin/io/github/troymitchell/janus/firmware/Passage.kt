@@ -121,14 +121,13 @@ internal class Passage(
             this.end.complete(end ?: FirmwareEnd.Silent)
             return
         }
-        val detail = listOfNotNull(reason, why.number("code")?.let { "($it)" }, why.text("text"))
         val after = when {
             said.flag("begun") != true -> WatchAfter.AS_BEFORE
             runs == WatchProgram.JANUS_OS -> WatchAfter.JANUS_OS_AGAIN
             runs == WatchProgram.BOOT_MANAGER -> WatchAfter.IN_MENU
             else -> WatchAfter.UNKNOWN
         }
-        fail(problem(reason) ?: FirmwareProblem.FAILED, detail.joinToString(" "), after)
+        fail(problem(reason) ?: FirmwareProblem.FAILED, why.detail(), after)
     }
 
     private fun fail(problem: FirmwareProblem, detail: String?, watch: WatchAfter) {
@@ -226,6 +225,10 @@ internal class Passage(
 /** The library's reasons that say what became of a program that was sent whole. The end has them, and no problem. */
 internal val AFTER_ALL = setOf("ram-silent", "other-version")
 
+/** The library's name for a reason, the watch's own number for it, and its own words. */
+internal fun Said.detail() =
+    listOfNotNull(text("reason"), number("code")?.let { "($it)" }, text("text")).joinToString(" ")
+
 /**
  * The library's reasons (webota/lib/reasons.js) in the words of the model. Null: not here yet, as after a new version of
  * the library, and `ReasonsTest` says so. One for which there is nothing better to say is [FirmwareProblem.FAILED] on
@@ -252,6 +255,12 @@ internal fun problem(reason: String): FirmwareProblem? = when (reason) {
     "jbm-behind" -> FirmwareProblem.OLD_BOOT_MANAGER
 
     "jbm-foreign" -> FirmwareProblem.OTHER_BOOT_MANAGER
+
+    "stock-battery-low" -> FirmwareProblem.BATTERY_LOW
+
+    "jbm-in-ram" -> FirmwareProblem.BOOT_MANAGER_IN_RAM
+
+    "not-powered-off" -> FirmwareProblem.NOT_POWERED_OFF
 
     "package-refused", "start-refused", "image-refused", "image-bad", "packet-refused", "end-refused",
     "package-not-taken",

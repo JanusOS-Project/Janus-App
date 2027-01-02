@@ -403,7 +403,13 @@ private fun ColumnScope.Over(view: FirmwareView.Over, side: Dp, known: Boolean, 
 }
 
 /** Where the words are all there is to say. The library's name for the reason would only puzzle whoever reads it. */
-private val PLAIN = setOf(FirmwareProblem.STOPPED, FirmwareProblem.OTHER_BOOT_MANAGER)
+private val PLAIN = setOf(
+    FirmwareProblem.STOPPED,
+    FirmwareProblem.OTHER_BOOT_MANAGER,
+    FirmwareProblem.BATTERY_LOW,
+    FirmwareProblem.BOOT_MANAGER_IN_RAM,
+    FirmwareProblem.NOT_POWERED_OFF,
+)
 
 /** JanusOS 0.0.9, as far as it says so. */
 @Composable
@@ -459,7 +465,13 @@ private val FirmwareStep.text
 
 @get:StringRes
 private val FirmwareProblem.title
-    get() = if (this == FirmwareProblem.STOPPED) R.string.firmware_stopped else R.string.problem_failed_title
+    get() = when (this) {
+        FirmwareProblem.STOPPED -> R.string.firmware_stopped
+        FirmwareProblem.BATTERY_LOW -> R.string.firmware_battery_title
+        FirmwareProblem.BOOT_MANAGER_IN_RAM -> R.string.firmware_in_ram_title
+        FirmwareProblem.NOT_POWERED_OFF -> R.string.firmware_stays_on_title
+        else -> R.string.problem_failed_title
+    }
 
 @get:StringRes
 private val FirmwareProblem.text
@@ -475,6 +487,9 @@ private val FirmwareProblem.text
         FirmwareProblem.NOT_OFFERED -> R.string.firmware_not_offered
         FirmwareProblem.OLD_BOOT_MANAGER -> R.string.firmware_old_helper
         FirmwareProblem.OTHER_BOOT_MANAGER -> R.string.firmware_other_helper
+        FirmwareProblem.BATTERY_LOW -> R.string.firmware_battery_text
+        FirmwareProblem.BOOT_MANAGER_IN_RAM -> R.string.firmware_in_ram_text
+        FirmwareProblem.NOT_POWERED_OFF -> R.string.firmware_stays_on_text
         FirmwareProblem.NOT_TAKEN -> R.string.firmware_not_taken
         FirmwareProblem.NOT_TRUSTED -> R.string.firmware_not_trusted
     }

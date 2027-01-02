@@ -91,6 +91,15 @@ class PlayFirmware(
             "other-helper" to FirmwareStep.Ended(
                 FirmwareEnd.Failed(FirmwareProblem.OTHER_BOOT_MANAGER, "jbm-foreign", WatchAfter.AS_BEFORE),
             ),
+            "battery-low" to FirmwareStep.Ended(
+                FirmwareEnd.Failed(FirmwareProblem.BATTERY_LOW, "stock-battery-low (79)", WatchAfter.AS_BEFORE),
+            ),
+            "in-ram" to FirmwareStep.Ended(
+                FirmwareEnd.Failed(FirmwareProblem.BOOT_MANAGER_IN_RAM, "jbm-in-ram", WatchAfter.IN_MENU),
+            ),
+            "stays-on" to FirmwareStep.Ended(
+                FirmwareEnd.Failed(FirmwareProblem.NOT_POWERED_OFF, "not-powered-off", WatchAfter.IN_MENU),
+            ),
             "old-key" to FirmwareStep.Ended(
                 FirmwareEnd.Failed(FirmwareProblem.OLD_KEY, "disconnected, status 5", WatchAfter.AS_BEFORE),
             ),

@@ -1253,6 +1253,24 @@ class ScreenShots {
 
     @Test fun firmwareOtherHelperSmall() = firmwareStep(Small, "other-helper")
 
+    @Test fun firmwareInRamLight() = firmwareStep(Light, "in-ram")
+
+    @Test fun firmwareInRamDark() = firmwareStep(Dark, "in-ram")
+
+    @Test fun firmwareInRamChinese() = firmwareStep(Chinese, "in-ram")
+
+    @Test fun firmwareInRamLarge() = firmwareStep(Large, "in-ram")
+
+    @Test fun firmwareInRamSmall() = firmwareStep(Small, "in-ram")
+
+    @Test fun firmwareBatteryLowLight() = firmwareStep(Light, "battery-low")
+
+    @Test fun firmwareBatteryLowChinese() = firmwareStep(Chinese, "battery-low")
+
+    @Test fun firmwareStaysOnLight() = firmwareStep(Light, "stays-on")
+
+    @Test fun firmwareStaysOnChinese() = firmwareStep(Chinese, "stays-on")
+
     @Test fun firmwareOldKeyLight() = firmwareStep(Light, "old-key")
 
     @Test fun firmwareOldKeyChinese() = firmwareStep(Chinese, "old-key")
