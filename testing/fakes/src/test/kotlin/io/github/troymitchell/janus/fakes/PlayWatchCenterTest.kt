@@ -77,7 +77,30 @@ class PlayWatchCenterTest {
                 assertEquals(day, play.watch.value?.today?.day)
                 assertEquals(play.watch.value?.today?.steps, play.days(day, day).first().single().steps)
                 assertEquals(play.watch.value?.today?.steps, play.hours(day).first().sumOf { it.steps })
+                // The last rate lies in what was measured that day, which at midnight may be the one before
+                val heart = play.watch.value?.today?.heart!!
+                val measured = play.heartDays(day.minusDays(1), day).first()
+                    .single { it.day == heart.at.atZone(zone).toLocalDate() }.range!!
+                assertTrue("$heart in $measured", heart.bpm in measured.low..measured.high && heart.at < now)
             }
+        }
+    }
+
+    @Test
+    fun `the heart rate of an hour lies in that of its day, and there are hours and days without one`() = runTest {
+        val play = PlayWatchCenter("full-year")
+        val days = play.heartDays(today.minusDays(365), today).first()
+        assertEquals(366, days.size)
+        assertTrue(days.any { it.resting == null })
+        for (day in days.takeLast(30)) {
+            val range = day.range!!
+            val hours = play.heartHours(day.day).first()
+            assertEquals((0..23).toList(), hours.map { it.hour })
+            assertTrue("${day.day}", hours.any { it.range == null })
+            assertEquals(range.low, hours.mapNotNull { it.range }.minOf { it.low })
+            assertEquals(range.high, hours.mapNotNull { it.range }.maxOf { it.high })
+            assertTrue("$day", range.low in 40..60 && range.high in 100..220)
+            assertTrue("$day", day.resting?.let { it in 50..65 } != false)
         }
     }
 
@@ -87,6 +110,8 @@ class PlayWatchCenterTest {
         val empty = PlayWatchCenter("empty-history")
         assertNull(empty.firstDay().first())
         assertEquals(0, empty.watch.value?.today?.steps)
+        assertNull(empty.firstHeartDay().first())
+        assertNull(empty.watch.value?.today?.heart)
     }
 
     @Test
@@ -149,9 +174,11 @@ class PlayWatchCenterTest {
     }
 
     @Test
-    fun `a plain watch has nothing of what only some have, and one not heard has said nothing`() {
+    fun `a plain watch has nothing of what only some have, and one not heard has said nothing`() = runTest {
         val plain = PlayWatchCenter("plain").watch.value!!
         assertEquals(Ability.entries.toSet() - Ability.MEDIA, plain.abilities)
+        assertNull(plain.today?.heart)
+        assertNull(PlayWatchCenter("plain").firstHeartDay().first())
         val settings = plain.settings!!
         assertEquals(60, settings.brightness)
         val others = with(settings) {

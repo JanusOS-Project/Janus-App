@@ -8,6 +8,7 @@ import io.github.troymitchell.janus.model.BrowserLoan
 import io.github.troymitchell.janus.model.Charge
 import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.FoundWatch
+import io.github.troymitchell.janus.model.HeartRate
 import io.github.troymitchell.janus.model.Language
 import io.github.troymitchell.janus.model.LinkState
 import io.github.troymitchell.janus.model.Outcome
@@ -49,7 +50,12 @@ class PlayWatchCenter private constructor(
 ) : WatchCenter, BrowserLoan, ActivityHistory by history {
 
     constructor(scene: PlayScene = PlayScene(), now: Instant = NOW, zone: ZoneId = ZONE) :
-        this(scene, now, zone, FixedHistory(bucketsOf(scene, now, zone)))
+        this(
+            scene,
+            now,
+            zone,
+            FixedHistory(bucketsOf(scene, now, zone), heartOf(scene, now, zone), restingOf(scene, now, zone)),
+        )
 
     constructor(name: String, now: Instant = NOW, zone: ZoneId = ZONE) :
         this(requireNotNull(PlayScene.named[name]) { "no scene $name" }, now, zone)
@@ -68,6 +74,9 @@ class PlayWatchCenter private constructor(
             stepGoal = GOAL,
             distanceMeters = stepsToday(scene, now, zone) * 7 / 10,
             activeKcal = stepsToday(scene, now, zone) / 25,
+            heart = heartOf(scene.copy(days = scene.days?.let { 1 }), now, zone).lastOrNull()?.let {
+                HeartRate(it.mean, minOf(it.start.plusSeconds(480), now.minusSeconds(60)))
+            },
         ),
         settings = if (scene.plain) PLAIN else FULL,
         sync = if (scene.syncing) SyncState.Running else SyncState.Idle,
@@ -238,9 +247,17 @@ class PlayWatchCenter private constructor(
             FoundWatch(WatchId("play-2"), "Janus 4F2A", signal = -72, paired = false),
         )
 
-        private fun bucketsOf(scene: PlayScene, now: Instant, zone: ZoneId) = scene.days?.let {
-            PlayHistory.buckets(now.atZone(zone).toLocalDate().minusDays(it.toLong()), now, zone)
-        }.orEmpty()
+        private fun firstOf(scene: PlayScene, now: Instant, zone: ZoneId) =
+            scene.days?.let { now.atZone(zone).toLocalDate().minusDays(it.toLong()) }
+
+        private fun bucketsOf(scene: PlayScene, now: Instant, zone: ZoneId) =
+            firstOf(scene, now, zone)?.let { PlayHistory.buckets(it, now, zone) }.orEmpty()
+
+        private fun heartOf(scene: PlayScene, now: Instant, zone: ZoneId) =
+            firstOf(scene, now, zone)?.takeIf { !scene.plain }?.let { PlayHistory.heart(it, now, zone) }.orEmpty()
+
+        private fun restingOf(scene: PlayScene, now: Instant, zone: ZoneId) =
+            firstOf(scene, now, zone)?.takeIf { !scene.plain }?.let { PlayHistory.resting(it, now, zone) }.orEmpty()
 
         /** The same steps as in the history's last day, so that Today and Activity agree. */
         private fun stepsToday(scene: PlayScene, now: Instant, zone: ZoneId) =

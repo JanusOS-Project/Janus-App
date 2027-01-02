@@ -1,0 +1,247 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "ceaabc44ab617f5b1034ead95e4c968c",
+    "entities": [
+      {
+        "tableName": "steps",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`watch` TEXT NOT NULL, `start` INTEGER NOT NULL, `offset` INTEGER NOT NULL, `steps` INTEGER NOT NULL, `day` INTEGER NOT NULL, `hour` INTEGER NOT NULL, PRIMARY KEY(`watch`, `start`))",
+        "fields": [
+          {
+            "fieldPath": "watch",
+            "columnName": "watch",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "start",
+            "columnName": "start",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "offset",
+            "columnName": "offset",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "steps",
+            "columnName": "steps",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "day",
+            "columnName": "day",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hour",
+            "columnName": "hour",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "watch",
+            "start"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_steps_day",
+            "unique": false,
+            "columnNames": [
+              "day"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_steps_day` ON `${TABLE_NAME}` (`day`)"
+          }
+        ]
+      },
+      {
+        "tableName": "cursor",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`watch` TEXT NOT NULL, `history` INTEGER NOT NULL, `next` INTEGER NOT NULL, PRIMARY KEY(`watch`))",
+        "fields": [
+          {
+            "fieldPath": "watch",
+            "columnName": "watch",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "history",
+            "columnName": "history",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "next",
+            "columnName": "next",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "watch"
+          ]
+        }
+      },
+      {
+        "tableName": "heart",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`watch` TEXT NOT NULL, `start` INTEGER NOT NULL, `offset` INTEGER NOT NULL, `low` INTEGER NOT NULL, `high` INTEGER NOT NULL, `mean` INTEGER NOT NULL, `count` INTEGER NOT NULL, `resting` INTEGER, `day` INTEGER NOT NULL, `hour` INTEGER NOT NULL, PRIMARY KEY(`watch`, `start`))",
+        "fields": [
+          {
+            "fieldPath": "watch",
+            "columnName": "watch",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "start",
+            "columnName": "start",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "offset",
+            "columnName": "offset",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "low",
+            "columnName": "low",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "high",
+            "columnName": "high",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mean",
+            "columnName": "mean",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "count",
+            "columnName": "count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resting",
+            "columnName": "resting",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "day",
+            "columnName": "day",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hour",
+            "columnName": "hour",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "watch",
+            "start"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_heart_day",
+            "unique": false,
+            "columnNames": [
+              "day"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_heart_day` ON `${TABLE_NAME}` (`day`)"
+          }
+        ]
+      },
+      {
+        "tableName": "resting",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`watch` TEXT NOT NULL, `day` INTEGER NOT NULL, `bpm` INTEGER NOT NULL, PRIMARY KEY(`day`, `watch`))",
+        "fields": [
+          {
+            "fieldPath": "watch",
+            "columnName": "watch",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "day",
+            "columnName": "day",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bpm",
+            "columnName": "bpm",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "day",
+            "watch"
+          ]
+        }
+      },
+      {
+        "tableName": "heart_cursor",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`watch` TEXT NOT NULL, `history` INTEGER NOT NULL, `next` INTEGER NOT NULL, PRIMARY KEY(`watch`))",
+        "fields": [
+          {
+            "fieldPath": "watch",
+            "columnName": "watch",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "history",
+            "columnName": "history",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "next",
+            "columnName": "next",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "watch"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ceaabc44ab617f5b1034ead95e4c968c')"
+    ]
+  }
+}

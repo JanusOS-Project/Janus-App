@@ -1,21 +1,25 @@
 # Storage
 
-What outlives the process: the steps of every watch this phone ever had (Room), the one watch it knows now, and
-what the user has chosen for the app itself (DataStore).
+What outlives the process: the steps and the heart rate of every watch this phone ever had (Room), the one watch it
+knows now, and what the user has chosen for the app itself (DataStore).
 
 | File | Owns |
 | --- | --- |
 | `Storage.kt` | Opens them, and hands them out as the stores of `core:model` |
-| `HistoryDatabase.kt`, `RoomHistoryStore.kt` | The steps of all watches, and where the copy of each one stands |
+| `HistoryDatabase.kt`, `RoomHistoryStore.kt` | The steps, the heart rate and the resting rates of all watches, and where each copy stands |
 | `PreferencesKnownWatchStore.kt` | The known watch, and what it said last |
 | `PreferencesAppSettings.kt` | The settings of the app, which stay with every watch |
 | `PreferencesUpdateStore.kt` | The last list of releases, when somebody looked, and what the user was told and has seen |
 
 - Everything is `internal` but `Storage`, which `app` opens once.
-- A page of steps and the cursor behind it are one transaction. A cursor that goes back
+- A page and the cursor behind it are one transaction. A cursor that goes back
   within the same history takes the later buckets along: the watch's clock was
   set back, and the watch has dropped them too.
-- Keep the steps for good: unpairing and another watch delete nothing.
+- The steps and the heart rate have a cursor each, in tables of their own: a heart rate that is new to a phone is read
+  from its start, without a word about the steps.
+- A resting rate is the watch's last word on that day. A later one replaces it, and nothing but a clock that went back
+  deletes it.
+- Keep all of it for good: unpairing and another watch delete nothing.
 - A day and an hour are those of the watch at that moment. They are computed when
   a bucket is stored, and asked for by index.
 - What the watch can do is kept by the names of `Ability`: do not rename one. A file without it, as 0.0.1 wrote it, is
@@ -31,7 +35,8 @@ what the user has chosen for the app itself (DataStore).
 ## Change the schema
 
 Raise `HistoryDatabase.VERSION`, write the migration, build once and add the new file in
-`schemas/`. `MigrationTest` opens a database of every version in there and finds its
+`schemas/`. For new tables and columns Room makes the migration itself from the two files:
+`autoMigrations`. `MigrationTest` opens a database of every version in there and finds its
 steps again.
 
 ## Verification

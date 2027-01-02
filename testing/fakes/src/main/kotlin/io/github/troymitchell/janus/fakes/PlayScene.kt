@@ -19,7 +19,7 @@ data class PlayScene(
     val ringing: Boolean = false,
     /** False: known, but not connected since the app remembers what a watch can do. */
     val heard: Boolean = true,
-    /** A watch with nothing but what every one has: no music, quiet hours, choice of vibration or reminder. */
+    /** A watch with nothing but what every one has: no music, heart rate, quiet hours, choice of vibration or reminder. */
     val plain: Boolean = false,
     /** The JanusOS it runs, and what it says of its boot manager. One from before 0.0.2 says nothing. */
     val firmware: String = "0.0.1-play",

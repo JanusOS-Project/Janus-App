@@ -6,9 +6,12 @@ import io.github.troymitchell.janus.model.ActivityHistory
 import io.github.troymitchell.janus.model.Battery
 import io.github.troymitchell.janus.model.BrowserLoan
 import io.github.troymitchell.janus.model.Charge
+import io.github.troymitchell.janus.model.DayHeart
 import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.DaySteps
 import io.github.troymitchell.janus.model.FoundWatch
+import io.github.troymitchell.janus.model.HeartRange
+import io.github.troymitchell.janus.model.HourHeart
 import io.github.troymitchell.janus.model.HourSteps
 import io.github.troymitchell.janus.model.Language
 import io.github.troymitchell.janus.model.LinkState
@@ -195,6 +198,39 @@ internal class PlayHistory(
     }
 
     override fun firstDay(): Flow<LocalDate?> = flowOf(first)
+
+    /** An hour in which the watch was charged has no range, and neither has one that is still to come. */
+    fun heartOf(day: LocalDate): List<HeartRange?> {
+        val now = day == today.toLocalDate()
+        val seed = (day.toEpochDay() * 7919 % 1000).toInt()
+        val charged = if (now) 6 else 16 + seed % 6
+        val highest = listOf(7, 6, 5, 5, 6, 8, 14, 58, 66, 29, 22, 24, 47, 39, 18, 20, 24, 52, 71, 48, 31, 19, 12, 9)
+        return List(24) { hour ->
+            val there = first != null && day in first..today.toLocalDate() && (!now || hour <= today.hour)
+            if (!there || hour == charged) return@List null
+            val low = (if (hour < 7) 47 else 58) + (seed + hour * 5) % 6
+            HeartRange(low, low + highest[hour] + seed % 7)
+        }
+    }
+
+    /** Some days have none: the watch was not worn for long enough. */
+    fun restingOf(day: LocalDate): Int? {
+        val seed = (day.toEpochDay() * 7919 % 1000).toInt()
+        return (53 + seed % 8).takeIf { heartOf(day).any { it != null } && day.toEpochDay() % 9 != 0L }
+    }
+
+    override fun heartDays(first: LocalDate, last: LocalDate): Flow<List<DayHeart>> = flowOf(
+        generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }.map { day ->
+            val hours = heartOf(day).filterNotNull().ifEmpty { null }
+            val range = hours?.let { HeartRange(it.minOf(HeartRange::low), it.maxOf(HeartRange::high)) }
+            DayHeart(day, range, restingOf(day))
+        }.toList(),
+    )
+
+    override fun heartHours(day: LocalDate): Flow<List<HourHeart>> =
+        flowOf(heartOf(day).mapIndexed { hour, range -> HourHeart(hour, range) })
+
+    override fun firstHeartDay(): Flow<LocalDate?> = flowOf(first)
 }
 
 internal class PlayAccess(

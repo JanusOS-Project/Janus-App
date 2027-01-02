@@ -5,7 +5,12 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import io.github.troymitchell.janus.fakes.InMemoryHistoryStore
+import io.github.troymitchell.janus.model.DayHeart
+import io.github.troymitchell.janus.model.HeartBucket
+import io.github.troymitchell.janus.model.HeartRange
 import io.github.troymitchell.janus.model.HistoryCursor
+import io.github.troymitchell.janus.model.HourHeart
+import io.github.troymitchell.janus.model.RestingRate
 import io.github.troymitchell.janus.model.StepBucket
 import io.github.troymitchell.janus.model.WatchId
 import java.time.Duration
@@ -19,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -177,5 +183,170 @@ class HistoryStoreTest {
     @Test
     fun `days in the wrong order are nothing`() = runTest {
         assertEquals(emptyList<Any>(), store.days(day, day.minusDays(1)).first())
+        assertEquals(emptyList<Any>(), store.heartDays(day, day.minusDays(1)).first())
+    }
+
+    // The heart rate
+
+    private fun beats(local: String, range: IntRange, offset: ZoneOffset = ZoneOffset.UTC) = HeartBucket(
+        start = LocalDateTime.parse(local).toInstant(offset),
+        offset = offset,
+        low = range.first,
+        high = range.last,
+        mean = (range.first + range.last) / 2,
+        count = 2,
+        resting = null,
+    )
+
+    private suspend fun resting(day: LocalDate = this.day) = store.heartDays(day, day).first().single().resting
+
+    @Test
+    fun `where nothing was measured there is nothing, and no 0`() = runTest {
+        assertNull(store.heartCursor(watch))
+        assertNull(store.firstHeartDay().first())
+        assertEquals(DayHeart(day, null, null), store.heartDays(day, day).first().single())
+        assertEquals(List(24) { HourHeart(it, null) }, store.heartHours(day).first())
+        // Steps are no heart rate, and the other way round
+        store.put(watch, listOf(bucket("2026-12-24T10:00", 10)), cursor(100))
+        assertNull(store.firstHeartDay().first())
+        assertNull(store.heartCursor(watch))
+        store.putHeart(watch, listOf(beats("2026-12-23T10:00", 60..70)), emptyList(), cursor(200))
+        assertEquals(cursor(100), store.cursor(watch))
+        assertEquals(day, store.firstDay().first())
+    }
+
+    @Test
+    fun `a day and an hour go from the lowest to the highest of their quarters, in the watch's local time`() = runTest {
+        val shanghai = ZoneOffset.ofHours(8)
+        store.putHeart(
+            watch,
+            listOf(
+                beats("2026-12-24T23:45", 61..63),
+                beats("2026-12-25T08:15", 70..90, shanghai),
+                beats("2026-12-25T08:30", 55..80, shanghai),
+                beats("2026-12-25T21:00", 66..140, shanghai),
+            ),
+            emptyList(),
+            cursor(),
+        )
+        val next = day.plusDays(1)
+        assertEquals(
+            listOf(HeartRange(61, 63), HeartRange(55, 140)),
+            store.heartDays(day, next).first().map {
+                it.range
+            },
+        )
+        val hours = store.heartHours(next).first()
+        assertEquals(HeartRange(55, 90), hours[8].range)
+        assertEquals(HeartRange(66, 140), hours[21].range)
+        assertEquals(22, hours.count { it.range == null })
+        assertEquals(day, store.firstHeartDay().first())
+    }
+
+    @Test
+    fun `a later resting rate of a day replaces the earlier one, and a day that is not told stays`() = runTest {
+        val before = day.minusDays(1)
+        store.putHeart(watch, emptyList(), listOf(RestingRate(day, 64), RestingRate(before, 60)), cursor(100))
+        store.putHeart(watch, emptyList(), listOf(RestingRate(day, 58)), cursor(200))
+        assertEquals(58, resting())
+        assertEquals(60, resting(before))
+        // Higher is later too
+        store.putHeart(watch, emptyList(), listOf(RestingRate(day, 59)), cursor(200))
+        assertEquals(59, resting())
+        // A day of which there is only this
+        assertEquals(DayHeart(before, null, 60), store.heartDays(before, before).first().single())
+        assertEquals(before, store.firstHeartDay().first())
+    }
+
+    @Test
+    fun `a page of the heart rate, its resting rates and its cursor are stored together or not at all`() = runTest {
+        store.putHeart(watch, listOf(beats("2026-12-24T10:00", 60..70)), listOf(RestingRate(day, 58)), cursor(100))
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER full BEFORE UPDATE ON heart_cursor BEGIN SELECT RAISE(ABORT, 'the disk is full'); END",
+        )
+        val failure = runCatching {
+            val resting = listOf(RestingRate(day, 50))
+            store.putHeart(watch, listOf(beats("2026-12-24T11:00", 40..200)), resting, cursor(200))
+        }
+        assertEquals(true, failure.isFailure)
+        assertEquals(DayHeart(day, HeartRange(60, 70), 58), store.heartDays(day, day).first().single())
+        assertEquals(cursor(100), store.heartCursor(watch))
+    }
+
+    @Test
+    fun `a cursor that goes back takes the heart rate and the resting rates after it, of this watch`() = runTest {
+        fun at(time: String) = Instant.parse("2026-12-$time:00Z").epochSecond
+        val other = WatchId("b")
+        val page = listOf(beats("2026-12-22T10:00", 60..70), beats("2026-12-24T10:00", 40..90))
+        val rates = listOf(RestingRate(day.minusDays(2), 57), RestingRate(day, 55))
+        store.putHeart(watch, page, rates, cursor(at("24T10:15")))
+        store.putHeart(other, listOf(beats("2026-12-24T10:00", 50..60)), rates.takeLast(1), cursor(at("24T10:15")))
+        // Another history is no clock that went back
+        store.putHeart(watch, emptyList(), emptyList(), cursor(at("20T10:00"), id = 8))
+        assertEquals(DayHeart(day, HeartRange(40, 90), 55), store.heartDays(day, day).first().single())
+
+        store.putHeart(watch, emptyList(), emptyList(), cursor(at("24T10:15"), id = 8))
+        store.putHeart(other, emptyList(), listOf(RestingRate(day, 59)), cursor(at("24T10:15")))
+        store.putHeart(watch, emptyList(), emptyList(), cursor(at("22T10:15"), id = 8))
+        assertEquals(DayHeart(day, HeartRange(50, 60), 59), store.heartDays(day, day).first().single())
+        assertEquals(57, resting(day.minusDays(2)))
+    }
+
+    @Test
+    fun `a screen hears of a new resting rate alone`() = runTest {
+        store.heartDays(day, day).test {
+            assertNull(awaitItem().single().resting)
+            store.putHeart(watch, emptyList(), listOf(RestingRate(day, 58)), cursor())
+            assertEquals(58, awaitItem().single().resting)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `it answers for the heart rate as the rule in a few lines does`() = runTest {
+        val random = Random(2)
+        val rule = InMemoryHistoryStore()
+        val first = LocalDate.of(2026, 12, 18)
+        val last = LocalDate.of(2027, 1, 2)
+        repeat(60) {
+            val watch = WatchId("w${random.nextInt(2)}")
+            val page = List(random.nextInt(30)) {
+                val start = Instant.parse("2026-12-20T00:00:00Z") + Duration.ofMinutes(15L * random.nextInt(900))
+                val low = random.nextInt(40, 120)
+                val offset = ZoneOffset.ofTotalSeconds(60 * random.nextInt(-840, 841))
+                HeartBucket(start, offset, low, low + random.nextInt(60), low, 1, low.takeIf { random.nextBoolean() })
+            }.distinctBy(HeartBucket::start)
+            val resting = List(random.nextInt(4)) {
+                RestingRate(first.plusDays(random.nextLong(16)), random.nextInt(45, 75))
+            }.distinctBy(RestingRate::day)
+            val next = Instant.parse("2026-12-20T00:00:00Z").epochSecond + 900L * random.nextInt(900)
+            val cursor = cursor(next, id = random.nextLong(2))
+            store.putHeart(watch, page, resting, cursor)
+            rule.putHeart(watch, page, resting, cursor)
+            assertEquals(rule.heartDays(first, last).first(), store.heartDays(first, last).first())
+            assertEquals(rule.firstHeartDay().first(), store.firstHeartDay().first())
+            assertEquals(rule.heartCursor(watch), store.heartCursor(watch))
+        }
+        generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }.forEach {
+            assertEquals(rule.heartHours(it).first(), store.heartHours(it).first())
+        }
+    }
+
+    @Test
+    fun `a year of a heart rate is asked for by index`() = runTest {
+        val start = Instant.parse("2026-01-01T00:00:00Z")
+        val buckets = List(365 * 96) {
+            HeartBucket(start + Duration.ofMinutes(15L * it), ZoneOffset.UTC, 50, 90, 70, 3, null)
+        }
+        store.putHeart(watch, buckets, emptyList(), cursor())
+        val year = store.heartDays(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31)).first()
+        assertEquals(365, year.count { it.range == HeartRange(50, 90) })
+        val plan = database.openHelper.readableDatabase.query(
+            "EXPLAIN QUERY PLAN SELECT day, low, high FROM heart WHERE day BETWEEN 1 AND 2 " +
+                "UNION ALL SELECT day, bpm, bpm FROM resting WHERE day BETWEEN 1 AND 2",
+        )
+        val steps = plan.use { generateSequence { if (it.moveToNext()) it.getString(3) else null }.toList() }
+        assertTrue("$steps", steps.any { "heart USING INDEX index_heart_day" in it })
+        assertTrue("$steps", steps.any { "resting USING INDEX sqlite_autoindex_resting_1 (day" in it })
     }
 }
