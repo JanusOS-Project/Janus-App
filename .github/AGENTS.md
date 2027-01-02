@@ -2,7 +2,8 @@
 
 `workflows/ci.yml` checks a commit and builds the packages, `workflows/release.yml` gives out a tag with the
 packages that the first has built. `workflows/janusos.yml` is the part of `ci.yml` that runs the app against
-JanusOS. They say which job runs where, in what order and for how
+JanusOS, and `workflows/nightly.yml` does that with the newest JanusOS in development.
+They say which job runs where, in what order and for how
 long. What a job does is in Gradle and in the scripts of [tools](../tools/AGENTS.md), which run without GitHub.
 
 - Keep logic out of the YAML. A step sets the environment and calls a script, so that a failure can
@@ -13,6 +14,11 @@ long. What a job does is in Gradle and in the scripts of [tools](../tools/AGENTS
   file in `gradle/wrapper`. JanusOS comes by the full commit in `tools/e2e/janusos.commit`, and what it is built with by
   the versions and sums that this commit has. Update `distributionSha256Sum` and `gradle-wrapper.jar.sha256` with
   Gradle, from the sums on its [release page](https://gradle.org/release-checksums/).
+- `nightly.yml` is the one exception: it follows a branch of JanusOS, whose commit and whose downloads nobody here has
+  seen. So it only tells, and nothing waits for it. `tools/e2e/newest.py` turns the branch into a full commit once, all
+  jobs go by that, and it is in the log and in the names of the jobs. It may only read and is given no secret. It
+  saves no cache, as later runs, a release's among them, would read that (`keep: false`), and no other run
+  takes its artifacts. Keep all of this, and give no other workflow a branch.
 - Give every job a `timeout-minutes` and the least `permissions`. Only `publish` may write, and only `sign`
   sees the key, in one step and in a release only.
 - Pass what an event or an input says to a script through `env`, never into its text.
@@ -23,7 +29,7 @@ long. What a job does is in Gradle and in the scripts of [tools](../tools/AGENTS
 
 ## Verification
 
-Run both workflows with `act.sh` ([how](../docs/testing.md#on-your-own-machine)), the release in a clone with
+Run the workflows with `act.sh` ([how](../docs/testing.md#on-your-own-machine)), the release in a clone with
 the tag in it, and look at what the last job lists. For a new check, spoil what it guards and see it stop.
 
 act cannot show the checkout, for which it copies the tree, artifacts, GitHub's cache, the environment with its

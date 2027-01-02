@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2026 Troy Mitchell <me@troy-y.org>
+#
+# Each night the app against the newest JanusOS in development, to hear early that the two have come apart. Nothing
+# waits for it: a change here is checked against the JanusOS of tools/e2e/janusos.commit (ci.yml). By hand it tries any
+# commit of JanusOS. It is the one workflow that runs what nobody here has pinned (.github/AGENTS.md), so it
+# sees no secret, may only read, and leaves nothing behind for another run.
+name: Nightly
+
+on:
+  schedule:
+    # Not at the full hour, when GitHub has the most to do. It may still come hours late, or not at all
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The JanusOS to try, as a full commit. The newest in development without it
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+jobs:
+  newest:
+    name: The newest JanusOS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      commit: ${{ steps.newest.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A branch may move while the jobs run. All of them go by this commit
+      - id: newest
+        name: Which commit
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: python3 -I tools/e2e/newest.py ${COMMIT:+--commit "$COMMIT"} --github "$GITHUB_OUTPUT"
+
+  packages:
+    name: Build the app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          keep: 'false'
+      - name: Build
+        run: |
+          ./gradlew assembleDebug :app:assembleDebugAndroidTest
+          mkdir -p out/packages
+          cp app/build/outputs/apk/debug/app-debug.apk out/packages
+      - uses: ./.github/actions/handover
+        with:
+          put: packages
+          path: out/packages
+      - uses: ./.github/actions/handover
+        with:
+          put: device-tests
+          path: app/build/outputs/apk/androidTest/debug
+
+  janusos:
+    name: JanusOS
+    needs: [newest, packages]
+    uses: ./.github/workflows/janusos.yml
+    with:
+      commit: ${{ needs.newest.outputs.commit }}
+      keep: false

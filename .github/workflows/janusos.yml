@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (c) 2026 Troy Mitchell <me@troy-y.org>
 #
-# The app against JanusOS itself in QEMU, with the packages that the run has built: a part of ci.yml.
-# Both jobs are tools/e2e/janusos.sh, which does the same on your own machine: docs/testing.md, "Against JanusOS".
+# The app against JanusOS itself in QEMU, with the packages that the run has built: a part of ci.yml, and of
+# nightly.yml. Both jobs are tools/e2e/janusos.sh, which does the same on your own machine: docs/testing.md, "Against
+# JanusOS".
 name: JanusOS
 
 on:
@@ -12,6 +13,10 @@ on:
         description: The JanusOS to test against, as a full commit. That of tools/e2e/janusos.commit without it
         type: string
         default: ''
+      keep:
+        description: Whether what is fetched may be kept for later runs
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -34,9 +39,17 @@ jobs:
             libglib2.0-dev libslirp-dev zlib1g-dev
       # Only what comes from the network, and QEMU. JanusOS is compiled each time
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ inputs.keep }}
         with:
           path: build/janusos
           key: janusos-${{ hashFiles('tools/e2e/janusos.commit', 'tools/e2e/janusos.sh') }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !inputs.keep }}
+        with:
+          path: build/janusos
+          key: janusos-${{ hashFiles('tools/e2e/janusos.commit', 'tools/e2e/janusos.sh') }}
+          # Of another commit, for the compiler and QEMU, which mostly are the same
+          restore-keys: janusos-
       - name: Build
         env:
           COMMIT: ${{ inputs.commit }}

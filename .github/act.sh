@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (c) 2026 Troy Mitchell <me@troy-y.org>
 #
-# Usage: .github/act.sh [-C TREE] [-w WORK] ci|release [TAG] [act's options]
+# Usage: .github/act.sh [-C TREE] [-w WORK] ci|nightly|release [TAG] [act's options]
 #
 # Runs a workflow on this machine with act (https://nektosact.com) and docker, in containers of Ubuntu 24.04 as
-# GitHub's: ci.yml as a push to main does, release.yml as a push of TAG, or without one as started by hand, a
+# GitHub's: ci.yml as a push to main does, nightly.yml as started by hand, release.yml as a push of TAG, or without one as started by hand, a
 # rehearsal. Nothing is published, whatever the workflow. It needs /dev/kvm for the emulator.
 #
 # TREE is a clone of the repository, the current directory by default. Make one for a release: it is to have the
@@ -29,7 +29,7 @@ while getopts C:w: option; do
     esac
 done
 shift $((OPTIND - 1))
-workflow=${1:?usage: act.sh [-C TREE] [-w WORK] ci|release [TAG] [act options]}
+workflow=${1:?usage: act.sh [-C TREE] [-w WORK] ci|nightly|release [TAG] [act options]}
 shift
 tag=
 if [[ $workflow == release && ${1:-} == v* ]]; then
@@ -56,12 +56,12 @@ release,?*)
     # The certificate is the last line of the file and no secret: act takes it as GitHub does, as a variable
     secrets=(--secret-file "$KEY" --var "$(grep '^JANUS_ANDROID_CERT_SHA256=' "$KEY")")
     ;;
-release,)
+nightly, | release,)
     event=workflow_dispatch
     ref=refs/heads/$(git -C "$tree" rev-parse --abbrev-ref HEAD)
     ;;
 *)
-    echo "act.sh: $workflow is ci or release" >&2
+    echo "act.sh: $workflow is ci, nightly or release" >&2
     exit 2
     ;;
 esac

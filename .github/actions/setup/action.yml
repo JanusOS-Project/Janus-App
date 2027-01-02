@@ -5,6 +5,9 @@ inputs:
   sdk:
     description: What the Android SDK is for, as tools/sdk.sh takes it, "build", "device" or "tools"
     default: build
+  keep:
+    description: Whether what Gradle fetches may be kept for later runs, "true" or "false"
+    default: 'true'
 runs:
   using: composite
   steps:
@@ -21,7 +24,16 @@ runs:
       run: sha256sum --check --strict gradle-wrapper.jar.sha256
     # Only what comes from the network. Results of a build are not kept: a check starts from the source
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      if: ${{ inputs.sdk == 'build' }}
+      if: ${{ inputs.sdk == 'build' && inputs.keep == 'true' }}
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          ~/.gradle/wrapper
+          ~/.m2/repository/org/robolectric
+        key: gradle-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/build.gradle.kts') }}
+        restore-keys: gradle-
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: ${{ inputs.sdk == 'build' && inputs.keep != 'true' }}
       with:
         path: |
           ~/.gradle/caches/modules-2

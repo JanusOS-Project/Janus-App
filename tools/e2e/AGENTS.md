@@ -22,6 +22,7 @@ it: [testing](../../docs/testing.md#end-to-end).
   copied again (`tools/spec.py pull`), when a JanusOS is released, to the commit of its tag, and when a step needs
   something newer. Run `janusos.sh` with it first, and commit it alone or with what needs it. A commit that is
   merged stays good when its branch goes. One that was rewritten is gone, and the script then says so.
+- `newest.py` chooses the JanusOS of the nightly workflow. `newest_test.py`, a part of `./gradlew check`, sees it choose.
 - A step does not ask which watch it has. The one exception is what a watch cannot do at
   all, which is a property of `Watch`, like `restarts`, or `screen`: JanusOS has one, and a finger and the crown
   that go by the names in the markup of its pages and by its English texts.

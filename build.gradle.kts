@@ -135,4 +135,10 @@ val docsCheckTest = tasks.register<Exec>("docsCheckTest") {
     commandLine("python3", "-B", "tools/docs_test.py")
 }
 
-tasks.check { dependsOn(ktlintCheck, specCheck, webotaCheck, docsCheck, docsCheckTest, releaseCheck) }
+val newestCheck = tasks.register<Exec>("newestCheck") {
+    group = "verification"
+    description = "Tests what chooses the JanusOS that the app is tried against each night."
+    commandLine("python3", "-B", "tools/e2e/newest_test.py")
+}
+
+tasks.check { dependsOn(ktlintCheck, specCheck, webotaCheck, docsCheck, docsCheckTest, releaseCheck, newestCheck) }

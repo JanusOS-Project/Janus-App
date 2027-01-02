@@ -3,6 +3,7 @@
 | Level | Where | Needs |
 | --- | --- | --- |
 | Links between documents, an `AGENTS.md` for each module, the copies of the specification and of the web page's library | `tools/docs.py`, `tools/spec.py`, `tools/webota.py` | Python |
+| Which JanusOS is the newest | `tools/e2e/newest_test.py` | Python, git |
 | What signs, reads and publishes a release | `tools/release/test_release.py` | Python, a JDK, the SDK's build tools |
 | Protocol against the conformance vectors | `core:protocol` | JVM |
 | Connection, sync and adapter against a watch in memory, with virtual time | `core:watch` | JVM |
@@ -334,9 +335,18 @@ from one run to the next, by the commit of it. JanusOS itself is compiled each t
 Actions are pinned by commit. The checksum of the Gradle wrapper is checked before it runs, and the
 wrapper checks that of the Gradle it fetches.
 
+### Each night
+
+[`nightly.yml`](../.github/workflows/nightly.yml) builds the app of `main` and runs it against the newest JanusOS in
+development: the branch `dev/v*` with the highest version, or `main` once that has all of it
+([`newest.py`](../tools/e2e/newest.py)). It is how this side hears of a change over there before the commit in
+`janusos.commit` is changed. Nothing waits for it, and a failure may also be a page of the watch that has other words
+by now. The names of its jobs have the commit, and `tools/e2e/janusos.sh --janusos <commit>` repeats it. GitHub may start it
+hours late. By hand it takes any commit, such as one that is about to be merged in JanusOS.
+
 ### On your own machine
 
-[act](https://nektosact.com) runs both workflows in containers like GitHub's, with docker, `/dev/kvm` and the
+[act](https://nektosact.com) runs the workflows in containers like GitHub's, with docker, `/dev/kvm` and the
 image `ghcr.io/catthehacker/ubuntu:act-24.04`. [`act.sh`](../.github/act.sh) gives it the options they need.
 Nothing is published, whatever the workflow:
 
@@ -344,6 +354,7 @@ Nothing is published, whatever the workflow:
 docker pull ghcr.io/catthehacker/ubuntu:act-24.04
 .github/act.sh ci                       # as a push to main
 .github/act.sh ci --job check           # only the first job
+.github/act.sh nightly                  # against the newest JanusOS
 .github/act.sh release                  # a rehearsal, as started by hand
 ```
 
