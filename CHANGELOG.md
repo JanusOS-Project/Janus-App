@@ -7,7 +7,7 @@ breaks a line where this file does: each point is one line.
 
 ### New
 
-- **Heart rate**, for a watch that measures it: on Today a card with the latest one, how long ago it was, and the lowest and the highest of the day. A tap opens the page with each day of a week or a month, each hour of a day, and the resting rate of the days.
+- **Heart rate**, for a watch that measures it: on Today a card with the latest one, how long ago it was, and the lowest and the highest of the day. A tap opens the page with each day of a week or a month, each hour of a day, and the resting rate of the days. It comes with JanusOS 0.0.3: with an older one the app shows none of it.
 - **Measure heart rate all day** is a switch among the settings of such a watch.
 - **Watch updates** and **App updates** are two pages now, each with its own mark and its own notification. JanusOS and the boot manager are on the first, among the rows of your watch. Janus itself is on the second, among those of the app.
 - **Look once a day** can be turned on for the watch and for the app alone. If you had it on, both are on. Janus still looks no more than once a day for the two together.
