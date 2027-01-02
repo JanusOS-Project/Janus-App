@@ -99,7 +99,7 @@ In the repository's settings:
    | `JANUS_ANDROID_KEY_PASSWORD` | Secret | The same password: a PKCS #12 file has only one |
    | `JANUS_ANDROID_CERT_SHA256` | Variable | The SHA-256 of the certificate, with or without colons |
 
-3. **Rules** for the branch `main`: require the checks *Check and build* and *Tests on a device*.
+3. **Rules** for the branch `main`: require the checks *Check and build*, *Tests on a device* and *JanusOS / App against JanusOS*.
 4. **Rules** for the tags `v*`: only you may create, move or delete them.
 5. **Actions**, *Workflow permissions*: read. The one job that publishes asks for more itself.
 
@@ -136,7 +136,7 @@ and variables under the same names. The rules for the tags then matter more.
 | Job | What it does | What it stops | Script |
 | --- | --- | --- | --- |
 | Prepare | Looks at the tag before anything is built | A tag of another form or number, not on `main`, or not higher than the last | [prepare.py](../tools/release/prepare.py) |
-| CI | All of [ci.yml](../.github/workflows/ci.yml), with the version. It builds both packages, once | A failing test, a library without its licence, a permission that is not listed | |
+| CI | All of [ci.yml](../.github/workflows/ci.yml), with the version. It builds both packages, once | A failing test, here or [against JanusOS](testing.md#against-janusos), a library without its licence, a permission that is not listed | |
 | Sign | Signs that very package with `apksigner`, writes `SHA256SUMS`, reads all of it back | See below | [sign.py](../tools/release/sign.py), [verify.py](../tools/release/verify.py) |
 | Try | Compares the files, installs both apps in an emulator, pairs with a watch in software and opens every page | A release that crashes or does not work once it is shrunk | [trial.py](../tools/release/trial.py) |
 | Publish | Only for a tag: compares the files with those tried, makes the draft, compares again, makes it public | A file that is not the one tried | [publish.sh](../tools/release/publish.sh) |
@@ -181,7 +181,7 @@ only the repository's members see.
 | `0.0.1 is not higher than the last release, v0.0.1` | Raise `janus.version.next`. A number is used once |
 | `the commit ... is not on origin/main` | Merge it first |
 | `the tree differs from its commit` | On your computer: commit, or use a clone. On GitHub a step has changed the tree |
-| A test failed | The artifact `failed-check` has the reports and the pictures that differ, `failed-device` the screen and the log of the emulator |
+| A test failed | The artifact `failed-check` has the reports and the pictures that differ, `failed-device` and `failed-janusos` the screen and the log of the emulator. If only the app against JanusOS failed, `tools/e2e/janusos.sh` repeats it |
 | `The licences page is not that of this release` | A library came or went. Look at its licence and correct [list.json](../ui/screens/src/main/assets/licences/list.json) |
 | `no key to sign with` | The secrets are missing, or the environment does not allow this tag |
 | `apksigner: Failed to load signer`, `keystore password was incorrect` | The password, the alias or the file does not fit the others. Set all four again |

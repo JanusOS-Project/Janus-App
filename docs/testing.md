@@ -324,8 +324,6 @@ request, by hand, and as a part of a [release](release.md):
 | Tests on a device | With these packages, in an emulator: `app/src/androidTest` by `tools/device-tests.sh`, then `tools/e2e/run.py` |
 | JanusOS, two jobs | [`janusos.yml`](../.github/workflows/janusos.yml): `tools/e2e/janusos.sh firmware` builds JanusOS, and `janusos.sh test` runs the app [against it](#against-janusos), with these packages |
 
-The jobs with JanusOS are not in the run of a release, and so cannot stop one.
-
 [`release.yml`](../.github/workflows/release.yml) goes on with the same packages:
 [what each of its jobs stops](release.md#what-each-job-stops). The packages, the release unsigned, are kept
 for 14 days in the artifact `packages`, the reports of a failed check in `failed-check`, and the screen and

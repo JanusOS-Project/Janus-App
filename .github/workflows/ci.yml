@@ -107,10 +107,8 @@ jobs:
           missing: ignore
           path: out/failed-device
 
-  # With these packages too, beside the tests on a device. A release does not have it yet, so that it can neither
-  # stop one nor hold it up: the job is left out of a run that release.yml has called, as only that gives a version
+  # With these packages too, beside the tests on a device. A release waits for it as for every job here
   janusos:
     name: JanusOS
     needs: check
-    if: ${{ inputs.version == '' }}
     uses: ./.github/workflows/janusos.yml
