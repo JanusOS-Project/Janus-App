@@ -29,6 +29,7 @@ All of them are requests of the phone, but for the events and what the watch ask
 | [`time.Set`](../spec/protocol.md#time-0x0002) | [Below](#time) | The clock and the zone |
 | [`activity.GetToday`](../spec/protocol.md#activity-0x0003) | After Hello, and with each sync | Today, as the watch counts it |
 | `activity.ReadHistory` | [Below](#steps-and-history) | The steps by the quarter of an hour |
+| `activity.ReadHeartHistory` | [Below](#heart-rate) | The heart rate by the quarter of an hour, and the resting rate by the day |
 | `activity.TodayChanged` | Event | Today, and that there is something new to copy |
 | [`settings.Get`](../spec/protocol.md#settings-0x0004) | After Hello, and with each sync | The settings the watch has, with its languages |
 | `settings.Set` | The user changes one, or [the phone's language](#language) is another than the watch's | Only that one |
@@ -165,6 +166,23 @@ buckets of 15 minutes, which the phone keeps for good.
 A value the watch leaves out of `Today` stays absent up to the screen. So do a heart rate of 0 and a day that is
 no date.
 
+## Heart rate
+
+`Today.heart` is the last one measured, with its time. The history of it is a second copy beside that of the steps,
+read right after it and at the same occasions, by the same rules and with a position of its own. No reading ever goes
+into the log.
+
+- No watch says in its Hello whether it has the sensor. The app asks, and only what comes back decides: a page, also
+  an empty one, is a watch that measures it, `NOT_FOUND` is one that does not. After that it is not asked again in
+  this session. Any other failure says nothing of the sensor, and the watch is taken for what it was.
+- A watch that lists `activity` in version 1 does not know the request and is not sent it. It has no heart rate for
+  the app, whatever its `Today` says.
+- The last page has the resting rates of up to seven days. Each replaces that of the same day, as the one of today
+  moves until the day is over. A day that is not there is left as it is. The app does not work one out.
+- With a `next` before the position the resting rates of the days after it go too.
+- That one of the two histories cannot be read does not hold up the other. The sync has failed then, as some of it is
+  missing.
+
 ## Settings
 
 The watch owns them. The app shows what the answer to `Get` and `Changed` say, and offers only what is in there.
@@ -235,11 +253,12 @@ a service that is not listed is refused on the phone, without a word on the radi
 | One setting | No row for it |
 | `media` | The app does not listen to players, and says nothing of music on any page, nor on Android's page for access to notifications. `Ability.MEDIA` |
 | `activity` | Today's ring stays empty, and Activity shows what the phone has from before. A sync is over at once. `Ability.HISTORY` |
-| Distance, energy or heart rate in `Today` | No tile for it |
+| Distance or energy in `Today` | No tile for it |
+| `activity` in version 2, or the sensor: [Heart rate](#heart-rate) | No heart rate on any page: no card, no page of its own, no switch. `Ability.HEART` |
 | `boot_manager` in [`DeviceInfo`](../spec/protocol.md#deviceinfo) | Its version is not known: `WatchIdentity.bootManager` is null. What it was before does not count |
 | `time` | The clock is not set. Nothing says so |
 
-Only the lists of the watch decide, and never the version of its firmware. What it listed last is kept with the
+Only the watch's own word decides, and never the version of its firmware. What it said last is kept with the
 known watch, so that the pages are the same while it is away and after a new start of the app. A watch that the
 app knows from before it kept this has said nothing yet: until its next Hello the row *Settings* is there and
 cannot be opened, as every watch so far has some, and what only some watches have is not mentioned. One

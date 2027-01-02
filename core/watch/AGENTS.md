@@ -38,9 +38,12 @@ and [the sync](../../docs/architecture.md#the-sync).
   A delay stands still while the phone sleeps. What must happen by the clock is
   checked again when the watch says something.
 - A page of the history and its cursor go to the store together. Never keep a
-  position anywhere else.
-- What the watch can do is by the services and the feature bits in its Hello, never by a version. `serves` at the end
-  of `JanusSession.kt` has every `Ability` in a `when` without an `else`: a new one does not compile without its place.
+  position anywhere else. The steps and the heart rate have one each.
+- What the watch can do is by its Hello: the services with their versions, and the feature bits. Never by the version
+  of its firmware. `serves` at the end of `JanusSession.kt` has every `Ability` in a `when` without an `else`: a new
+  one does not compile without its place.
+- `Ability.HEART` of a session is only that the watch can be asked. `Attendance.copyHeart` gives it to the snapshot
+  with the first page, and takes it away when there is none. Until then the snapshot has what the watch was known for.
 - What the watch may ask of the phone is served in the driver, from Hello on. `MediaRemote` tells what plays
   beside all else that is asked: it neither waits for `Attendance` nor takes its lock, and one state at a time
   is under way.
@@ -52,4 +55,4 @@ and [the sync](../../docs/architecture.md#the-sync).
 speaks the real protocol (`World` in the tests). There is no `sleep` in it, and a
 year of waiting takes no time. A new behavior has a test there that fails without
 it. `LifeTest` loses the connection at every single packet: keep that working. `LoanTest` has the borrower that
-fails, hangs, is cancelled or is asked to hurry.
+fails, hangs, is cancelled or is asked to hurry. `HeartTest` has the watches with and without a heart rate.

@@ -66,7 +66,16 @@ class PairingTest {
     fun `after Hello comes what a user looks at, then what takes long`() = runTest {
         val world = World(this).paired()
         assertEquals(
-            listOf("Hello", "SetTime", "GetBattery", "GetToday", "GetSettings", "Subscribe", "ReadHistory"),
+            listOf(
+                "Hello",
+                "SetTime",
+                "GetBattery",
+                "GetToday",
+                "GetSettings",
+                "Subscribe",
+                "ReadHistory",
+                "ReadHeartHistory",
+            ),
             // What plays is told beside it
             world.watch.asked - "SetState",
         )

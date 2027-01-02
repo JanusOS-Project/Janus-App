@@ -30,6 +30,9 @@ import janus.companion.v1.FollowRequest
 import janus.companion.v1.GetSettingsResponse
 import janus.companion.v1.GoalSettings
 import janus.companion.v1.HapticsSettings
+import janus.companion.v1.HeartBucket
+import janus.companion.v1.HeartRate
+import janus.companion.v1.HeartSettings
 import janus.companion.v1.HelloRequest
 import janus.companion.v1.HelloResponse
 import janus.companion.v1.Language
@@ -42,8 +45,10 @@ import janus.companion.v1.MediaState
 import janus.companion.v1.QuietSettings
 import janus.companion.v1.ReadCoverRequest
 import janus.companion.v1.ReadCoverResponse
+import janus.companion.v1.ReadHeartHistoryResponse
 import janus.companion.v1.ReadHistoryRequest
 import janus.companion.v1.ReadHistoryResponse
+import janus.companion.v1.RestingRate
 import janus.companion.v1.RingRequest
 import janus.companion.v1.ServiceInfo
 import janus.companion.v1.SetTimeRequest
@@ -57,6 +62,7 @@ import janus.companion.v1.TimeSettings
 import janus.companion.v1.Today
 import java.time.DateTimeException
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.TreeMap
@@ -114,6 +120,7 @@ class FakeWatch(
             quiet = QuietSettings(automatic = false, from_min = 22 * 60, to_min = 7 * 60),
             haptics = HapticsSettings(on = true),
             sit = SitSettings(on = true, interval_min = 60, from_min = 9 * 60, to_min = 21 * 60),
+            heart = HeartSettings(on = true),
         ),
     )
 
@@ -124,6 +131,17 @@ class FakeWatch(
 
     /** The features it lists with the device service: that it can be found, unless a test takes it away. */
     var deviceFeatures = DeviceService.LOCATES
+
+    /** 1 is a watch from before the heart rate's history: it does not know that request. */
+    var activityVersion = 2
+
+    /** Without the sensor it refuses the heart rate's history, and neither the day nor the settings have a heart rate. */
+    var heartSensor = true
+        set(value) {
+            field = value
+            settings.value = settings.value.copy(heart = HeartSettings(on = true).takeIf { value })
+            if (!value) today.value = today.value.copy(heart = null)
+        }
 
     /** What it gives for its serial service: [FakeSerialWatch]. It lists the service only if a test adds it to [services]. */
     var serialKey: () -> BeginUpdateResponse = { throw RefusedException(Status.FAILED, "no serial service") }
@@ -162,6 +180,10 @@ class FakeWatch(
         private set
 
     private val buckets = TreeMap<Long, Bucket>()
+    private val beats = TreeMap<Long, HeartBucket>()
+
+    /** The resting heart rate of its days. How it comes to one is its own business, so a test says them. */
+    val resting = TreeMap<LocalDate, Int>()
     val today = MutableStateFlow(emptyToday())
 
     /** For how many seconds it was asked to draw attention, 0 once that is over. */
@@ -280,7 +302,7 @@ class FakeWatch(
     fun walk(steps: Int) {
         put(time(), steps)
         val day = dayNumber()
-        val before = today.value.takeIf { it.day == day } ?: emptyToday()
+        val before = today.value.takeIf { it.day == day } ?: emptyToday().copy(heart = today.value.heart)
         today.value = before.copy(steps = (before.steps ?: 0) + steps)
     }
 
@@ -294,21 +316,52 @@ class FakeWatch(
         buckets[start] = Bucket(start.toInt(), before + steps, offset)
     }
 
+    /** It measures a heart rate. Goes into today, unless it is an earlier one, and into the quarter of an hour. */
+    fun beat(bpm: Int, atRest: Boolean = false, at: Instant = time()) {
+        check(heartSensor) { "no sensor" }
+        val start = at.epochSecond / BUCKET * BUCKET
+        val reading = HeartBucket(
+            start = start.toInt(),
+            utc_offset_min = zone.rules.getOffset(at).totalSeconds / 60,
+            low = bpm,
+            high = bpm,
+            mean = bpm,
+            count = 1,
+            resting = bpm.takeIf { atRest },
+        )
+        beats[start] = beats[start]?.and(reading) ?: reading
+        val last = today.value.heart
+        if (last == null || last.measured_at <= at.epochSecond) {
+            today.value = today.value.copy(heart = HeartRate(bpm, at.epochSecond.toInt()))
+        }
+    }
+
+    /** The mean at rest is the last one: near enough, as nobody works with it. */
+    private fun HeartBucket.and(next: HeartBucket) = copy(
+        low = minOf(low, next.low),
+        high = maxOf(high, next.high),
+        mean = (mean * count + next.mean) / (count + 1),
+        count = count + 1,
+        resting = next.resting ?: resting,
+    )
+
     /** What the watch has in its history, the oldest first. */
     val history: List<Bucket> get() = buckets.values.toList()
+    val heartHistory: List<HeartBucket> get() = beats.values.toList()
 
     fun loseHistory() {
         buckets.clear()
+        beats.clear()
+        resting.clear()
         historyId++
     }
 
     private fun emptyToday() =
         Today(day = dayNumber(), steps = 0, step_goal = settings.value.goals?.steps)
 
-    private fun dayNumber(): Int {
-        val day = time().atZone(zone).toLocalDate()
-        return day.year * 10_000 + day.monthValue * 100 + day.dayOfMonth
-    }
+    private fun dayNumber() = time().atZone(zone).toLocalDate().number
+
+    private val LocalDate.number get() = year * 10_000 + monthValue * 100 + dayOfMonth
 
     /**
      * The watch's user, or its small web page: change settings on the watch itself. A language is the user's
@@ -444,6 +497,7 @@ class FakeWatch(
             }
             answer(ActivityService.GET_TODAY, "GetToday") { today.value }
             answer(ActivityService.READ_HISTORY, "ReadHistory", ::readHistory)
+            answer(ActivityService.READ_HEART_HISTORY, "ReadHeartHistory", ::readHeartHistory)
             answer(SettingsService.GET, "GetSettings") {
                 GetSettingsResponse(settings.value, languages)
             }
@@ -464,7 +518,8 @@ class FakeWatch(
                 limits = script.limits,
                 device = device,
                 services = services.sorted().map { id ->
-                    ServiceInfo(id, 1, if (id == DeviceService.ID) deviceFeatures else 0)
+                    val version = if (id == ActivityService.ID) activityVersion else 1
+                    ServiceInfo(id, version, if (id == DeviceService.ID) deviceFeatures else 0)
                 },
             ).also { check(request.major == 1) }
         }
@@ -510,6 +565,8 @@ class FakeWatch(
             zone = named ?: ZoneOffset.ofTotalSeconds(request.utc_offset_min * 60)
             // What would lie in the future is gone
             buckets.tailMap(time.epochSecond, false).clear()
+            beats.tailMap(time.epochSecond, false).clear()
+            resting.tailMap(time.atZone(zone).toLocalDate(), false).clear()
             return SetTimeResponse(correction.toMillis(), zone_known = named != null)
         }
 
@@ -543,23 +600,52 @@ class FakeWatch(
         }
 
         private fun readHistory(request: ReadHistoryRequest): ReadHistoryResponse {
-            if (!clockSet) throw RefusedException(Status.NOT_READY, "no time")
-            val counting = time().epochSecond / BUCKET * BUCKET
-            val limit = minOf(request.limit.takeIf { it > 0 } ?: script.page, script.page)
-            val rest = buckets.tailMap(request.from.toUInt().toLong(), true).values.filter { it.steps > 0 }
-            val page = rest.take(limit)
-            val more = rest.size > page.size
-            val next = if (more) page.last().start + BUCKET else counting
+            val page = page(buckets, request) { it.steps > 0 }
             return ReadHistoryResponse(
                 history_id = historyId,
                 bucket_s = BUCKET.toInt(),
-                buckets = page,
-                covered_until = next.toInt(),
-                next = next.toInt(),
-                more = more,
+                buckets = page.buckets,
+                covered_until = page.next,
+                next = page.next,
+                more = page.more,
             )
         }
+
+        private fun readHeartHistory(request: ReadHistoryRequest): ReadHeartHistoryResponse {
+            if (activityVersion < 2) throw RefusedException(Status.UNKNOWN, "a later version has it")
+            if (!heartSensor) throw RefusedException(Status.NOT_FOUND, "no sensor")
+            val page = page(beats, request) { true }
+            val week = resting.tailMap(time().atZone(zone).toLocalDate().minusDays(6), true)
+            return ReadHeartHistoryResponse(
+                history_id = historyId,
+                bucket_s = BUCKET.toInt(),
+                buckets = page.buckets,
+                covered_until = page.next,
+                next = page.next,
+                more = page.more,
+                resting = if (page.more) {
+                    emptyList()
+                } else {
+                    week.descendingMap().map {
+                        RestingRate(it.key.number, it.value)
+                    }
+                },
+            )
+        }
+
+        private fun <T> page(all: TreeMap<Long, T>, request: ReadHistoryRequest, worth: (T) -> Boolean): Page<T> {
+            if (!clockSet) throw RefusedException(Status.NOT_READY, "no time")
+            val counting = time().epochSecond / BUCKET * BUCKET
+            val limit = minOf(request.limit.takeIf { it > 0 } ?: script.page, script.page)
+            val rest = all.tailMap(request.from.toUInt().toLong(), true).filterValues(worth)
+            val page = rest.entries.take(limit)
+            val more = rest.size > page.size
+            val next = if (more) page.last().key + BUCKET else counting
+            return Page(page.map { it.value }, next.toInt(), more)
+        }
     }
+
+    private class Page<T>(val buckets: List<T>, val next: Int, val more: Boolean)
 
     /** The watch's end, which can fall silent. */
     private inner class WatchTransport(private val pipe: PacketPipe) : Transport {
@@ -612,4 +698,5 @@ private fun Settings.with(change: Settings) = Settings(
         from_min = change.sit?.from_min ?: sit?.from_min,
         to_min = change.sit?.to_min ?: sit?.to_min,
     ),
+    heart = heart?.copy(on = change.heart?.on ?: heart?.on),
 )

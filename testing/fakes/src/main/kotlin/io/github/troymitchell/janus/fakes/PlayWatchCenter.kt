@@ -66,7 +66,7 @@ class PlayWatchCenter private constructor(
     private val connected = WatchSnapshot(
         identity = identity,
         link = LinkState.Connected(now.minusSeconds(2_400)),
-        abilities = Ability.entries.toSet() - setOfNotNull(Ability.MEDIA.takeIf { scene.plain }),
+        abilities = Ability.entries.toSet() - if (scene.plain) setOf(Ability.MEDIA, Ability.HEART) else emptySet(),
         battery = Battery(scene.battery, Charge.NOT_CHARGING, externalPower = false),
         today = Today(
             day = now.atZone(zone).toLocalDate(),
@@ -241,6 +241,7 @@ class PlayWatchCenter private constructor(
             sitReminder = true,
             sitInterval = 60,
             sitHours = DayPeriod(LocalTime.of(9, 0), LocalTime.of(21, 0)),
+            automaticHeartRate = true,
         )
         private val NEARBY = listOf(
             FoundWatch(ID, "Janus", signal = -48, paired = false),
@@ -280,6 +281,7 @@ class PlayWatchCenter private constructor(
             sitReminder = change.sitReminder ?: sitReminder,
             sitInterval = change.sitInterval ?: sitInterval,
             sitHours = change.sitHours ?: sitHours,
+            automaticHeartRate = change.automaticHeartRate ?: automaticHeartRate,
         )
     }
 }

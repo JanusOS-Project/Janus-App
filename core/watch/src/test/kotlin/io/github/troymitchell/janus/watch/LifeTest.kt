@@ -10,6 +10,7 @@ import io.github.troymitchell.janus.model.RadioState
 import io.github.troymitchell.janus.protocol.ActivityService
 import io.github.troymitchell.janus.protocol.CloseReason
 import io.github.troymitchell.janus.protocol.MediaService
+import java.time.LocalDate
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -66,7 +67,7 @@ class LifeTest {
         world.radio.bring(world.watch)
         world.pass(10.seconds)
         world.assertConnected()
-        val second = Ability.entries.toSet() - Ability.HISTORY
+        val second = Ability.entries.toSet() - Ability.HISTORY - Ability.HEART
         assertEquals(second, world.snapshot.abilities)
         assertEquals(second, world.known.known?.abilities)
     }
@@ -428,11 +429,16 @@ class LifeTest {
 
     @Test
     fun `lost at any packet, the next connection has everything exactly once`() = runTest {
-        for (packets in 1..60) {
+        for (packets in 1..90) {
             val world = World(this)
             world.watch.script.page = 3
             world.watch.script.packetSize = 40
-            repeat(20) { world.watch.walked(world.clock.now().minusSeconds(900L * (it + 1)), 10 + it) }
+            repeat(20) {
+                val at = world.clock.now().minusSeconds(900L * (it + 1))
+                world.watch.walked(at, 10 + it)
+                world.watch.beat(60 + it, at = at)
+            }
+            world.watch.resting[LocalDate.of(2026, 12, 24)] = 57
             world.watch.script.loseAfter = packets
             world.pair()
             if (world.center.watch.value == null) assertTrue(world.pair().last() is PairingStep.Paired)
@@ -440,6 +446,9 @@ class LifeTest {
             world.assertConnected()
             val about = "lost after $packets, ${world.snapshot}, ${world.log}, ${world.watch.asked}"
             assertEquals(about, world.counted(), world.copied())
+            assertEquals(about, world.measured(), world.copiedHeart())
+            assertEquals(about, listOf(57), world.history.resting.map { it.bpm })
+            assertTrue(about, Ability.HEART in world.snapshot.abilities.orEmpty())
             assertEquals(40, world.snapshot.settings?.brightness)
             world.center.keepConnected(false)
             runCurrent()

@@ -127,7 +127,7 @@ owner of the radio](#one-owner-of-the-radio), [a browser on this phone](#a-brows
   they open the app.
 - *Blocked* waits for the user alone. A refused key and a version that does not fit do
   not get better by trying. After [a program in RAM](#how-it-ends) a key does, with the next restart.
-- After Hello the order is: time, battery, today, settings, events, history.
+- After Hello the order is: time, battery, today, settings, events, the steps, the heart rate.
   What a user looks at comes before what takes long, and the watch gives no
   history before it knows the time. [Messages](protocol.md#messages) has them all.
 - A watch that does not answer within 10 s is stuck. The session is closed, and only
@@ -209,6 +209,10 @@ Two things can go wrong with the position:
 
 While the user looks, steps that arrive bring a new copy at most once a minute, and
 once in 15 minutes otherwise.
+
+The heart rate is a second copy of the same kind, after the steps: in tables of its own, with
+a position of its own. It adds a resting rate for each day, which the watch works out and may
+say again. The last word counts.
 
 ## Music
 

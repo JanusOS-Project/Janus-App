@@ -3,9 +3,11 @@ package io.github.troymitchell.janus.watch
 
 import io.github.troymitchell.janus.model.Charge
 import io.github.troymitchell.janus.model.DayPeriod
+import io.github.troymitchell.janus.model.HeartBucket
 import io.github.troymitchell.janus.model.LinkException
 import io.github.troymitchell.janus.model.Playing
 import io.github.troymitchell.janus.model.Problem
+import io.github.troymitchell.janus.model.RestingRate
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.StepBucket
 import io.github.troymitchell.janus.model.WatchSettings
@@ -13,11 +15,14 @@ import io.github.troymitchell.janus.protocol.SessionEnd
 import janus.companion.v1.Battery
 import janus.companion.v1.Bucket
 import janus.companion.v1.HapticsSettings
+import janus.companion.v1.HeartBucket as HeartBucketSchema
 import janus.companion.v1.HeartRate
+import janus.companion.v1.HeartSettings
 import janus.companion.v1.LocaleSettings
 import janus.companion.v1.MediaState
 import janus.companion.v1.MediaStatus
 import janus.companion.v1.QuietSettings
+import janus.companion.v1.RestingRate as RestingRateSchema
 import janus.companion.v1.Settings
 import janus.companion.v1.SitSettings
 import janus.companion.v1.TimeSettings
@@ -62,6 +67,55 @@ class TranslationTest {
         for (bad in listOf(Bucket(0, 1, 841), Bucket(0, 1, -841), Bucket(0, -1, 0))) {
             assertEquals(Problem.FAILED, assertThrows(LinkException::class.java) { bad.toModel() }.problem)
         }
+    }
+
+    @Test
+    fun `a quarter's heart rate has its lowest, mean and highest in this order, and the rest only if there is one`() {
+        val at = 1_798_093_800
+        val good = HeartBucketSchema(at, -210, low = 58, high = 74, mean = 63, count = 4, resting = 59)
+        val offset = ZoneOffset.ofHoursMinutes(-3, -30)
+        val model = HeartBucket(Instant.ofEpochSecond(at.toLong()), offset, 58, 74, 63, 4, 59)
+        assertEquals(model, good.toModel())
+        assertEquals(model.copy(resting = null), good.copy(resting = null).toModel())
+        val one = good.copy(low = 63, high = 63, count = 1, resting = null)
+        assertEquals(63, one.toModel().high)
+        val bad = listOf(
+            good.copy(low = 0),
+            good.copy(high = 62),
+            good.copy(mean = 57),
+            good.copy(high = -1),
+            good.copy(count = 0),
+            good.copy(resting = 0),
+            good.copy(resting = 75),
+            good.copy(utc_offset_min = 841),
+        )
+        for (bucket in bad) {
+            val problem = assertThrows("$bucket", LinkException::class.java) { bucket.toModel() }.problem
+            assertEquals(Problem.FAILED, problem)
+        }
+    }
+
+    @Test
+    fun `a resting rate is of a day and more than 0, or there is none`() {
+        assertEquals(RestingRate(LocalDate.of(2026, 12, 24), 57), RestingRateSchema(20261224, 57).toModel())
+        for (none in listOf(
+            RestingRateSchema(20261224, 0),
+            RestingRateSchema(20260230, 57),
+            RestingRateSchema(0, 57),
+        )) {
+            assertNull("$none", none.toModel())
+        }
+    }
+
+    @Test
+    fun `whether the heart rate is measured by itself is on, off or no question of this watch`() {
+        for (on in listOf(true, false)) {
+            val schema = Settings(heart = HeartSettings(on))
+            assertEquals(WatchSettings(automaticHeartRate = on), schema.toModel(emptyList()))
+            assertEquals(schema, SettingsChange(automaticHeartRate = on).toSchema())
+        }
+        assertNull(Settings(heart = HeartSettings()).toModel(emptyList()).automaticHeartRate)
+        assertNull(SettingsChange(vibration = true).toSchema().heart)
     }
 
     @Test

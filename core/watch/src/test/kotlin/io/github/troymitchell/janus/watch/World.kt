@@ -83,6 +83,12 @@ internal class World(private val test: TestScope) {
 
     fun counted() = watch.history.map { it.start.toLong() to it.steps }
 
+    /** As [copied] and [counted], for the heart rate. */
+    fun copiedHeart() =
+        history.hearts.map { listOf(it.start.epochSecond.toInt(), it.low, it.high, it.mean, it.count, it.resting) }
+
+    fun measured() = watch.heartHistory.map { listOf(it.start, it.low, it.high, it.mean, it.count, it.resting) }
+
     suspend fun pair(): List<PairingStep> {
         radio.bring(watch)
         return center.pair(watch.id).toList()

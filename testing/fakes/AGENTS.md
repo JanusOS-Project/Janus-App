@@ -4,7 +4,7 @@ For tests, for previews and for the demo mode of a debug build. No release conta
 
 | Class | Is |
 | --- | --- |
-| `FakeWatch` | A watch in memory that speaks the real protocol, with a `script` of what goes wrong |
+| `FakeWatch` | A watch in memory that speaks the real protocol, with a `script` of what goes wrong. It can be one without a heart rate sensor (`heartSensor`), or from before the heart rate (`activityVersion`) |
 | `FakeRadio`, `FakeLink` | The way to it, which can be lost at any packet |
 | `FakeSerialWatch`, `FakeSerialRadio` | The serial service of a watch, with JanusOS and the boot manager behind it and a `script` of what goes wrong. With a `FakeWatch` it is one watch with both services |
 | `MadeProgram` | A program that is none, in the file it would come in |

@@ -4,11 +4,13 @@ package io.github.troymitchell.janus.watch
 import io.github.troymitchell.janus.model.Battery
 import io.github.troymitchell.janus.model.Charge
 import io.github.troymitchell.janus.model.DayPeriod
+import io.github.troymitchell.janus.model.HeartBucket as HeartBucketModel
 import io.github.troymitchell.janus.model.HeartRate
 import io.github.troymitchell.janus.model.Language
 import io.github.troymitchell.janus.model.LinkException
 import io.github.troymitchell.janus.model.Playing
 import io.github.troymitchell.janus.model.Problem
+import io.github.troymitchell.janus.model.RestingRate
 import io.github.troymitchell.janus.model.SettingsChange
 import io.github.troymitchell.janus.model.StepBucket
 import io.github.troymitchell.janus.model.Today
@@ -32,10 +34,13 @@ import janus.companion.v1.DeviceSettings
 import janus.companion.v1.DisplaySettings
 import janus.companion.v1.GoalSettings
 import janus.companion.v1.HapticsSettings
+import janus.companion.v1.HeartBucket
+import janus.companion.v1.HeartSettings
 import janus.companion.v1.LocaleSettings
 import janus.companion.v1.MediaState
 import janus.companion.v1.MediaStatus
 import janus.companion.v1.QuietSettings
+import janus.companion.v1.RestingRate as RestingRateSchema
 import janus.companion.v1.Settings
 import janus.companion.v1.SitSettings
 import janus.companion.v1.TimeSettings
@@ -64,13 +69,8 @@ internal fun BatterySchema.toModel() = Battery(
 )
 
 /** Null if the day is no date, as on a watch whose clock was never set. */
-internal fun TodaySchema.toModel(): Today? {
-    val date = try {
-        LocalDate.of(day / 10_000, day / 100 % 100, day % 100)
-    } catch (_: DateTimeException) {
-        return null
-    }
-    return Today(
+internal fun TodaySchema.toModel(): Today? = date(day)?.let { date ->
+    Today(
         day = date,
         steps = steps,
         stepGoal = step_goal,
@@ -80,11 +80,32 @@ internal fun TodaySchema.toModel(): Today? {
     )
 }
 
-internal fun Bucket.toModel(): StepBucket {
-    // The specification's range. Anything else is no answer to work with
-    if (utc_offset_min !in -840..840 || steps < 0) throw LinkException(Problem.FAILED, "a bad bucket")
-    return StepBucket(start.toInstant(), ZoneOffset.ofTotalSeconds(utc_offset_min * 60), steps)
+/** As the schemas write a day: 20261224. Null if it is none. */
+private fun date(day: Int): LocalDate? = try {
+    LocalDate.of(day / 10_000, day / 100 % 100, day % 100)
+} catch (_: DateTimeException) {
+    null
 }
+
+internal fun Bucket.toModel(): StepBucket {
+    if (steps < 0) badBucket()
+    return StepBucket(start.toInstant(), offset(utc_offset_min), steps)
+}
+
+internal fun HeartBucket.toModel(): HeartBucketModel {
+    val range = low..high
+    if (low <= 0 || mean !in range || count <= 0 || resting?.let { it in range } == false) badBucket()
+    return HeartBucketModel(start.toInstant(), offset(utc_offset_min), low, high, mean, count, resting)
+}
+
+/** Null if it is of no day, or none at all. */
+internal fun RestingRateSchema.toModel(): RestingRate? = date(day)?.takeIf { bpm > 0 }?.let { RestingRate(it, bpm) }
+
+/** The specification's range. Anything else is no answer to work with. */
+private fun offset(minutes: Int): ZoneOffset =
+    if (minutes in -840..840) ZoneOffset.ofTotalSeconds(minutes * 60) else badBucket()
+
+private fun badBucket(): Nothing = throw LinkException(Problem.FAILED, "a bad bucket")
 
 private fun Int.toInstant() = Instant.ofEpochSecond(toUInt().toLong())
 
@@ -104,6 +125,7 @@ internal fun Settings?.toModel(languages: List<Language>) = WatchSettings(
     sitReminder = this?.sit?.on,
     sitInterval = this?.sit?.interval_min,
     sitHours = period(this?.sit?.from_min, this?.sit?.to_min),
+    automaticHeartRate = this?.heart?.on,
     languages = languages,
 )
 
@@ -129,6 +151,7 @@ internal fun SettingsChange.toSchema() = Settings(
     haptics = HapticsSettings(vibration).takeIf { it != HapticsSettings() },
     sit = SitSettings(sitReminder, sitInterval, sitHours?.from?.minuteOfDay, sitHours?.to?.minuteOfDay)
         .takeIf { it != SitSettings() },
+    heart = HeartSettings(automaticHeartRate).takeIf { it != HeartSettings() },
 )
 
 /** What plays, as the watch shall see it at [now] on the clock of the track. */

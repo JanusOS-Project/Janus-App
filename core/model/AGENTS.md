@@ -16,7 +16,7 @@ implements what.
 | `Firmware.kt` | A program for the RAM of a watch: the file, the watches it can go to, how far it is and how it ended |
 | `AppSettings.kt` | What the user has decided about this app |
 | `Updates.kt` | Whether there are newer versions, why nobody can tell, and the list and the store behind it |
-| `History.kt` | The steps, the position in them, and the stores that outlive the process |
+| `History.kt` | The steps and the heart rate, the position in each, and the stores that outlive the process |
 | `PhoneClock.kt`, `PhoneLanguage.kt` | The time a watch is set by, and the language it shall speak |
 | `PhoneMedia.kt` | What the phone plays, its cover, and what one can have the player do |
 
@@ -24,6 +24,8 @@ implements what.
   decision for all of them: write it into [`docs/`](../../docs/README.md) first.
 - `WatchSnapshot.abilities` is null as long as the watch has not said what it can do, and a set, also an empty
   one, once it has. The store keeps it with the known watch.
+- `Ability.HEART` is in that set only once the watch has given its heart rate. A session has it as soon as the
+  watch can be asked, as no watch says in its greeting whether it has the sensor.
 - Null is "this watch does not have it" or "not heard yet". There is no 0, no empty text and no example in its
   place, as a screen could not tell them apart.
 - Say nothing about how. No number of a service, no Bluetooth address, no Android type: a `WatchId` is read only

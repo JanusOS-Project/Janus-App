@@ -4,6 +4,7 @@ package io.github.troymitchell.janus.watch
 import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.Attention
 import io.github.troymitchell.janus.model.Battery
+import io.github.troymitchell.janus.model.HeartPage
 import io.github.troymitchell.janus.model.HistoryCursor
 import io.github.troymitchell.janus.model.HistoryPage
 import io.github.troymitchell.janus.model.Language
@@ -26,9 +27,11 @@ import io.github.troymitchell.janus.protocol.MediaService
 import io.github.troymitchell.janus.protocol.Method
 import io.github.troymitchell.janus.protocol.NoAnswerException
 import io.github.troymitchell.janus.protocol.PhoneSession
+import io.github.troymitchell.janus.protocol.RefusedException
 import io.github.troymitchell.janus.protocol.SessionEnd
 import io.github.troymitchell.janus.protocol.SessionException
 import io.github.troymitchell.janus.protocol.SettingsService
+import io.github.troymitchell.janus.protocol.Status
 import io.github.troymitchell.janus.protocol.TimeService
 import io.github.troymitchell.janus.protocol.UpdateService
 import janus.companion.v1.LocateRequest
@@ -44,6 +47,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -129,13 +133,32 @@ internal class JanusSession(
             told.send(WatchEvent.SettingsChanged(it.toModel(hearing.languages)))
         }.toModel(hearing.languages)
 
-    override fun history(cursor: HistoryCursor?): Flow<HistoryPage> = flow {
+    override fun history(cursor: HistoryCursor?): Flow<HistoryPage> = read(cursor) { request ->
+        val page = ask(ActivityService.READ_HISTORY, request)
+        Page(page.history_id, page.next, page.more) { HistoryPage(page.buckets.map { it.toModel() }, it) }
+    }
+
+    override fun heart(cursor: HistoryCursor?): Flow<HeartPage> = read(cursor) { request ->
+        val page = ask(ActivityService.READ_HEART_HISTORY, request)
+        Page(page.history_id, page.next, page.more) {
+            HeartPage(page.buckets.map { it.toModel() }, page.resting.mapNotNull { it.toModel() }, it)
+        }
+    }.catch {
+        // The one way in which a watch says that it has no sensor
+        if (((it as? LinkException)?.cause as? RefusedException)?.status != Status.NOT_FOUND) throw it
+    }
+
+    /** What a page of either history has for the position, and the rest of it once that is known. */
+    private class Page<T>(val id: Int, val next: Int, val more: Boolean, val content: (HistoryCursor) -> T)
+
+    /** From [cursor] on, page by page, with [ask] for each. */
+    private fun <T> read(cursor: HistoryCursor?, ask: suspend (ReadHistoryRequest) -> Page<T>): Flow<T> = flow {
         var id = cursor?.historyId
         var from = cursor?.next?.epochSecond ?: 0
         var again = 0
         while (true) {
-            val page = ask(ActivityService.READ_HISTORY, ReadHistoryRequest(from = from.toInt()))
-            val pageId = page.history_id.toUInt().toLong()
+            val page = ask(ReadHistoryRequest(from = from.toInt()))
+            val pageId = page.id.toUInt().toLong()
             val lost = id != null && id != pageId
             id = pageId
             if (lost && from != 0L) {
@@ -145,7 +168,7 @@ internal class JanusSession(
                 continue
             }
             val next = page.next.toUInt().toLong()
-            emit(HistoryPage(page.buckets.map { it.toModel() }, HistoryCursor(pageId, Instant.ofEpochSecond(next))))
+            emit(page.content(HistoryCursor(pageId, Instant.ofEpochSecond(next))))
             when {
                 // The watch's clock was set back. What it has counted since lies before the position,
                 // and the store drops what lies after it
@@ -220,4 +243,5 @@ private fun PhoneSession.serves(ability: Ability): Boolean = when (ability) {
     Ability.SETTINGS -> serves(SettingsService.ID)
     Ability.HISTORY -> serves(ActivityService.ID)
     Ability.MEDIA -> serves(MediaService.ID)
+    Ability.HEART -> serves(ActivityService.READ_HEART_HISTORY)
 }

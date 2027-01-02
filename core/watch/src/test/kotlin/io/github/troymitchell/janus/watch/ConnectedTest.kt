@@ -227,17 +227,17 @@ class ConnectedTest {
     @Test
     fun `a watch can do what it lists, and without one service everything else`() = runTest {
         val services = mapOf(
-            Ability.SETTINGS to SettingsService.ID,
-            Ability.HISTORY to ActivityService.ID,
-            Ability.MEDIA to MediaService.ID,
-            Ability.LOCATE to DeviceService.ID,
+            SettingsService.ID to setOf(Ability.SETTINGS),
+            ActivityService.ID to setOf(Ability.HISTORY, Ability.HEART),
+            MediaService.ID to setOf(Ability.MEDIA),
+            DeviceService.ID to setOf(Ability.LOCATE),
         )
-        assertEquals(Ability.entries.toSet(), services.keys)
-        for ((ability, service) in services) {
+        assertEquals(Ability.entries.toSet(), services.values.flatten().toSet())
+        for ((service, abilities) in services) {
             val world = World(this)
             world.watch.services -= service
             world.paired()
-            assertEquals(Ability.entries.toSet() - ability, world.snapshot.abilities)
+            assertEquals(Ability.entries.toSet() - abilities, world.snapshot.abilities)
         }
         // The service alone is not enough: a watch may have a battery to tell of and no motor
         val still = World(this)
@@ -251,9 +251,11 @@ class ConnectedTest {
     fun `a service that the app does not use changes nothing`() = runTest {
         val used = setOf(DeviceService.ID, TimeService.ID, ActivityService.ID, SettingsService.ID)
         val without = World(this)
+        without.watch.activityVersion = 1
         without.watch.services = used
         without.paired()
         val with = World(this)
+        with.watch.activityVersion = 1
         with.watch.services = used + 0x0021
         with.paired()
         assertEquals(setOf(Ability.LOCATE, Ability.SETTINGS, Ability.HISTORY), with.snapshot.abilities)

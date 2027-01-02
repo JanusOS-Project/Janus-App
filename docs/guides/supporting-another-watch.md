@@ -27,7 +27,8 @@ model.
    - Every failure is a `LinkException` with the `Problem` that tells the user what to do. Those that no waiting
      repairs are `KEY_REFUSED`, `APP_TOO_OLD` and `WATCH_TOO_OLD`.
    - The history comes in pages with a `HistoryCursor`. If the watch has no number for its history, the driver
-     makes one that changes when the history is lost.
+     makes one that changes when the history is lost. The heart rate has pages of its own, and a watch without the
+     sensor gives none.
    - Every wait ends, or the user, the radio or the watch ends it.
 4. A watch in memory that speaks the protocol, in [`testing:fakes`](../../testing/fakes/AGENTS.md), as
    [`FakeWatch.kt`](../../testing/fakes/src/main/kotlin/io/github/troymitchell/janus/fakes/FakeWatch.kt) does.

@@ -47,7 +47,7 @@ data class HeartRate(val bpm: Int, val at: Instant)
 
 /**
  * The watch's own day. Null is "this watch does not measure it" or "not heard yet", never 0:
- * the interface shows nothing for it.
+ * the interface shows nothing for it. [heart] is the last one measured, which may be of an earlier day.
  */
 data class Today(
     val day: LocalDate,
@@ -87,6 +87,8 @@ data class WatchSettings(
     /** Minutes without a walk before it does, 15 to 240. */
     val sitInterval: Int? = null,
     val sitHours: DayPeriod? = null,
+    /** The watch measures the heart rate by itself, now and then while it is worn. */
+    val automaticHeartRate: Boolean? = null,
     /** Those the watch has, for a choice of [language]. */
     val languages: List<Language> = emptyList(),
 )
@@ -112,6 +114,7 @@ data class SettingsChange(
     val sitReminder: Boolean? = null,
     val sitInterval: Int? = null,
     val sitHours: DayPeriod? = null,
+    val automaticHeartRate: Boolean? = null,
 )
 
 /**
@@ -125,4 +128,10 @@ enum class Ability {
 
     /** It shows what the phone plays, and has buttons for it. */
     MEDIA,
+
+    /**
+     * It measures the heart rate. With a [WatchSession] this is only that the watch can be asked for it: whether it has
+     * the sensor is known from [WatchSession.heart]. In a [WatchSnapshot] it is known.
+     */
+    HEART,
 }

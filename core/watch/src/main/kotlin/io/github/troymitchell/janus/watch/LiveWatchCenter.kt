@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.troymitchell.janus.watch
 
+import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.FoundWatch
 import io.github.troymitchell.janus.model.HistoryStore
 import io.github.troymitchell.janus.model.KnownWatch
@@ -466,7 +467,7 @@ class LiveWatchCenter(
         snapshot.update {
             it?.copy(
                 identity = session.identity,
-                abilities = session.abilities,
+                abilities = session.abilities.sure(it.abilities),
                 link = LinkState.Connected(clock.now()),
             )
         }
@@ -545,6 +546,10 @@ class LiveWatchCenter(
         val LOOK = 5.minutes
     }
 }
+
+/** Without the heart rate, unless the watch had one [before]: it is known only once the watch has given it. */
+private fun Set<Ability>.sure(before: Set<Ability>?) =
+    if (Ability.HEART in before.orEmpty()) this else this - Ability.HEART
 
 private fun KnownWatch.toSnapshot(now: Instant) = WatchSnapshot(
     identity = identity,

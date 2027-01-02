@@ -165,6 +165,7 @@ class PlayWatchCenterTest {
             SettingsChange(sitReminder = false) to before.copy(sitReminder = false),
             SettingsChange(sitInterval = 90) to before.copy(sitInterval = 90),
             SettingsChange(sitHours = hours) to before.copy(sitHours = hours),
+            SettingsChange(automaticHeartRate = false) to before.copy(automaticHeartRate = false),
         )
         for ((change, after) in changes) {
             val other = PlayWatchCenter()
@@ -176,13 +177,13 @@ class PlayWatchCenterTest {
     @Test
     fun `a plain watch has nothing of what only some have, and one not heard has said nothing`() = runTest {
         val plain = PlayWatchCenter("plain").watch.value!!
-        assertEquals(Ability.entries.toSet() - Ability.MEDIA, plain.abilities)
+        assertEquals(Ability.entries.toSet() - Ability.MEDIA - Ability.HEART, plain.abilities)
         assertNull(plain.today?.heart)
         assertNull(PlayWatchCenter("plain").firstHeartDay().first())
         val settings = plain.settings!!
         assertEquals(60, settings.brightness)
         val others = with(settings) {
-            listOf(quietDaily, quietHours, vibration, sitReminder, sitInterval, sitHours)
+            listOf(quietDaily, quietHours, vibration, sitReminder, sitInterval, sitHours, automaticHeartRate)
         }
         assertEquals(emptyList<Any>(), others.filterNotNull())
         assertEquals(plain.abilities, PlayWatchCenter("plain-searching").watch.value?.abilities)

@@ -46,6 +46,12 @@ interface WatchSession {
     /** The history from [cursor] on, page by page. Null reads all there is. */
     fun history(cursor: HistoryCursor?): Flow<HistoryPage>
 
+    /**
+     * As [history], for the heart rate. Only with [Ability.HEART]. A watch that measures it gives at least one page,
+     * also an empty one. No page at all: it has no sensor.
+     */
+    fun heart(cursor: HistoryCursor?): Flow<HeartPage>
+
     suspend fun locate(duration: Duration)
 
     /** How eagerly the watch should tell of changes. */
@@ -65,6 +71,9 @@ interface WatchSession {
 }
 
 data class HistoryPage(val buckets: List<StepBucket>, val cursor: HistoryCursor)
+
+/** [resting] is of some days, and says nothing of the others. */
+data class HeartPage(val buckets: List<HeartBucket>, val resting: List<RestingRate>, val cursor: HistoryCursor)
 
 enum class Attention {
     /** On the screen: at once. */

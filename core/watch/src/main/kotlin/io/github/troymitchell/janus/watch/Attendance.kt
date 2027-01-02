@@ -98,6 +98,9 @@ internal class Attendance(
     @Volatile
     private var copiedAt = Instant.EPOCH
 
+    /** The watch has said in this session that it measures no heart rate. Only with [copying]. */
+    private var noHeart = false
+
     // The answer to a request and an event come to different coroutines. This tells which is newer
     private val settingsLock = Any()
     private var settingsHeard = 0
@@ -318,23 +321,13 @@ internal class Attendance(
     }
 
     private suspend fun copyHistory(quietly: Boolean = false): Outcome {
-        if (Ability.HISTORY !in session.abilities) {
-            snapshot.update { it?.copy(sync = SyncState.Idle, syncedAt = clock.now()) }
-            return Outcome.Done
-        }
         val outcome = copying.withLock {
             if (!quietly) snapshot.update { it?.copy(sync = SyncState.Running) }
             copiedAt = clock.now()
-            val watch = session.identity.id
-            try {
-                session.history(history.cursor(watch)).collect { page ->
-                    history.put(watch, page.buckets, page.cursor)
-                    snapshot.update { it?.copy(heardAt = clock.now()) }
-                }
-                Outcome.Done
-            } catch (e: LinkException) {
-                Outcome.Failed(e.problem)
-            }
+            // That one of them cannot be read does not matter to the other
+            val steps = tried(::copySteps)
+            val heart = tried(::copyHeart)
+            if (steps is Outcome.Failed) steps else heart
         }
         snapshot.update {
             when (outcome) {
@@ -343,6 +336,37 @@ internal class Attendance(
             }
         }
         return outcome
+    }
+
+    private suspend fun tried(copy: suspend () -> Unit): Outcome = try {
+        copy()
+        Outcome.Done
+    } catch (e: LinkException) {
+        Outcome.Failed(e.problem)
+    }
+
+    private suspend fun copySteps() {
+        if (Ability.HISTORY !in session.abilities) return
+        val watch = session.identity.id
+        session.history(history.cursor(watch)).collect { page ->
+            history.put(watch, page.buckets, page.cursor)
+            snapshot.update { it?.copy(heardAt = clock.now()) }
+        }
+    }
+
+    /** Also finds out whether there is a heart rate: only the answer says it, and it holds for this session. */
+    private suspend fun copyHeart() {
+        if (Ability.HEART !in session.abilities || noHeart) return
+        val watch = session.identity.id
+        var pages = 0
+        session.heart(history.heartCursor(watch)).collect { page ->
+            history.putHeart(watch, page.buckets, page.resting, page.cursor)
+            pages++
+            snapshot.update { it?.copy(heardAt = clock.now(), abilities = it.abilities.orEmpty() + Ability.HEART) }
+        }
+        if (pages > 0) return
+        noHeart = true
+        snapshot.update { it?.copy(heardAt = clock.now(), abilities = it.abilities.orEmpty() - Ability.HEART) }
     }
 }
 
