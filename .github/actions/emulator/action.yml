@@ -2,9 +2,13 @@
 # Copyright (c) 2026 Troy Mitchell <me@troy-y.org>
 #
 # After setup with "device". The emulator is then emulator-5554, and $E2E_PYTHON the Python with what a watch
-# in software needs (tools/e2e).
+# in software needs (tools/e2e). tools/e2e/janusos.sh starts an emulator itself, and needs all but that.
 name: Emulator
 description: An Android emulator that runs, and a Python that can play a watch to it
+inputs:
+  start:
+    description: Whether to start it, "true" or "false"
+    default: 'true'
 runs:
   using: composite
   steps:
@@ -21,7 +25,9 @@ runs:
         python3 -m venv "$RUNNER_TEMP/e2e"
         "$RUNNER_TEMP/e2e/bin/pip" install --quiet --requirement tools/e2e/requirements.txt
         echo "E2E_PYTHON=$RUNNER_TEMP/e2e/bin/python" >> "$GITHUB_ENV"
-        echo "ANDROID_SERIAL=emulator-5554" >> "$GITHUB_ENV"
     - name: Start the emulator
+      if: ${{ inputs.start == 'true' }}
       shell: bash
-      run: tools/emulator.sh start
+      run: |
+        echo "ANDROID_SERIAL=emulator-5554" >> "$GITHUB_ENV"
+        tools/emulator.sh start

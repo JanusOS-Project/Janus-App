@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2026 Troy Mitchell <me@troy-y.org>
+#
+# The app against JanusOS itself in QEMU, with the packages that the run has built: a part of ci.yml.
+# Both jobs are tools/e2e/janusos.sh, which does the same on your own machine: docs/testing.md, "Against JanusOS".
+name: JanusOS
+
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: The JanusOS to test against, as a full commit. That of tools/e2e/janusos.commit without it
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: Build JanusOS${{ inputs.commit && format(' {0}', inputs.commit) || '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The last line is to build QEMU
+      - name: What JanusOS needs of the system
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends build-essential cmake device-tree-compiler git gperf \
+            libpng-dev ninja-build perl pkg-config python3-venv \
+            libglib2.0-dev libslirp-dev zlib1g-dev
+      # Only what comes from the network, and QEMU. JanusOS is compiled each time
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/janusos
+          key: janusos-${{ hashFiles('tools/e2e/janusos.commit', 'tools/e2e/janusos.sh') }}
+      - name: Build
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: tools/e2e/janusos.sh firmware ${COMMIT:+--janusos "$COMMIT"}
+      - uses: ./.github/actions/handover
+        with:
+          put: janusos
+          path: out/janusos/firmware.tar
+
+  test:
+    name: App against JanusOS${{ inputs.commit && format(' {0}', inputs.commit) || '' }}
+    needs: firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          sdk: device
+      # The script starts one of its own
+      - uses: ./.github/actions/emulator
+        with:
+          start: 'false'
+      - name: What QEMU and the simulator of JanusOS need of the system
+        run: sudo apt-get install -qy --no-install-recommends libglib2.0-0t64 libpng16-16t64 libslirp0
+      - uses: ./.github/actions/handover
+        with:
+          get: janusos
+          path: out/janusos
+      - uses: ./.github/actions/handover
+        with:
+          get: packages
+          path: out/janusos/packages
+      - uses: ./.github/actions/handover
+        with:
+          get: device-tests
+          path: out/janusos/packages
+      - name: End to end against JanusOS
+        run: tools/e2e/janusos.sh test
+      - name: Keep what it showed
+        if: ${{ failure() }}
+        uses: ./.github/actions/handover
+        with:
+          put: failed-janusos
+          missing: ignore
+          path: out/janusos/failed

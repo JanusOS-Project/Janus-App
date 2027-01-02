@@ -314,18 +314,22 @@ with a release that is older than the newest one, and the app with that watch pa
 
 ## In continuous integration
 
-[`ci.yml`](../.github/workflows/ci.yml) runs for each push to `main`, for each pull request, by
-hand, and as a part of a [release](release.md):
+[`ci.yml`](../.github/workflows/ci.yml) runs for each push to `main` and to a branch `dev/...`, for each pull
+request, by hand, and as a part of a [release](release.md):
 
 | Job | What it runs |
 | --- | --- |
 | Check and build | `./gradlew check`, then both packages, once |
 | Tests on a device | With these packages, in an emulator: `app/src/androidTest` by `tools/device-tests.sh`, then `tools/e2e/run.py` |
+| JanusOS, two jobs | [`janusos.yml`](../.github/workflows/janusos.yml): `tools/e2e/janusos.sh firmware` builds JanusOS, and `janusos.sh test` runs the app [against it](#against-janusos), with these packages |
+
+The jobs with JanusOS are not in the run of a release, and so cannot stop one.
 
 [`release.yml`](../.github/workflows/release.yml) goes on with the same packages:
 [what each of its jobs stops](release.md#what-each-job-stops). The packages, the release unsigned, are kept
 for 14 days in the artifact `packages`, the reports of a failed check in `failed-check`, and the screen and
-the log of a device that failed in `failed-device`.
+the log of a device that failed in `failed-device`, or `failed-janusos` against JanusOS. What JanusOS is built with is kept
+from one run to the next, by the commit of it. JanusOS itself is compiled each time.
 
 Actions are pinned by commit. The checksum of the Gradle wrapper is checked before it runs, and the
 wrapper checks that of the Gradle it fetches.

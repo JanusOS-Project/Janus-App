@@ -1,7 +1,8 @@
 # Workflows
 
 `workflows/ci.yml` checks a commit and builds the packages, `workflows/release.yml` gives out a tag with the
-packages that the first has built. They say which job runs where, in what order and for how
+packages that the first has built. `workflows/janusos.yml` is the part of `ci.yml` that runs the app against
+JanusOS. They say which job runs where, in what order and for how
 long. What a job does is in Gradle and in the scripts of [tools](../tools/AGENTS.md), which run without GitHub.
 
 - Keep logic out of the YAML. A step sets the environment and calls a script, so that a failure can
@@ -9,7 +10,8 @@ long. What a job does is in Gradle and in the scripts of [tools](../tools/AGENTS
 - Use only the actions of GitHub itself, few of them, each pinned to a commit hash with its version in a
   comment. An action used in two files is updated in both.
 - Download nothing without a pinned version and a SHA-256: `tools/sdk.sh`, the Gradle wrapper and its own
-  file in `gradle/wrapper`. Update `distributionSha256Sum` and `gradle-wrapper.jar.sha256` with
+  file in `gradle/wrapper`. JanusOS comes by the full commit in `tools/e2e/janusos.commit`, and what it is built with by
+  the versions and sums that this commit has. Update `distributionSha256Sum` and `gradle-wrapper.jar.sha256` with
   Gradle, from the sums on its [release page](https://gradle.org/release-checksums/).
 - Give every job a `timeout-minutes` and the least `permissions`. Only `publish` may write, and only `sign`
   sees the key, in one step and in a release only.
