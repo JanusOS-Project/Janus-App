@@ -10,6 +10,7 @@ The screens, the way between them, and every text of the app. It sees `core:mode
 | `Route.kt` | Every screen by name, what lies below what, and how one gives way to another |
 | `Page.kt` | The column that all pages with a watch have, and the room for what floats |
 | `JanusModel.kt`, `PairingModel.kt`, `ActivityModel.kt`, `WatchModel.kt` | State: the way to a watch, the days, the wishes that are open |
+| `Span.kt` | The week or month that a page of days shows, the day chosen in it, and the switch below its chart. Each page has its own |
 | `Condition.kt`, `Problems.kt`, `Notice.kt` | How the watch is, in one value, in words, and with its way out |
 | `Formats.kt` | Numbers, dates and units in the user's language |
 | `TodayScreen.kt`, `ActivityScreen.kt`, `WatchScreen.kt` | The three places |

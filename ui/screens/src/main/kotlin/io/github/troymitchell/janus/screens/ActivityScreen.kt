@@ -21,8 +21,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.troymitchell.janus.glass.control.Card
 import io.github.troymitchell.janus.glass.control.EmptyState
-import io.github.troymitchell.janus.glass.control.RoundButton
-import io.github.troymitchell.janus.glass.control.Segments
 import io.github.troymitchell.janus.glass.control.Symbols
 import io.github.troymitchell.janus.glass.control.Text
 import io.github.troymitchell.janus.glass.figure.Bar
@@ -67,13 +65,6 @@ internal fun ActivityScreen(
 }
 
 @Composable
-private fun dayName(day: LocalDate, today: LocalDate, formats: Formats): String = when (day) {
-    today -> stringResource(R.string.activity_today)
-    today.minusDays(1) -> stringResource(R.string.activity_yesterday)
-    else -> formats.day(day)
-}
-
-@Composable
 private fun steps(
     count: Int,
     formats: Formats,
@@ -112,17 +103,9 @@ private fun Days(
         }
     }
     val bars = view.days.map { day ->
-        val mark = when {
-            view.range == Range.WEEK -> formats.weekdayMark(day.day)
-
-            // Every seventh day, so that the same weekday stands below each other mark
-            day.day.dayOfMonth % 7 == 1 -> formats.dayOfMonth(day.day)
-
-            else -> ""
-        }
         Bar(
             day.steps.takeIf { day.day <= view.today },
-            mark,
+            view.mark(day.day, formats),
             stringResource(R.string.activity_spoken, dayName(day.day, view.today, formats), steps(day.steps, formats)),
         )
     }
@@ -132,37 +115,6 @@ private fun Days(
         { index -> onDay(view.days[index].day) },
         stringResource(if (view.range == Range.WEEK) R.string.activity_chart_week else R.string.activity_chart_month),
         level = goal?.let { Level(it, stringResource(R.string.activity_goal, formats.number(it))) },
-    )
-}
-
-/** Which week or month: in the middle of the screen, where the thumb is, not above the chart. */
-@Composable
-private fun Turner(view: ActivityView, formats: Formats, onRange: (Range) -> Unit, onTurn: (Long) -> Unit) = Column(
-    Modifier.fillMaxWidth().padding(vertical = Space.hair),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(Space.small),
-) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Space.card),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RoundButton(Symbols.Back, stringResource(R.string.range_earlier), { onTurn(-1) }, enabled = view.earlier)
-        Segments(
-            listOf(
-                stringResource(R.string.range_week),
-                stringResource(R.string.range_month),
-            ),
-            view.range.ordinal,
-            { onRange(Range.entries[it]) },
-            Modifier.weight(1f),
-        )
-        RoundButton(Symbols.Chevron, stringResource(R.string.range_later), { onTurn(1) }, enabled = view.later)
-    }
-    Text(
-        if (view.range == Range.WEEK) formats.days(view.first, view.last) else formats.month(view.first),
-        style = Janus.type.label,
-        color = Janus.colors.quiet,
     )
 }
 
