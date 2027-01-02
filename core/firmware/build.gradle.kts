@@ -18,3 +18,5 @@ kotlin.compilerOptions.optIn.add("kotlin.ExperimentalUnsignedTypes")
 // The library, as it was copied. Scripts find each other by these paths
 tasks.processResources { from(rootProject.layout.projectDirectory.dir("webota/lib")) { into("webota/lib") } }
 tasks.processTestResources { from(rootProject.layout.projectDirectory.dir("webota/test")) { into("webota/test") } }
+// What the page says of which reason. Only the tests have it
+tasks.processTestResources { from(rootProject.layout.projectDirectory.dir("webota/page")) { into("webota/page") } }

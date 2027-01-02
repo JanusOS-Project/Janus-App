@@ -20,6 +20,8 @@ a copy, and nobody edits it here: a fault would then be repaired in one of two p
 3. If `SHA256SUMS` says that a file has gone or come, look whether `NOT_OURS` in the tool is still right.
 4. Run the tests of `core:firmware`. What `lib/host.js` asks for and says is in janus-webota's `docs/library.md`. A
    reason that is new there gets its place in `Passage.kt`.
+5. Run `WebWordsTest` of `ui:screens`. It has the words that the app and the page share, and fails where the page has
+   changed one. Change the app's with it, in both languages.
 
 ## Verification
 

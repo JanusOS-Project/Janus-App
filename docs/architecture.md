@@ -361,6 +361,9 @@ compares each byte.
 - **One engine for one task.** Reading a file is one, running it another. Nothing is left over.
 - **What runs is ours to say.** The library's `host.js` goes from the first connection to the end, and `start.js` hands
   it the phone. To the screens the library's reasons are a `FirmwareProblem`, with its own words behind it as the detail.
+- **The page's words.** What the app and the web page say alike is the page's word for word, in both languages.
+  `webota/page` has the page's texts for that, in no app, and `WebWordsTest` compares them. All else the app says in its
+  own words: the page installs, and the app does not.
 - **Which model.** The library refuses a package for another model than the watch says it is. If either does not say,
   as with a new one, somebody has to know: the question before the start says that it has to be made for this watch.
   The page shows the model by the library's name for it, and one that it does not know as the package has it. The app

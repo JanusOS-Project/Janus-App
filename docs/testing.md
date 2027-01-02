@@ -14,6 +14,7 @@
 | Controls and pages used by a finger, a keyboard and TalkBack | `ui:glass`, `ui:screens` | JVM with Robolectric |
 | No page, sheet or closed row tells of what the watch does not have | `HiddenTest` in `ui:screens` | JVM with Robolectric |
 | Components and screens, as screenshots | `ui:glass`, `ui:screens` | JVM with Robolectric |
+| What the app says in the words of the web page, against the copy of its texts | `WebWordsTest` in `ui:screens` | JVM with Robolectric |
 | The tables of the [design](design.md) against the theme, contrast, nothing drawn at rest | `ui:glass` | JVM with Robolectric |
 | The service, permissions and ringing | `app`, `test` | JVM with Robolectric |
 | Players, titles that turn into lyrics, covers | `platform:media` | JVM with Robolectric |

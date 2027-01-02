@@ -336,8 +336,8 @@
     <string name="developer_use">Use developer options</string>
     <string name="developer_note">For people who work on the watch\'s system</string>
 
-    <!-- Load a program into RAM. Only with the developer options on. The words are those of the web page: page/texts in
-         janus-webota, "start.ram" and "ram-" -->
+    <!-- Load a program into RAM. Only with the developer options on. Where the web page says the same, the words are its
+         own: page/texts in janus-webota, "start.ram" and "ram-". WebWordsTest has which ones -->
     <string name="firmware">Load a program into RAM</string>
     <string name="firmware_what">It runs until the watch restarts. What is installed on the watch is not changed.</string>
     <string name="firmware_pick">Choose a file</string>
