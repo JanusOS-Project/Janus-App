@@ -171,20 +171,33 @@ adb shell 'CLASSPATH=$(pm path io.github.troymitchell.janus.debug | cut -d: -f2)
 
 ### Against JanusOS
 
-In the firmware's repository, build JanusOS for QEMU with a radio and the companion. Its
-`docs/development/testing.md`, "A phone for QEMU", says how, and calls the build `phone`. Then
-name that directory:
+[`janusos.sh`](../tools/e2e/janusos.sh) does it all, here and in continuous integration alike: it fetches JanusOS
+with its compiler and QEMU, builds it with a radio and the companion, builds the app, starts an emulator with a
+radio of its own, and runs the steps:
+
+```sh
+tools/e2e/janusos.sh
+```
+
+It goes by the commit in [`janusos.commit`](../tools/e2e/janusos.commit), so that the same app has the same result
+tomorrow. `--janusos` names another one, and `--software` takes the watch in software instead, in the same emulator.
+What is fetched is some 3 GB in `build/janusos`, and is kept for the next time. The top of the script has the other
+options and what it needs of the system, as it installs nothing there. It stops if somebody uses its ports, and
+leaves alone every emulator, radio and adb that is there already.
+
+The test starts the simulator with a flash of its own, answers on the watch as its user would, and also has the watch
+restart in the middle. It takes about nine minutes. This watch has a screen, so a finger and the crown also go over its
+own page of the player. Between the firmware and its controller sits a small relay, which can take the watch
+out of range: the emulator's radio has no way to do that from outside.
+
+With a JanusOS that you build yourself, as the firmware's `docs/development/testing.md` says under "A phone for QEMU",
+where the build is called `phone`, name that directory. `qemu-system-arm` has to be in the `PATH`, in the version
+that JanusOS's own `.github/actions/setup/qemu.sh` builds:
 
 ```sh
 ~/e2e/bin/python tools/e2e/run.py --apk app/build/outputs/apk/debug/app-debug.apk \
     --player app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk --janusos ~/janus/build/phone
 ```
-
-`qemu-system-arm` has to be in the `PATH`. The test starts the simulator with a flash of its
-own, answers on the watch as its user would, and also has the watch restart in the middle. It takes about
-nine minutes. This watch has a screen, so a finger and the crown also go over its own page of the player.
-Between the firmware and its controller sits a small relay, which can take the watch
-out of range: the emulator's radio has no way to do that from outside.
 
 ### A program in RAM
 

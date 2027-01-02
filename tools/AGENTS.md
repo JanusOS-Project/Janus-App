@@ -12,7 +12,7 @@ it is called.
 | `webota.py` | The same for the library of the web page that updates a watch |
 | `copies.py` | What the two share: checksums, the commit, no copy of what is not committed |
 | `docs.py` | Checks the links in all documents, and that each module has an `AGENTS.md` |
-| [`e2e/`](e2e/AGENTS.md) | The app against a watch, end to end |
+| [`e2e/`](e2e/AGENTS.md) | The app against a watch, end to end. `e2e/janusos.sh` builds JanusOS for it as well |
 | `release/` | Everything between a tested package and a public one |
 
 - Python has its own library only, except in `e2e/` and in `release/trial.py`, which uses that. Shell scripts are

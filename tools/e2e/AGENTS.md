@@ -15,6 +15,13 @@ it: [testing](../../docs/testing.md#end-to-end).
   - `FakeWatch` in `run.py` runs `fakewatch.py`: Bumble with the specification's rules.
   - `QemuWatch` in `qemuwatch.py` runs JanusOS in QEMU, and reads its console.
   - `QemuChain` there runs Janus Boot Manager and JanusOS one after the other, on one flash, as a watch does.
+- `janusos.sh` runs the app against JanusOS from the two repositories alone. It calls JanusOS's own scripts for the
+  compiler, for QEMU and for its workspace, and repeats none of them. Only the options of the build are here as
+  well: they are those of `.github/ci.sh phone whole` there.
+- `janusos.commit` is the JanusOS that the app is held to, as a full commit. Change it when the specification is
+  copied again (`tools/spec.py pull`), when a JanusOS is released, to the commit of its tag, and when a step needs
+  something newer. Run `janusos.sh` with it first, and commit it alone or with what needs it. A commit that is
+  merged stays good when its branch goes. One that was rewritten is gone, and the script then says so.
 - A step does not ask which watch it has. The one exception is what a watch cannot do at
   all, which is a property of `Watch`, like `restarts`, or `screen`: JanusOS has one, and a finger and the crown
   that go by the names in the markup of its pages and by its English texts.
