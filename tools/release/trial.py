@@ -170,6 +170,16 @@ class Trial:
         self.see('By the hour')
         self.picture('activity')
 
+    def step_the_heart_rate(self):
+        """What the watch measures now comes by itself, to the card and to the page behind it."""
+        self.go('Today')
+        self.watch.do('beat', bpm=64)
+        self.page('Heart rate', 'By the hour')
+        self.see('Latest 64', begins=True)
+        self.reach('Resting rate')
+        self.picture('resting rate')
+        self.back()
+
     def step_change_a_setting(self):
         self.go('Watch')
         self.page('Settings', 'Brightness')
