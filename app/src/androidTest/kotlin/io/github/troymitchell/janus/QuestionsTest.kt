@@ -26,11 +26,9 @@ import io.github.troymitchell.janus.screens.BluetoothAccess.Answer
 import io.github.troymitchell.janus.screens.R as Marks
 import java.util.regex.Pattern
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -57,17 +55,17 @@ class QuestionsTest {
     ): T {
         val answer = CompletableDeferred<T>()
         onActivity { it.lifecycleScope.launch { answer.complete(it.questions.question()) } }
-        if (button != null) press(button, answer)
+        if (button != null) press(button) { answer.isCompleted }
         return runBlocking { withTimeout(WAIT) { answer.await() } }
     }
 
     /**
-     * Press [button] until there is an [answer]. A slow emulator shows a dialog before it takes touches for
+     * Press [button] until it is [answered]. A slow emulator shows a dialog before it takes touches for
      * it and drops the first one. Nobody would wait a minute then: they see it still there and press again.
      * An answer without a dialog needs no press.
      */
-    private fun press(button: Pattern, answer: Job) {
-        val shown = Condition<UiDevice, Boolean> { answer.isCompleted || it.hasObject(By.res(button)) }
+    private fun press(button: Pattern, answered: () -> Boolean) {
+        val shown = Condition<UiDevice, Boolean> { answered() || it.hasObject(By.res(button)) }
         assertTrue("no dialog with $button", device.wait(shown, WAIT))
         repeat((WAIT / AGAIN).toInt()) {
             try {
@@ -75,7 +73,7 @@ class QuestionsTest {
             } catch (_: StaleObjectException) {
                 // It has gone since: the answer is on its way
             }
-            if (runBlocking { withTimeoutOrNull(AGAIN) { answer.join() } } != null) return
+            if (device.wait(Condition<UiDevice, Boolean> { answered() }, AGAIN)) return
         }
     }
 
@@ -155,11 +153,11 @@ class QuestionsTest {
         // The page of the app is short enough to have it on the screen at once
         val switch = context.getString(Marks.string.updates_daily)
         device.wait(Until.findObject(By.text(switch)), WAIT).click()
-        val yes = device.wait(Until.findObject(By.res(YES)), WAIT)
-        assertNotNull("the question", yes)
-        yes.click()
+        press(YES) { notified() }
+        assertTrue("allowed", notified())
+        // The switch can be seen behind the question, too
+        assertTrue("the question is gone", device.wait(Until.gone(By.res(YES)), WAIT))
         assertTrue("back at the switch", device.wait(Until.hasObject(By.text(switch)), WAIT))
-        assertTrue(notified())
 
         device.pressBack()
         assertTrue("the page is closed", device.wait(Until.gone(By.text(switch)), WAIT))
