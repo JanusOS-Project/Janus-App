@@ -35,6 +35,8 @@ COMPARING, REST = 29, 3
 WINDOW, MAX_MESSAGE, MAX_REQUESTS = 8, 4096, 4
 # The cover it wants, as JanusOS: edge and bytes. And how much of one it asks for at a time
 COVER_EDGE, COVER_BYTES, PIECE = 200, 32768, 1900
+# A heart that beats less often than this is one of a body at rest
+AT_REST = 60
 # The version of the boot manager that it has beside it
 BOOT_MANAGER = '0.0.1-e2e'
 
@@ -57,6 +59,11 @@ pb = load_schemas()
 
 def say(event, **about):
     print(json.dumps({'event': event, **about}), flush=True)
+
+
+def number(day):
+    """A date as the schemas write it."""
+    return day.year * 10000 + day.month * 100 + day.day
 
 
 class Refused(Exception):
@@ -117,17 +124,40 @@ class State:
         # How often the phone wanted to set one of the two while it may not
         self.refused = 0
         self.search_ends = 0
+        # Whether it measures the heart rate by itself, and the last one: when, and how many beats a minute
+        self.heart_daily, self.beat = True, None
         self.history_id = 4711
-        self.buckets = {}
+        # The steps and the heart rates of each quarter of an hour
+        self.buckets, self.beats = {}, {}
         # A walk every full hour from 8 to 20, UTC, on each day before this one
         midnight = int(time.time()) // 86400 * 86400
         for day in range(1, days + 1):
             for hour in range(8, 21):
-                self.buckets[midnight - day * 86400 + hour * 3600] = 100 * day + hour
+                start = midnight - day * 86400 + hour * 3600
+                self.buckets[start] = 100 * day + hour
+                self.beats[start] = [50 + day, 90 + hour]
 
     def walk(self, steps):
         start = int(self.clock.now()) // BUCKET * BUCKET
         self.buckets[start] = self.buckets.get(start, 0) + steps
+
+    def measure(self, bpm):
+        now = int(self.clock.now())
+        self.beat = now, bpm
+        self.beats.setdefault(now // BUCKET * BUCKET, []).append(bpm)
+
+    def day(self, moment):
+        """The local date of a moment."""
+        return datetime.datetime.fromtimestamp(moment + self.clock.offset * 60, datetime.timezone.utc).date()
+
+    def heart_days(self):
+        """The lowest, the highest and the resting rate of each day. This watch takes the lowest for that, if it is
+        one of a body at rest."""
+        found = {}
+        for start, beats in self.beats.items():
+            found.setdefault(self.day(start), []).extend(beats)
+        return {day: [min(beats), max(beats), min(beats) if min(beats) < AT_REST else None]
+                for day, beats in found.items()}
 
     def today(self):
         """The watch's local day."""
@@ -135,9 +165,11 @@ class State:
         midnight = local // 86400 * 86400 - self.clock.offset * 60
         day = datetime.datetime.fromtimestamp(local, datetime.timezone.utc)
         steps = sum(n for start, n in self.buckets.items() if midnight <= start)
-        return pb['activity'].Today(
-            day=day.year * 10000 + day.month * 100 + day.day, steps=steps, step_goal=self.goal,
-            distance_m=steps * 7 // 10)
+        found = pb['activity'].Today(
+            day=number(day), steps=steps, step_goal=self.goal, distance_m=steps * 7 // 10)
+        if self.beat:
+            found.heart.measured_at, found.heart.bpm = self.beat
+        return found
 
     def settings(self):
         found = pb['settings'].Settings()
@@ -150,6 +182,7 @@ class State:
         found.quiet.from_min, found.quiet.to_min = self.quiet_hours
         found.sit.on, found.sit.interval_min = self.sit, self.sit_interval
         found.sit.from_min, found.sit.to_min = self.sit_hours
+        found.heart.on = self.heart_daily
         return found
 
     def charge(self):
@@ -256,7 +289,9 @@ class Session:
         answer.device.CopyFrom(pb['device'].DeviceInfo(
             model='Fake watch', firmware='0.0.1-e2e', name=self.state.name, boot_manager=BOOT_MANAGER))
         for service in ('DEVICE', 'TIME', 'ACTIVITY', 'SETTINGS', 'MEDIA'):
-            answer.services.add(id=jcp.Service[service], version=1, features=int(service == 'DEVICE'))
+            # The second version of this one brought the history of the heart rate
+            answer.services.add(id=jcp.Service[service], version=1 + (service == 'ACTIVITY'),
+                                features=int(service == 'DEVICE'))
         # Off after a Hello. Somebody may be looking, all the same
         if self.state.follows:
             asyncio.get_running_loop().call_soon(self.follow)
@@ -318,21 +353,36 @@ class Session:
     def today(self, _payload):
         return self.state.today()
 
-    def history(self, payload):
+    def page(self, payload, buckets, kind):
+        """Which of the buckets come next, and an answer of that kind without them."""
         request = pb['activity'].ReadHistoryRequest.FromString(payload)
         if not self.state.clock.is_set:
             raise Refused(jcp.Status.NOT_READY)
         counting = int(self.state.clock.now()) // BUCKET * BUCKET
-        found = sorted(start for start in self.state.buckets if getattr(request, 'from') <= start <= counting)
+        found = sorted(start for start in buckets if getattr(request, 'from') <= start <= counting)
         # Few, so that more than one page is needed
         page = found[:min(request.limit or 20, 20)]
         more = len(page) < len(found)
-        answer = pb['activity'].ReadHistoryResponse(
-            history_id=self.state.history_id, bucket_s=BUCKET, more=more,
-            covered_until=page[-1] + BUCKET if more else counting,
-            next=page[-1] + BUCKET if more else counting)
+        after = page[-1] + BUCKET if more else counting
+        return page, kind(history_id=self.state.history_id, bucket_s=BUCKET, more=more, covered_until=after, next=after)
+
+    def history(self, payload):
+        page, answer = self.page(payload, self.state.buckets, pb['activity'].ReadHistoryResponse)
         for start in page:
             answer.buckets.add(start=start, steps=self.state.buckets[start], utc_offset_min=self.state.clock.offset)
+        return answer
+
+    def heart_history(self, payload):
+        page, answer = self.page(payload, self.state.beats, pb['activity'].ReadHeartHistoryResponse)
+        for start in page:
+            beats = self.state.beats[start]
+            answer.buckets.add(
+                start=start, utc_offset_min=self.state.clock.offset, low=min(beats), high=max(beats),
+                mean=sum(beats) // len(beats), count=len(beats), resting=min(beats) if min(beats) < AT_REST else None)
+        if not answer.more:
+            for day, (_, _, resting) in sorted(self.state.heart_days().items(), reverse=True)[:7]:
+                if resting:
+                    answer.resting.add(day=number(day), bpm=resting)
         return answer
 
     def get_settings(self, _payload):
@@ -376,6 +426,8 @@ class Session:
             self.state.sit = sit.on
         if sit.HasField('interval_min'):
             self.state.sit_interval = sit.interval_min
+        if request.heart.HasField('on'):
+            self.state.heart_daily = request.heart.on
         asyncio.get_running_loop().call_soon(self.tell, jcp.Service.SETTINGS)
         return self.state.settings()
 
@@ -404,6 +456,7 @@ class Session:
         (jcp.Service.DEVICE, 1): battery, (jcp.Service.DEVICE, 2): locate,
         (jcp.Service.TIME, 1): set_time,
         (jcp.Service.ACTIVITY, 1): today, (jcp.Service.ACTIVITY, 2): history,
+        (jcp.Service.ACTIVITY, 3): heart_history,
         (jcp.Service.SETTINGS, 1): get_settings, (jcp.Service.SETTINGS, 2): set_settings,
         (jcp.Service.MEDIA, 1): set_state,
     }
@@ -630,6 +683,12 @@ class Watch(Connection.Listener):
         if self.session:
             self.session.tell(jcp.Service.ACTIVITY)
 
+    async def do_beat(self, bpm):
+        """The watch measures this heart rate now."""
+        self.state.measure(bpm)
+        if self.session:
+            self.session.tell(jcp.Service.ACTIVITY)
+
     async def do_find(self):
         """Somebody has found the watch and touches it."""
         self.session.draw_attention(0)
@@ -661,6 +720,12 @@ class Watch(Connection.Listener):
     async def do_sit(self, on, interval, period):
         """The wearer sets the reminder to get up, with its interval in minutes."""
         self.state.sit, self.state.sit_interval, self.state.sit_hours = on, interval, minutes(period)
+        if self.session:
+            self.session.tell(jcp.Service.SETTINGS)
+
+    async def do_heart(self, on):
+        """The wearer has the heart rate measured through the day, or not."""
+        self.state.heart_daily = on
         if self.session:
             self.session.tell(jcp.Service.SETTINGS)
 
@@ -697,7 +762,9 @@ class Watch(Connection.Listener):
             automatic=state.automatic, language=state.language, automatic_language=state.automatic_language,
             refused=state.refused, today=state.today().steps, vibration=state.vibration, quiet=state.quiet,
             quiet_hours=hours(state.quiet_hours), sit=state.sit, sit_interval=state.sit_interval,
-            sit_hours=hours(state.sit_hours), told=state.told, boot_manager=BOOT_MANAGER,
+            sit_hours=hours(state.sit_hours), heart=state.beat and state.beat[1], heart_daily=state.heart_daily,
+            heart_days={str(day): heart for day, heart in state.heart_days().items()},
+            told=state.told, boot_manager=BOOT_MANAGER,
             music=self.session.music() if self.session else {'state': 'NO_PHONE'})
 
 

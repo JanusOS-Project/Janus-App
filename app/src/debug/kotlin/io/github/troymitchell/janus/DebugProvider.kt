@@ -6,6 +6,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import io.github.troymitchell.janus.model.Ability
 import io.github.troymitchell.janus.model.DayPeriod
 import io.github.troymitchell.janus.model.FirmwareEnd
 import io.github.troymitchell.janus.model.FirmwareFile
@@ -107,6 +108,8 @@ internal class DebugProvider : ContentProvider() {
 
             "sit-hours" -> tell { center.change(SettingsChange(sitHours = period(arg))) }
 
+            "heart-daily" -> tell { center.change(SettingsChange(automaticHeartRate = arg != "off")) }
+
             // As the sheet does: "phone" for the phone's, or the code of the one that the user wants
             "language" -> tell {
                 val chosen = requireNotNull(arg)
@@ -176,9 +179,15 @@ internal class DebugProvider : ContentProvider() {
     }
 
     private suspend fun read() = JSONArray().apply {
-        val today = LocalDate.now()
-        graph.history.days(today.minusDays(400), today.plusDays(1)).first().forEach {
-            put(JSONObject().put("day", it.day.toString()).put("steps", it.steps))
+        val first = LocalDate.now().minusDays(400)
+        val last = LocalDate.now().plusDays(1)
+        val hearts = graph.history.heartDays(first, last).first().associateBy { it.day }
+        graph.history.days(first, last).first().forEach {
+            val heart = hearts[it.day]
+            put(
+                JSONObject().put("day", it.day.toString()).put("steps", it.steps)
+                    .put("low", heart?.range?.low).put("high", heart?.range?.high).put("resting", heart?.resting),
+            )
         }
     }
 
@@ -255,6 +264,9 @@ internal class DebugProvider : ContentProvider() {
         .put("problem", (watch.link as? LinkState.Blocked)?.reason?.name)
         .put("battery", watch.battery?.percent)
         .put("steps", watch.today?.steps)
+        .put("hasHeart", Ability.HEART in watch.abilities.orEmpty())
+        .put("heart", watch.today?.heart?.bpm)
+        .put("heartDaily", watch.settings?.automaticHeartRate)
         .put("brightness", watch.settings?.brightness)
         .put("automaticTime", watch.settings?.automaticTime)
         .put("language", watch.settings?.language)

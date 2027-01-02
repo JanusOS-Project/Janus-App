@@ -42,8 +42,8 @@ class Watch(abc.ABC):
 
     @abc.abstractmethod
     def do(self, command, **about):
-        """answer, drop, hide, show, walk, ring, automatic, language, vibration, quiet, sit, music, follow, forget
-        or lose_keys, and restart if it can: Watch.do_* in fakewatch.py."""
+        """answer, drop, hide, show, walk, beat, ring, automatic, language, vibration, quiet, sit, heart, music, follow,
+        forget or lose_keys, and restart if it can: Watch.do_* in fakewatch.py."""
 
     @abc.abstractmethod
     def facts(self):
@@ -54,6 +54,10 @@ class Watch(abc.ABC):
 
         vibration, quiet (Do Not Disturb by itself), quiet_hours (as 22:00-07:00), sit (the reminder to get up),
         sit_interval and sit_hours: None if it has no such setting.
+
+        heart_daily: whether it measures the heart rate by itself, None if it has no sensor for it. heart: the last one
+        measured. heart_days: the lowest, the highest and the resting rate of the days it can say that of, by the day,
+        as 2026-12-24. Each None if there is none.
 
         boot_manager: the version of the one beside it, None if it does not say.
 

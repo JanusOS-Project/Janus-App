@@ -88,13 +88,20 @@ class Phone:
         self.call(method, argument)
         self.until(f'{method} is {outcome}', lambda state: state.get('outcome') == outcome, seconds)
 
-    def steps(self):
-        """All steps that the phone has."""
+    def days(self):
+        """All that the phone has of the history."""
         self.call('history')
-        state = self.until('the history', lambda state: 'days' in state)
+        self.until('the history', lambda state: 'days' in state)
         time.sleep(0.5)
-        state = self.call('state')
-        return sum(day['steps'] for day in state['days'])
+        return self.call('state')['days']
+
+    def steps(self):
+        return sum(day['steps'] for day in self.days())
+
+    def hearts(self):
+        """As heart_days of Watch.facts()."""
+        found = {day['day']: [day.get(name) for name in ('low', 'high', 'resting')] for day in self.days()}
+        return {day: heart for day, heart in found.items() if any(heart)}
 
     def nodes(self):
         said = self.run('exec-out', 'uiautomator', 'dump', '/dev/tty')
@@ -297,6 +304,16 @@ class Test:
         end = time.monotonic() + 20
         while (has := self.phone.steps()) != total:
             check(time.monotonic() < end, f'the phone has {has} steps, the watch {total}')
+        self.same_heart()
+
+    def same_heart(self):
+        """Of the days that the watch tells here. The phone may have more."""
+        end = time.monotonic() + 20
+        while True:
+            has, wanted = self.phone.hearts(), self.watch.facts()['heart_days'] or {}
+            if has.items() >= wanted.items():
+                return
+            check(time.monotonic() < end, f'the phone has the heart rates {has}, the watch {wanted}')
 
     def step_install(self):
         said = self.phone.run('install', '-r', '-t', str(self.apk), timeout=180)
@@ -434,6 +451,28 @@ class Test:
         before = self.phone.call('state')['watch']['steps']
         self.watch.do('walk', steps=250)
         self.phone.until('250 steps more', lambda state: state['watch']['steps'] == before + 250)
+
+    def step_the_heart_rate(self):
+        """The latest one comes by itself, and the day with the next sync. To measure it all day is set on either side.
+        A watch without the sensor has none of this, and the app knows it."""
+        first = self.watch.facts()
+        watch = self.phone.call('state')['watch']
+        check(watch['hasHeart'] is (first['heart_daily'] is not None), f'has a heart rate: {watch["hasHeart"]}')
+        if not watch['hasHeart']:
+            check('heart' not in watch and 'heartDaily' not in watch, f'nothing of it: {watch}')
+            return
+        self.watch.do('beat', bpm=64)
+        self.phone.until('the heart rate', lambda state: state['watch'].get('heart') == self.watch.facts()['heart'])
+        check(abs(self.watch.facts()['heart'] - 64) <= 3, 'it is the one measured')
+        self.phone.told('sync')
+        check(self.watch.facts()['heart_days'], 'the watch has a day')
+        self.same_heart()
+        self.has(heart_daily=first['heart_daily'])
+        self.phone.told('heart-daily', 'off')
+        self.has(heart_daily=False)
+        self.watch.do('heart', on=True)
+        self.has(heart_daily=True)
+        self.phone.told('heart-daily', 'on' if first['heart_daily'] else 'off')
 
     def step_change_a_setting(self):
         self.phone.told('brightness', 35)
@@ -662,7 +701,7 @@ class Test:
         # The song is sung on while it is away, and still has its title
         self.watch.quiet()
         self.watch.do('hide')
-        self.shows('Connect your phone')
+        self.shows('Your phone is not nearby')
         self.phone.play("--es line 'the boats are in'")
         self.watch.do('show')
         self.watch.expect('hello', 60)

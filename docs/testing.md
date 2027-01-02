@@ -148,9 +148,9 @@ tools/emulator.sh start
     --player app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 ```
 
-It takes about six minutes. It pairs, refuses and pairs again at once, copies the time and the history,
+It takes about seven minutes. It pairs, refuses and pairs again at once, copies the time and the history,
 travels to another time zone, leaves the clock to the watch's user for a while, speaks another language,
-changes settings, plays music and steers it from the watch, finds the watch and the phone, loses the
+has a heart rate measured, changes settings, plays music and steers it from the watch, finds the watch and the phone, loses the
 connection in every way, lets go of the watch for a browser and takes it back, looks for newer versions without a
 network, restarts and updates the app, replaces a key, and unpairs. Without `--player` nothing plays, and the steps
 with music do nothing. `--live` also reads the real list of versions, with the one request the app has, so the emulator

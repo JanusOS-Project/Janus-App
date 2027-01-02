@@ -267,6 +267,22 @@ class QemuWatch(Watch):
             return None
         return '-'.join(f'{int(fields[name]) // 60:02}:{int(fields[name]) % 60:02}' for name in ('from_min', 'to_min'))
 
+    def heart(self):
+        """Of an older firmware, and of a watch without the sensor: nothing."""
+        if 'state' not in self.get('health/hr_measure'):
+            return {'heart': None, 'heart_daily': None, 'heart_days': None}
+        last, day = self.get('health/hr'), self.get('health/hr_day')
+        days = {}
+        if day and int(day['low']):
+            resting = int(day['resting0'])
+            date = f'{day["day"][:4]}-{day["day"][4:6]}-{day["day"][6:]}'
+            days[date] = [int(day['low']), int(day['high']), resting or None]
+        return {
+            'heart': int(last['bpm']) if last else None,
+            'heart_daily': SWITCH[self.get('settings/heart')['on']],
+            'heart_days': days,
+        }
+
     def music(self):
         fields = self.get('phone/music')
         # An older firmware has the topic, for a player that is made up
@@ -359,6 +375,7 @@ class QemuWatch(Watch):
             'sit': SWITCH.get(sit.get('on')),
             'sit_interval': int(sit['interval_min']) if sit else None,
             'sit_hours': self.hours(sit),
+            **self.heart(),
             # Empty where it does not know it. Before 0.0.2 there was no such state
             'boot_manager': self.get('system/boot_manager').get('version') or None,
             'music': self.music(),
@@ -382,7 +399,20 @@ class QemuWatch(Watch):
 
     def do_walk(self, steps):
         self.counter += steps
+        self.send(f'health {self.counter}')
+        # Before the heart rate had a sensor of its own it was said here too. Each firmware takes one of the two
         self.send(f'health 72 {self.counter}')
+
+    def do_beat(self, bpm):
+        """The light from the skin has this pulse now, and its page would be open until there is a reading of it."""
+        self.send(f'heart rate {bpm}')
+        self.send('light')
+        self.call('health/hr_live on=1')
+        end = time.monotonic() + 40
+        while abs(int(self.get('health/hr').get('bpm', 0)) - bpm) > 3:
+            check(time.monotonic() < end, f'the watch does not measure {bpm}')
+            time.sleep(1)
+        self.call('health/hr_live on=0')
 
     def do_find(self):
         self.send('dc call phone/locate_stop')
@@ -401,6 +431,9 @@ class QemuWatch(Watch):
 
     def do_sit(self, on, interval, period):
         self.call(f'settings/sit_set on={int(on)} interval_min={interval} {self.minutes(period)}')
+
+    def do_heart(self, on):
+        self.call(f'settings/heart_set on={int(on)}')
 
     def minutes(self, period):
         since, until = (int(clock[:2]) * 60 + int(clock[3:]) for clock in period.split('-'))
