@@ -35,16 +35,21 @@ class PhoneSession private constructor(
     fun serves(service: Int, features: Int = 0): Boolean =
         service == CoreService.ID || services[service]?.let { it.features and features == features } ?: false
 
+    /** The same for one method: the service is there, and in a version that has it. */
+    fun serves(method: Method<*, *>): Boolean = method.service == CoreService.ID ||
+        services[method.service]?.let { it.version.toUInt() >= method.since.toUInt() } ?: false
+
     /**
      * Ask the watch. Throws a [SessionException], among them [Status.UNKNOWN] without a word on the
-     * radio if the watch does not have the service. See [Connection.ask] for [onAnswer].
+     * radio if the watch does not have the service, or an older version of it than [method] came with.
+     * See [Connection.ask] for [onAnswer].
      */
     suspend fun <Q : Any, A : Any> ask(
         method: Method<Q, A>,
         request: Q,
         onAnswer: suspend (A) -> Unit = {},
     ): A {
-        if (!serves(method.service)) throw RefusedException(Status.UNKNOWN, "not served")
+        if (!serves(method)) throw RefusedException(Status.UNKNOWN, "not served")
         return turns.withPermit { connection.ask(method, request, onAnswer) }
     }
 

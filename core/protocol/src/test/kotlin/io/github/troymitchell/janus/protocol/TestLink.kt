@@ -108,12 +108,13 @@ internal class HandPeer(private val end: TestLink.End, scope: CoroutineScope) {
         major: Int = 1,
         limits: Limits? = LIMITS,
         services: List<Int> = listOf(1, 2, 3, 4),
+        version: Int = 1,
     ): HelloRequest {
         val request = messages.receive()
         val response = HelloResponse(
             major = major,
             limits = limits,
-            services = services.map { ServiceInfo(id = it, version = 1, features = 1) },
+            services = services.map { ServiceInfo(id = it, version = version, features = 1) },
         )
         send(request.answer(HelloResponse.ADAPTER.encode(response)))
         val hello = HelloRequest.ADAPTER.decode(request.payload)

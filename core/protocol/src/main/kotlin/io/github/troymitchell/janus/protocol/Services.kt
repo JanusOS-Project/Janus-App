@@ -18,6 +18,7 @@ import janus.companion.v1.MediaStatus
 import janus.companion.v1.Ping
 import janus.companion.v1.ReadCoverRequest
 import janus.companion.v1.ReadCoverResponse
+import janus.companion.v1.ReadHeartHistoryResponse
 import janus.companion.v1.ReadHistoryRequest
 import janus.companion.v1.ReadHistoryResponse
 import janus.companion.v1.RingRequest
@@ -34,7 +35,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /*
- * The services of version 1: spec/protocol.md, "Services". Numbers and schemas, and the limits a
+ * The services of spec/protocol.md, "Services", each in the version that is there. Numbers and schemas, and the limits a
  * receiver holds a request to. What a service means is in core:watch.
  */
 
@@ -53,6 +54,8 @@ class Method<Q : Any, A : Any> internal constructor(
     /** 0 for what a user waits for, 1 for long transfers. */
     internal val channel: Int = 0,
     internal val timeout: Duration = 10.seconds,
+    /** The version of the service that brought it. One that lists an older version is not asked. */
+    internal val since: Int = 1,
     internal val accepts: (Q) -> Boolean = { true },
 )
 
@@ -110,6 +113,10 @@ object ActivityService {
     val GET_TODAY = Method(ID, 1, ProtoAdapter.EMPTY, Today.ADAPTER)
     val READ_HISTORY =
         Method(ID, 2, ReadHistoryRequest.ADAPTER, ReadHistoryResponse.ADAPTER, channel = 1)
+
+    /** A watch without the sensor answers [Status.NOT_FOUND]. */
+    val READ_HEART_HISTORY =
+        Method(ID, 3, ReadHistoryRequest.ADAPTER, ReadHeartHistoryResponse.ADAPTER, channel = 1, since = 2)
     val TODAY_CHANGED = Event(ID, 0x8001, Today.ADAPTER)
 }
 

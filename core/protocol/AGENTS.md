@@ -22,6 +22,8 @@ tables of the specification. The schemas are compiled from `spec/proto`.
   is what keeps a fast watch and a slow phone together.
 - What `onEvent` and `onAnswer` do must not wait for an answer of the same session.
 - Nothing suspends inside the lock of `Connection`.
+- A method that came with a later version of its service says so, `since` in `Services.kt`. `PhoneSession` does not ask a
+  watch that lists an older one.
 - An unknown service, method, event, field or status does no harm: the other side may
   be newer.
 

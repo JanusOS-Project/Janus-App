@@ -7,6 +7,7 @@ import janus.companion.v1.Limits
 import janus.companion.v1.LocateRequest
 import janus.companion.v1.Ping
 import janus.companion.v1.Platform
+import janus.companion.v1.ReadHistoryRequest
 import janus.companion.v1.ServiceInfo
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -37,11 +38,12 @@ class PhoneSessionTest {
     private suspend fun TestScope.opened(
         limits: Limits = HandPeer.LIMITS,
         services: List<Int> = listOf(1, 2, 3, 4),
+        version: Int = 1,
     ): Pair<PhoneSession, HandPeer> {
         val link = TestLink()
         val watch = HandPeer(link.watch, backgroundScope)
         val session = async { open(link, backgroundScope) }
-        val hello = watch.answerHello(limits = limits, services = services)
+        val hello = watch.answerHello(limits = limits, services = services, version = version)
         assertEquals(1, hello.major)
         assertEquals(PhoneService.ID, hello.services.single().id)
         return session.await() to watch
@@ -59,6 +61,25 @@ class PhoneSessionTest {
         assertEquals(Status.UNKNOWN, refused.status)
         runCurrent()
         assertTrue(watch.messages.isEmpty)
+    }
+
+    @Test
+    fun `a method that came with a later version of its service is not asked of an older one`() = runTest {
+        val (old, older) = opened(version = 1)
+        assertTrue(old.serves(ActivityService.ID))
+        assertTrue(old.serves(ActivityService.READ_HISTORY))
+        assertFalse(old.serves(ActivityService.READ_HEART_HISTORY))
+        val refused = failure { old.ask(ActivityService.READ_HEART_HISTORY, ReadHistoryRequest()) }
+        assertEquals(Status.UNKNOWN, (refused as RefusedException).status)
+        runCurrent()
+        assertTrue(older.messages.isEmpty)
+        // What comes after it has it as well
+        for (version in listOf(2, 3, -1)) {
+            val (session, watch) = opened(version = version)
+            assertTrue("$version", session.serves(ActivityService.READ_HEART_HISTORY))
+            backgroundScope.launch { session.ask(ActivityService.READ_HEART_HISTORY, ReadHistoryRequest()) }
+            assertEquals(ActivityService.READ_HEART_HISTORY.number, watch.messages.receive().method)
+        }
     }
 
     @Test
